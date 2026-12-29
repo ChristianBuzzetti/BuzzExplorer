@@ -26,6 +26,7 @@ use crate::json_store::{self, Step};
 use crate::prefs::Col;
 use crate::session_state::SessionKeeper;
 
+mod brand;
 mod export;
 mod favorites;
 mod file;
@@ -33,6 +34,7 @@ mod groups;
 mod migrate;
 mod read;
 
+pub(crate) use brand::{LogoColor, LogoEyes, LogoMotion, LogoShape};
 use export::EXPORT_MARK;
 pub(crate) use export::{BackupError, Programs, export_json, parse_export};
 use file::{LoadedFiles, Written, read_files_at_start, save_change};
@@ -402,6 +404,37 @@ pub(crate) enum DarkShade {
     Black,
     Gray,
     Pure,
+    Midnight,
+    Cosmos,
+    Stellar,
+    Abyss,
+    Teal,
+    Nord,
+    Dracula,
+    Catppuccin,
+    Synthwave,
+    Phosphor,
+    Forest,
+    Ember,
+    Rose,
+    Dragon,
+    Pergamino,
+    NeoMirai,
+    Kanagawa,
+}
+
+/// Palette of the light theme.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum LightShade {
+    #[default]
+    Buzz,
+    Alba,
+    Sandstone,
+    Papel,
+    Sepia,
+    Glaciar,
+    Contraste,
 }
 
 /// Whose icons files, folders and drives have (#500).
@@ -1152,6 +1185,25 @@ pub(crate) struct Settings {
     pub(crate) theme: ThemeMode,
     /// Background of the dark theme.
     pub(crate) dark_shade: DarkShade,
+    /// Palette of the light theme.
+    pub(crate) light_shade: LightShade,
+    /// The logo at the top of the sidebar: what it is, its head's outline, eyes and colors, and
+    pub(crate) logo_shape: LogoShape,
+    pub(crate) logo_eyes: LogoEyes,
+    pub(crate) logo_head: LogoColor,
+    pub(crate) logo_ink: LogoColor,
+    pub(crate) logo_motion: LogoMotion,
+    /// The logo's mask and mouth; `None`: as its shape has them ([`LogoShape::has_face`]).
+    pub(crate) logo_mask: Option<bool>,
+    pub(crate) logo_mouth: Option<bool>,
+    pub(crate) logo_mask_color: LogoColor,
+    pub(crate) logo_mouth_color: LogoColor,
+    /// Boberto stands at the foot of the sidebar.
+    pub(crate) boberto_shown: bool,
+    /// Only the button that brings him back is there.
+    pub(crate) boberto_folded: bool,
+    /// What he wears and does, by the names his engine keeps it under (`boberto.rs`).
+    pub(crate) boberto: std::collections::BTreeMap<String, String>,
     /// Whose icons files, folders and drives have.
     pub(crate) file_icons: FileIcons,
     /// The sidebar is collapsed to a column of icons (Ctrl+B).
@@ -1544,6 +1596,20 @@ impl Default for Settings {
             tint: Tint::default(),
             material: Material::default(),
             dark_shade: DarkShade::default(),
+            light_shade: LightShade::default(),
+            logo_shape: LogoShape::default(),
+            logo_eyes: LogoEyes::default(),
+            logo_head: LogoColor::default(),
+            logo_ink: LogoColor::default(),
+            logo_motion: LogoMotion::default(),
+            // The tests of the sidebar were written without him; his own turn him on.
+            boberto_shown: !cfg!(test),
+            boberto_folded: false,
+            boberto: std::collections::BTreeMap::new(),
+            logo_mask: None,
+            logo_mouth: None,
+            logo_mask_color: LogoColor::default(),
+            logo_mouth_color: LogoColor::default(),
             file_icons: FileIcons::default(),
             sidebar_collapsed: false,
             sidebar_peek: false,
@@ -1684,6 +1750,27 @@ pub(crate) const NET_PLACES_MAX: usize = 6;
 const NET_PLACES_REMOVED_MAX: usize = 100;
 
 impl Settings {
+    /// Boberto at the foot of the sidebar, or folded into the button that brings him back.
+    pub(crate) const fn show_boberto(&mut self, on: bool) {
+        self.boberto_folded = !on;
+        if on {
+            self.boberto_shown = true;
+        }
+    }
+
+    /// The logo of `from`, all of it.
+    pub(crate) fn copy_logo(&mut self, from: &Self) {
+        self.logo_shape = from.logo_shape;
+        self.logo_eyes = from.logo_eyes;
+        self.logo_head = from.logo_head;
+        self.logo_ink = from.logo_ink;
+        self.logo_motion = from.logo_motion;
+        self.logo_mask = from.logo_mask;
+        self.logo_mouth = from.logo_mouth;
+        self.logo_mask_color = from.logo_mask_color;
+        self.logo_mouth_color = from.logo_mouth_color;
+    }
+
     /// Default sort from settings.
     pub(crate) fn default_sort(&self) -> SortSpec {
         SortSpec::by(

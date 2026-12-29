@@ -215,7 +215,7 @@ settings! {
         sidebar_peek sidebar_peek_edge sidebar_follow
         layout_tip_seen font font_weight text_size background_image background_opacity ui_scale sidebar_width
         sidebar_split show_hidden show_extensions show_thumbnails network_thumbnails status_marks
-        tags_on tag_names
+        tags_on tag_names boberto_shown boberto_folded
         sort_descending default_icon_size remember_folder_views keep_running open_folders_in_arke
         win_e_opens_arke single_window swipe_nav fast_recycle fast_copy confirm_recycle
         warn_extension_change queue_same_drive verify_copies external_copy double_click_up
@@ -232,7 +232,9 @@ settings! {
         whats_new_previewed autostart start_menu start_menu_offered
         onboarding_done onboarding_offered start_folder start_workspace new_tab_folder;
     lenient:
-        tab_layout tab_strip_place new_tab last_tab density search_default theme dark_shade file_icons accent
+        tab_layout tab_strip_place new_tab last_tab density search_default theme dark_shade light_shade file_icons accent
+        logo_shape logo_eyes logo_head logo_ink logo_motion
+        logo_mask logo_mouth logo_mask_color logo_mouth_color boberto
         tint material copy_path_style start_location sort_by folders default_view nav_scope
         language drag_default update_channel_choice group_by;
     lists:

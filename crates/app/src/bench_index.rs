@@ -371,7 +371,7 @@ struct Report {
 }
 
 fn header(version: &str) -> String {
-    format!("Arke {version} index benchmark\n")
+    format!("BuzzExplorer {version} index benchmark\n")
 }
 
 impl Report {
@@ -507,7 +507,7 @@ mod tests {
         };
         assert_eq!(
             format!("{}{}", header("0.1.0"), report.body()),
-            "Arke 0.1.0 index benchmark\n\
+            "BuzzExplorer 0.1.0 index benchmark\n\
              \x20 C:\\  NTFS master file table (search service)\n\
              \x20 D:\\  directory walk (not NTFS, or the search service didn't answer)\n\
              \x20 items      3,992,215\n\
@@ -555,7 +555,7 @@ mod tests {
         assert_eq!(leftover_pid(name), Some(4242));
         assert_eq!(leftover_pid("arke-bench-index-"), None);
         assert_eq!(leftover_pid("arke-bench-index-x1"), None);
-        assert_eq!(leftover_pid("Arke"), None);
+        assert_eq!(leftover_pid("BuzzExplorer"), None);
     }
 
     #[test]

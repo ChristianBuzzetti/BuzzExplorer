@@ -71,7 +71,10 @@ fn everything_has_the_systems_icons(cx: &mut TestAppContext) {
     wait_until(cx, &view, "load", |v| loaded(DIR)(v) && v.places.len() > 1);
     cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(900.)));
     draw(cx);
-    assert!(shell.system_icons.lock().is_empty(), "Arke's own icons");
+    assert!(
+        shell.system_icons.lock().is_empty(),
+        "BuzzExplorer's own icons"
+    );
 
     use_icons(cx, FileIcons::System);
     let icons = [
@@ -82,7 +85,10 @@ fn everything_has_the_systems_icons(cx: &mut TestAppContext) {
         SystemIcon::Drive(PathBuf::from(r"D:\")),
     ];
     wait_drawn(cx, &icons);
-    assert!(!drawn_with(cx, &of_type("none")), "it has none: Arke's");
+    assert!(
+        !drawn_with(cx, &of_type("none")),
+        "it has none: BuzzExplorer's"
+    );
     let asked = |of: &SystemIcon| {
         shell
             .system_icons

@@ -13,6 +13,7 @@
 //! becomes it (`workspace_icon.rs`).
 
 use std::cell::Cell;
+use std::f32::consts::PI;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -33,10 +34,10 @@ use crate::layout::marks::{self, Mark};
 use crate::saved_workspaces::{SavedWorkspace, WorkspaceStore};
 use crate::settings::SettingsStore;
 use crate::theme;
-use crate::workspace::Workspace;
 use crate::workspace::pages::PageKind;
 use crate::workspace::sidebar_keys::{Expand, NavRow, Open, RowMenu};
 use crate::workspace::workspace_card::Look;
+use crate::workspace::{StudioTab, Workspace};
 use crate::workspace_icon::{self, WorkspaceIcon};
 
 /// Where the buttons are drawn.
@@ -257,6 +258,9 @@ impl Sidebar {
         let mut out = Vec::with_capacity(2);
         if self.shelf_open && shelf_here {
             out.push(self.render_shelf_panel(cx));
+        } else {
+            // The Shelf's card has his place while it is open.
+            out.extend(self.render_boberto(cx));
         }
         out.push(self.render_foot_row(items, out.is_empty(), cx));
         out
@@ -291,6 +295,7 @@ impl Sidebar {
                     .items_center()
                     .gap(theme::s_2())
                     .child(self.foot_settings(Shape::Row, cx))
+                    .child(self.foot_space(Shape::Row, cx))
                     .child(self.foot_workspaces_row(cx))
                     .children(items.into_iter().map(|(item, hidden)| {
                         let button = match item {
@@ -339,6 +344,150 @@ impl Sidebar {
                 ))
                 .into_any_element(),
         )
+    }
+
+    /// What takes up the drives: opens the Space page, and closes it while it shows.
+    pub(in crate::workspace) fn foot_space(&self, shape: Shape, cx: &App) -> AnyElement {
+        let open = self.props.space_open;
+        let label = t!("cmd.open_space").into_owned();
+        let tip = crate::commands::with_key(&label, "open_space", cx);
+        let id = match shape {
+            Shape::Row => "open-space",
+            Shape::Rail => "rail-space",
+        };
+        let toggle =
+            move |this: &mut Workspace, window: &mut gpui::Window, cx: &mut Context<Workspace>| {
+                if open {
+                    this.close_space(window, cx);
+                } else {
+                    this.open_space(window, cx);
+                }
+            };
+        let button = Button {
+            id: id.into(),
+            selector: "open-space".to_owned(),
+            label: label.into(),
+            lit: open,
+        };
+        let el = Self::foot_button(button, shape, glyph(Icon::Space, open))
+            .tooltip(crate::workspace::tooltip(tip))
+            .on_click(self.on_window(move |this, e: &ClickEvent, window, cx| {
+                if !this.ctrl_clicked_page(PageKind::Space, e.modifiers(), window, cx) {
+                    toggle(this, window, cx);
+                }
+            }))
+            .on_mouse_down(
+                MouseButton::Middle,
+                self.on_window(|this, e: &MouseDownEvent, window, cx| {
+                    let ctrl = e.modifiers.control;
+                    this.open_page_in_background(PageKind::Space, ctrl, window, cx);
+                }),
+            );
+        self.foot_keys(el, shape, "space", Rc::new(toggle), None)
+    }
+
+    /// Boberto over the bottom row, if he is shown and the window is high enough to spare his
+    /// place: he answers the pointer, the line under him opens the Studio. Over him, the button
+    /// that folds him away and brings him back.
+    fn render_boberto(&self, cx: &App) -> Option<AnyElement> {
+        let store = SettingsStore::try_global(cx)?;
+        let settings = &store.read(cx).settings;
+        let folded = settings.boberto_folded;
+        let room = self.window_height.get() >= theme::scaled_px(620.);
+        if !settings.boberto_shown || !(room || folded) {
+            return None;
+        }
+        let fold = self.boberto_fold(folded);
+        if folded {
+            return Some(div().mt_auto().flex_none().child(fold).into_any_element());
+        }
+        let el = div()
+            .id("boberto")
+            .debug_selector(|| "boberto".to_owned())
+            .a11y_button("Boberto")
+            .w_full()
+            .rounded(theme::r_12())
+            .child(self.boberto_here())
+            .on_mouse_down(MouseButton::Right, self.logo_menu(StudioTab::Boberto));
+        let el = self.foot_keys(
+            el,
+            Shape::Row,
+            "boberto",
+            Rc::new(|this, window, cx| this.open_studio(StudioTab::Boberto, window, cx)),
+            Some(Rc::new(|_, cx| super::logo_menu(StudioTab::Boberto, cx))),
+        );
+        Some(
+            div()
+                .mt_auto()
+                .flex_none()
+                .flex()
+                .flex_col()
+                .gap(theme::s_6())
+                .child(fold)
+                .child(el)
+                .into_any_element(),
+        )
+    }
+
+    /// The button over Boberto, or in his place while he is `folded`.
+    fn boberto_fold(&self, folded: bool) -> AnyElement {
+        let name = if folded {
+            t!("boberto.show")
+        } else {
+            t!("boberto.hide")
+        };
+        let turn = if folded { -PI / 2. } else { PI / 2. };
+        let toggle =
+            move |this: &mut Workspace, window: &mut Window, cx: &mut Context<Workspace>| {
+                this.run_sidebar_action(SidebarAction::ShowBoberto(folded), window, cx);
+            };
+        let el = div()
+            .id("boberto-fold")
+            .debug_selector(|| "boberto-fold".to_owned())
+            .a11y_button(name.clone().into_owned())
+            .w_full()
+            .h(theme::h_ctl())
+            .px(theme::s_12())
+            .flex()
+            .items_center()
+            .justify_center()
+            .gap(theme::s_8())
+            .rounded(theme::r_8())
+            .border_1()
+            .border_color(theme::line())
+            .text_size(theme::fs_12())
+            .font_weight(theme::FW_STRONG)
+            .cursor_pointer()
+            .hover(|s| s.bg(theme::wash()).border_color(theme::signal()))
+            .child(div().min_w_0().truncate().child(name.into_owned()))
+            .child(
+                gpui::svg()
+                    .path(Icon::ChevronRight.path())
+                    .flex_none()
+                    .size(theme::s_12())
+                    .text_color(theme::signal())
+                    .with_transformation(gpui::Transformation::rotate(gpui::radians(turn))),
+            )
+            .on_click(self.on_window(move |this, _: &ClickEvent, window, cx| {
+                toggle(this, window, cx);
+            }));
+        self.foot_keys(
+            el,
+            Shape::Row,
+            "boberto-fold",
+            Rc::new(toggle),
+            Some(Rc::new(|_, cx| super::logo_menu(StudioTab::Boberto, cx))),
+        )
+    }
+
+    /// Right click on the logo or Boberto.
+    pub(in crate::workspace) fn logo_menu(
+        &self,
+        tab: StudioTab,
+    ) -> impl Fn(&MouseDownEvent, &mut Window, &mut App) + 'static {
+        self.on_window(move |this, e: &MouseDownEvent, _, cx| {
+            this.open_sidebar_menu(e.position, super::logo_menu(tab, cx), cx);
+        })
     }
 
     /// Settings: a dot on it says there is news of an update.

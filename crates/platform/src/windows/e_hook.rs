@@ -475,11 +475,11 @@ impl Opened {
     fn describe(self) -> String {
         match self {
             Self::PressUnseen { above: true } => "the hook saw a Windows key released but not \
-                 pressed: that Win+E was typed into a program running above Arke's level, whose \
-                 keys Windows doesn't pass to Arke's hook"
+                 pressed: that Win+E was typed into a program running above BuzzExplorer's level, whose \
+                 keys Windows doesn't pass to BuzzExplorer's hook"
                 .to_owned(),
             Self::PressUnseen { above: false } => "the hook saw a Windows key released but not \
-                 pressed: a keyboard hook before Arke's kept the press, or Windows went past the \
+                 pressed: a keyboard hook before BuzzExplorer's kept the press, or Windows went past the \
                  hooks"
                 .to_owned(),
             Self::AfterTaken(ms) => format!(
@@ -490,13 +490,13 @@ impl Opened {
                 "after a Win+E the hook left to Windows (Shift, Ctrl or Alt held)".to_owned()
             }
             Self::NoE => "the hook saw a Windows key pressed but no E after it: a keyboard hook \
-                 before Arke's kept the E, or Windows went past the hooks"
+                 before BuzzExplorer's kept the E, or Windows went past the hooks"
                 .to_owned(),
             Self::NoKey { above: true } => "no Windows key reached the hook: a program running \
-                 above Arke's level was in front, and Windows doesn't pass its keys to Arke's hook"
+                 above BuzzExplorer's level was in front, and Windows doesn't pass its keys to BuzzExplorer's hook"
                 .to_owned(),
             Self::NoKey { above: false } => "no Windows key reached the hook: File Explorer was \
-                 opened another way (the taskbar, Start), or a keyboard hook before Arke's kept \
+                 opened another way (the taskbar, Start), or a keyboard hook before BuzzExplorer's kept \
                  the keys"
                 .to_owned(),
         }
@@ -1483,7 +1483,7 @@ mod tests {
         assert_eq!(
             answer(Pass, || LRESULT(1)),
             LRESULT(1),
-            "a later hook may block a key Arke leaves alone"
+            "a later hook may block a key BuzzExplorer leaves alone"
         );
     }
 
@@ -1602,7 +1602,7 @@ mod tests {
         let now = 48_125;
         let why = seen.why_opened(now, 40_866, true);
         assert_eq!(why, Opened::PressUnseen { above: true });
-        assert!(why.describe().contains("above Arke's level"));
+        assert!(why.describe().contains("above BuzzExplorer's level"));
         assert_eq!(
             seen.describe(now),
             "last key 47 ms ago, Windows key 7449 ms ago, released 47 ms ago with no press seen, \

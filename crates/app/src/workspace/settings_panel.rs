@@ -60,6 +60,7 @@ mod search_page;
 mod shortcuts;
 mod sorting;
 mod startup;
+pub(super) mod studio;
 mod tabs_sidebar;
 mod tiles;
 
@@ -144,6 +145,8 @@ pub(super) enum SettingsEvent {
     /// Appearance › Layout › "Edit layout": leave the page, so a folder's panes and bars are
     /// drawn, and open the layout editor over them.
     EditLayout,
+    /// Appearance › "Logo and Boberto": the Studio, over the page.
+    Studio,
 }
 
 impl gpui::EventEmitter<SettingsEvent> for SettingsPanel {}
@@ -163,7 +166,7 @@ pub(crate) struct SettingsPanel {
     /// icons (#772), as the collapsed sidebar opens over the content.
     nav_flyout: NavFlyout,
     /// The theme tiles and the accent swatches, one tab stop each (#322).
-    radios: [FocusHandle; 2],
+    radios: [FocusHandle; 4],
     scroll: ScrollHandle,
     scrollbar_drag: ScrollbarDrag,
     /// The report text box in About › Report a problem, which scrolls inside the page.
@@ -596,6 +599,7 @@ impl Workspace {
             SettingsEvent::WhatsNew(mode) => self.open_whats_new(mode.clone(), window, cx),
             SettingsEvent::Export => self.export_settings(cx),
             SettingsEvent::Report(action) => self.report(*action, cx),
+            SettingsEvent::Studio => self.open_studio(super::StudioTab::Logo, window, cx),
             SettingsEvent::EditLayout => {
                 // Left as Esc leaves it; the editor needs the pane bar drawn to find its places.
                 if let Some(page) = self.pages.settings.take() {
@@ -744,7 +748,7 @@ impl Workspace {
                 .min_w_0()
                 .h_full()
                 .flex()
-                .child(panel)
+                .child(self.kept(&panel))
                 .children(strip)
                 .into_any_element(),
         )

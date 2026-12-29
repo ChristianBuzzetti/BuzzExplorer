@@ -58,7 +58,7 @@ const WIN_E_CLSID: &str = "{52205fd8-5dfb-447d-801a-d0b52f2e83e1}";
 /// The shell then calls the running Arke over COM, or COM starts `arke.exe -Embedding`, instead of
 /// the caller starting `arke.exe "%1"` itself, which some programs can't (they block every
 /// program they would start).
-pub const ARKE_CLSID: &str = "{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}";
+pub const ARKE_CLSID: &str = "{B0225E01-7C3D-4E58-9A16-5D2F8C4B7E91}";
 /// The verb of File Explorer's "Open in new window" (#1528). The shell tells Arke's COM class
 /// which verb it was made for by this name.
 pub const NEW_WINDOW_VERB: &str = "opennewwindow";
@@ -275,7 +275,7 @@ pub fn is_arke_exe(name: &str) -> bool {
     let stem = path
         .file_stem()
         .map_or_default(|s| s.to_string_lossy().to_ascii_lowercase());
-    exe && (stem == "arke" || (stem.starts_with("arke-") && stem != "arke-indexd"))
+    exe && (stem == "buzzexplorer" || (stem.starts_with("buzzexplorer-") && stem != "arke-indexd"))
 }
 
 /// The exe path inside `"<exe>"<suffix>`.
@@ -794,15 +794,16 @@ pub fn restore(reg: &dyn Registry, store: &dyn BackupStore) -> Result<Restored, 
         (b.entries, b.created_keys)
     } else {
         // No record of the originals: assume there were none.
-        let entries: Vec<BackupEntry> = specs(Path::new("arke.exe"), true, VerbMode::Command)
-            .into_iter()
-            .map(|s| BackupEntry {
-                key: s.key,
-                value: s.value.to_owned(),
-                ours: s.pattern,
-                prior: None,
-            })
-            .collect();
+        let entries: Vec<BackupEntry> =
+            specs(Path::new("buzzexplorer.exe"), true, VerbMode::Command)
+                .into_iter()
+                .map(|s| BackupEntry {
+                    key: s.key,
+                    value: s.value.to_owned(),
+                    ours: s.pattern,
+                    prior: None,
+                })
+                .collect();
         let created = entries.iter().flat_map(|e| chain(&e.key)).collect();
         (entries, created)
     };
@@ -968,7 +969,7 @@ pub fn describe(reg: &dyn Registry, exe: &Path) -> Vec<String> {
                 command.as_deref().and_then(registered_exe),
             ) {
                 (None, _) => "not set (File Explorer)".to_string(),
-                (_, Some(path)) if path == exe => "this Arke".to_string(),
+                (_, Some(path)) if path == exe => "this BuzzExplorer".to_string(),
                 (_, Some(path)) => format!(
                     "another exe ({})",
                     path.file_name()
@@ -980,7 +981,7 @@ pub fn describe(reg: &dyn Registry, exe: &Path) -> Vec<String> {
                 None => "no DelegateExecute",
                 Some("") => "DelegateExecute empty",
                 Some(id) if id.eq_ignore_ascii_case(ARKE_CLSID) => {
-                    "DelegateExecute Arke's COM class"
+                    "DelegateExecute BuzzExplorer's COM class"
                 }
                 Some(_) => "DelegateExecute set (the shell's own handler runs)",
             };
@@ -994,7 +995,7 @@ pub fn describe(reg: &dyn Registry, exe: &Path) -> Vec<String> {
             let who = match server.as_deref().and_then(|text| command_exe(text, "")) {
                 None if server.is_none() => "not registered".to_string(),
                 None => "another program".to_string(),
-                Some(path) if path == exe => "this Arke".to_string(),
+                Some(path) if path == exe => "this BuzzExplorer".to_string(),
                 Some(path) => format!(
                     "another exe ({})",
                     path.file_name()
@@ -1056,7 +1057,7 @@ pub fn describe_open_commands(
                 None => "no DelegateExecute",
                 Some("") => "DelegateExecute empty",
                 Some(id) if id.eq_ignore_ascii_case(ARKE_CLSID) => {
-                    "DelegateExecute Arke's COM class"
+                    "DelegateExecute BuzzExplorer's COM class"
                 }
                 Some(_) => "DelegateExecute set",
             };
@@ -1092,7 +1093,7 @@ pub fn describe_open_commands(
         Some(who) => format!(
             "- Opening a folder with \"Open\" fails with 0x800401F5 (application not found): {who}, which is missing"
         ),
-        None => "- No Directory or Drive open command names a missing exe (a failure through Arke's COM class is \"class not registered\" or \"server execution failed\", not 0x800401F5)".to_owned(),
+        None => "- No Directory or Drive open command names a missing exe (a failure through BuzzExplorer's COM class is \"class not registered\" or \"server execution failed\", not 0x800401F5)".to_owned(),
     });
     lines
 }
@@ -1280,7 +1281,7 @@ impl BackupStore for FileBackup {
 mod tests {
     use super::*;
 
-    const EXE: &str = r"C:\Apps\Arke\arke.exe";
+    const EXE: &str = r"C:\Apps\BuzzExplorer\buzzexplorer.exe";
     const OPEN_CMD: &str = r"Software\Classes\Folder\shell\open\command";
     const EXPLORE_CMD: &str = r"Software\Classes\Folder\shell\explore\command";
     const NEW_WINDOW_CMD: &str = r"Software\Classes\Folder\shell\opennewwindow\command";
@@ -1289,7 +1290,7 @@ mod tests {
     const WIN_E_CMD: &str = r"Software\Classes\CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}\shell\opennewwindow\command";
     const STOCK_DELEGATE: &str = "{11dbb47c-a525-400b-9e80-a54615a090c0}";
     const COM_SERVER: &str =
-        r"Software\Classes\CLSID\{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}\LocalServer32";
+        r"Software\Classes\CLSID\{B0225E01-7C3D-4E58-9A16-5D2F8C4B7E91}\LocalServer32";
 
     fn exe() -> &'static Path {
         Path::new(EXE)
@@ -1333,7 +1334,7 @@ mod tests {
         reg.put(
             EXPLORE_CMD,
             "",
-            r#""C:\Users\me\Downloads\arke-0.2.0.exe" "%1""#,
+            r#""C:\Users\me\Downloads\buzzexplorer-0.2.0.exe" "%1""#,
         );
         reg.put(EXPLORE_CMD, "DelegateExecute", STOCK_DELEGATE);
         reg.put(NEW_WINDOW_CMD, "", &format!(r#""{EXE}" --new-window "%1""#));
@@ -1344,11 +1345,11 @@ mod tests {
         assert_eq!(
             describe(&reg, exe()),
             [
-                "- folder open: this Arke, DelegateExecute empty",
-                "- folder explore: another exe (arke-0.2.0.exe), DelegateExecute set (the shell's own handler runs)",
-                "- folder opennewwindow: this Arke, DelegateExecute Arke's COM class",
+                "- folder open: this BuzzExplorer, DelegateExecute empty",
+                "- folder explore: another exe (buzzexplorer-0.2.0.exe), DelegateExecute set (the shell's own handler runs)",
+                "- folder opennewwindow: this BuzzExplorer, DelegateExecute BuzzExplorer's COM class",
                 "- Win+E: another program, DelegateExecute empty",
-                "- COM class: this Arke",
+                "- COM class: this BuzzExplorer",
             ]
         );
     }
@@ -1410,7 +1411,7 @@ mod tests {
         assert_eq!(check(false), ComServer::This);
         assert!(asked.lock().is_empty(), "this exe needs no file check");
 
-        let other = r"D:\Tools\arke-0.11.0.exe";
+        let other = r"D:\Tools\buzzexplorer-0.11.0.exe";
         reg.put(COM_SERVER, "", &format!(r#""{other}""#));
         assert_eq!(check(true), ComServer::Other(PathBuf::from(other)));
         assert_eq!(check(false), ComServer::Gone(PathBuf::from(other)));
@@ -1434,13 +1435,13 @@ mod tests {
     fn repairs_a_broken_com_registration_without_backing_it_up() {
         let reg = MemoryRegistry::default();
         let backup = MemoryBackup::default();
-        apply(&reg, &backup, Path::new(r"D:\Gone\arke.exe")).unwrap();
+        apply(&reg, &backup, Path::new(r"D:\Gone\buzzexplorer.exe")).unwrap();
         reg.put_raw(
             COM_SERVER,
             "",
             RegValue {
                 kind: 2,
-                ..RegValue::sz(r"%LOCALAPPDATA%\Gone\arke.exe")
+                ..RegValue::sz(r"%LOCALAPPDATA%\Gone\buzzexplorer.exe")
             },
         );
         reg.put(COM_SERVER, "Leftover", "x");
@@ -1467,9 +1468,9 @@ mod tests {
     /// another copy that is still there, nor another program.
     #[test]
     fn finds_a_registration_left_for_an_exe_that_is_gone() {
-        let portable = Path::new(r"D:\Arke\arke.exe");
-        let gone = Path::new(r"C:\Users\me\Desktop\arke.exe");
-        let installed = Path::new(r"C:\Program Files\Arke\arke.exe");
+        let portable = Path::new(r"D:\BuzzExplorer\buzzexplorer.exe");
+        let gone = Path::new(r"C:\Users\me\Desktop\buzzexplorer.exe");
+        let installed = Path::new(r"C:\Program Files\BuzzExplorer\buzzexplorer.exe");
         let exists = |path: &Path| path != gone;
         let reg = MemoryRegistry::default();
         assert_eq!(
@@ -1517,7 +1518,7 @@ mod tests {
         let reg = MemoryRegistry::default();
         assert!(!handled_by(&reg, exe()));
         // Another copy of Arke registered itself.
-        reg.put(OPEN_CMD, "", r#""C:\Users\me\Tools\arke.exe" "%1""#);
+        reg.put(OPEN_CMD, "", r#""C:\Users\me\Tools\buzzexplorer.exe" "%1""#);
         assert!(!handled_by(&reg, exe()));
         // Win+E alone is enough, and case doesn't matter.
         reg.put(WIN_E_CMD, "", &format!("\"{}\" --home", EXE.to_uppercase()));
@@ -1532,7 +1533,7 @@ mod tests {
         let base = tmp_dir.path().to_path_buf();
         let version = base.join("0.8.0");
         std::fs::create_dir_all(&version).unwrap();
-        std::fs::write(version.join("arke.exe"), b"x").unwrap();
+        std::fs::write(version.join("buzzexplorer.exe"), b"x").unwrap();
         let current = base.join("current");
         let linked = std::process::Command::new("cmd")
             .args(["/c", "mklink", "/J"])
@@ -1545,10 +1546,10 @@ mod tests {
         reg.put(
             OPEN_CMD,
             "",
-            &cmd(&current.join("arke.exe").display().to_string()),
+            &cmd(&current.join("buzzexplorer.exe").display().to_string()),
         );
-        let mine = handled_by(&reg, &version.join("arke.exe"));
-        let other = handled_by(&reg, &base.join("other").join("arke.exe"));
+        let mine = handled_by(&reg, &version.join("buzzexplorer.exe"));
+        let other = handled_by(&reg, &base.join("other").join("buzzexplorer.exe"));
         let _ = std::fs::remove_dir(&current);
         assert!(mine);
         assert!(!other);
@@ -1579,7 +1580,7 @@ mod tests {
         // Windows' own, flag and all.
         assert_eq!(
             reg.text(NEW_WINDOW_CMD, "").as_deref(),
-            Some(r#""C:\Apps\Arke\arke.exe" --new-window "%1""#)
+            Some(r#""C:\Apps\BuzzExplorer\buzzexplorer.exe" --new-window "%1""#)
         );
         assert_eq!(
             reg.text(NEW_WINDOW_CMD, "DelegateExecute").as_deref(),
@@ -1597,7 +1598,7 @@ mod tests {
         );
         assert_eq!(
             reg.text(WIN_E_CMD, "").as_deref(),
-            Some(r#""C:\Apps\Arke\arke.exe" --home"#)
+            Some(r#""C:\Apps\BuzzExplorer\buzzexplorer.exe" --home"#)
         );
         assert_eq!(reg.text(WIN_E_CMD, "DelegateExecute").as_deref(), Some(""));
         for (key, _, _) in reg.snapshot() {
@@ -1633,7 +1634,7 @@ mod tests {
         apply_scoped(&reg, &backup, exe(), true).unwrap();
         assert_eq!(
             reg.text(WIN_E_CMD, "").as_deref(),
-            Some(r#""C:\Apps\Arke\arke.exe" --home"#)
+            Some(r#""C:\Apps\BuzzExplorer\buzzexplorer.exe" --home"#)
         );
         let off = apply_scoped(&reg, &backup, exe(), false).unwrap();
         assert_eq!(off.written, 0);
@@ -1674,11 +1675,11 @@ mod tests {
     #[test]
     fn release_file_names_count_as_arke() {
         for name in [
-            "arke.exe",
-            "Arke.exe",
-            "arke-0.1.1.exe",
-            "arke-0.1.1-arm64.exe",
-            "arke-0.2.0-nightly.20261112.exe",
+            "buzzexplorer.exe",
+            "BuzzExplorer.exe",
+            "buzzexplorer-0.1.1.exe",
+            "buzzexplorer-0.1.1-arm64.exe",
+            "buzzexplorer-0.2.0-nightly.20261112.exe",
         ] {
             assert!(is_arke_exe(name), "{name}");
         }
@@ -1686,7 +1687,7 @@ mod tests {
             "fm.exe",
             "arke-indexd.exe",
             "arkeology.exe",
-            "arke-0.1.1.txt",
+            "buzzexplorer-0.1.1.txt",
         ] {
             assert!(!is_arke_exe(name), "{name}");
         }
@@ -1696,7 +1697,7 @@ mod tests {
     fn a_release_exe_is_undone_completely() {
         let reg = MemoryRegistry::default();
         let backup = MemoryBackup::default();
-        let release = Path::new(r"C:\Users\me\Downloads\arke-0.1.1.exe");
+        let release = Path::new(r"C:\Users\me\Downloads\buzzexplorer-0.1.1.exe");
         apply(&reg, &backup, release).unwrap();
         let done = restore(&reg, &backup).unwrap();
         assert_eq!(done.left_alone, 0, "nothing mistaken for another program's");
@@ -1708,7 +1709,7 @@ mod tests {
         let reg = MemoryRegistry::default();
         let backup = MemoryBackup::default();
         // What an older build left: its own command recorded as the value before Arke.
-        let old = r#""D:\dist\arke-0.2.0-nightly.20261112.exe" "%1""#;
+        let old = r#""D:\dist\buzzexplorer-0.2.0-nightly.20261112.exe" "%1""#;
         backup
             .save(&Backup {
                 version: 1,
@@ -1721,12 +1722,12 @@ mod tests {
                 created_keys: Vec::new(),
             })
             .unwrap();
-        reg.put(OPEN_CMD, "", &cmd(r"C:\Apps\arke-0.1.1.exe"));
+        reg.put(OPEN_CMD, "", &cmd(r"C:\Apps\buzzexplorer-0.1.1.exe"));
         restore(&reg, &backup).unwrap();
         assert_eq!(
             reg.text(OPEN_CMD, ""),
             None,
-            "neither Arke's command is left"
+            "neither BuzzExplorer's command is left"
         );
     }
 
@@ -1735,9 +1736,9 @@ mod tests {
         let reg = MemoryRegistry::default();
         let backup = MemoryBackup::default();
         // An older build created the keys; the backup it left only knows another Arke's values.
-        let old_home = r#""D:\dist\arke-test.exe" --home"#;
+        let old_home = r#""D:\dist\buzzexplorer-test.exe" --home"#;
         reg.put(WIN_E_CMD, "", old_home);
-        reg.put(OPEN_CMD, "", &cmd(r"D:\dist\arke-test.exe"));
+        reg.put(OPEN_CMD, "", &cmd(r"D:\dist\buzzexplorer-test.exe"));
         reg.put(OPEN_CMD, "DelegateExecute", STOCK_DELEGATE);
         reg.put(
             r"Software\Classes\Folder\shell\open",
@@ -1758,7 +1759,7 @@ mod tests {
         assert_eq!(
             reg.text(OPEN_CMD, "DelegateExecute").as_deref(),
             Some(STOCK_DELEGATE),
-            "the value from before Arke is back"
+            "the value from before BuzzExplorer is back"
         );
         assert_eq!(
             reg.text(r"Software\Classes\Folder\shell\open", "MultiSelectModel")
@@ -1942,7 +1943,7 @@ mod tests {
         assert_eq!((applied.written, applied.repaired), (12, 0));
         assert_eq!(
             reg.text(NEW_WINDOW_CMD, "").as_deref(),
-            Some(r#""C:\Apps\Arke\arke.exe" --new-window "%1""#)
+            Some(r#""C:\Apps\BuzzExplorer\buzzexplorer.exe" --new-window "%1""#)
         );
         restore(&reg, &backup).unwrap();
         assert_eq!(reg.snapshot(), before);
@@ -1953,7 +1954,7 @@ mod tests {
         let reg = MemoryRegistry::default();
         let backup = MemoryBackup::default();
         apply(&reg, &backup, exe()).unwrap();
-        let moved = Path::new(r"E:\Portable\arke.exe");
+        let moved = Path::new(r"E:\Portable\buzzexplorer.exe");
         let applied = apply(&reg, &backup, moved).unwrap();
         assert_eq!(
             applied,
@@ -1965,11 +1966,11 @@ mod tests {
         );
         assert_eq!(
             reg.text(EXPLORE_CMD, "").unwrap(),
-            cmd(r"E:\Portable\arke.exe")
+            cmd(r"E:\Portable\buzzexplorer.exe")
         );
         assert_eq!(
             reg.text(WIN_E_CMD, "").as_deref(),
-            Some(r#""E:\Portable\arke.exe" --home"#)
+            Some(r#""E:\Portable\buzzexplorer.exe" --home"#)
         );
         // The repair did not turn Arke's old command into the "original".
         restore(&reg, &backup).unwrap();
@@ -2128,13 +2129,13 @@ mod tests {
         let lines = describe(&reg, exe());
         assert_eq!(
             lines[0],
-            "- folder open: this Arke, DelegateExecute Arke's COM class"
+            "- folder open: this BuzzExplorer, DelegateExecute BuzzExplorer's COM class"
         );
-        assert_eq!(lines[4], "- COM class: this Arke");
-        reg.put(COM_SERVER, "", r#""D:\Old\arke.exe""#);
+        assert_eq!(lines[4], "- COM class: this BuzzExplorer");
+        reg.put(COM_SERVER, "", r#""D:\Old\buzzexplorer.exe""#);
         assert_eq!(
             describe(&reg, exe())[4],
-            "- COM class: another exe (arke.exe)"
+            "- COM class: another exe (buzzexplorer.exe)"
         );
     }
 
@@ -2205,13 +2206,13 @@ mod tests {
     #[test]
     fn patterns_recognise_only_arke_commands() {
         let cmd_pattern = Pattern::Command(r#" "%1""#.into());
-        assert!(cmd_pattern.matches(&RegValue::sz(&cmd(r"C:\x y\Arke.EXE"))));
+        assert!(cmd_pattern.matches(&RegValue::sz(&cmd(r"C:\x y\BuzzExplorer.EXE"))));
         assert!(!cmd_pattern.matches(&RegValue::sz(&cmd(r"C:\x\other.exe"))));
-        assert!(!cmd_pattern.matches(&RegValue::sz(r#""C:\x\arke.exe" --home"#)));
-        assert!(!cmd_pattern.matches(&RegValue::sz(r"C:\x\arke.exe %1")));
+        assert!(!cmd_pattern.matches(&RegValue::sz(r#""C:\x\buzzexplorer.exe" --home"#)));
+        assert!(!cmd_pattern.matches(&RegValue::sz(r"C:\x\buzzexplorer.exe %1")));
         assert_eq!(
-            registered_exe(r#""C:\a\arke.exe" --home"#),
-            Some(PathBuf::from(r"C:\a\arke.exe"))
+            registered_exe(r#""C:\a\buzzexplorer.exe" --home"#),
+            Some(PathBuf::from(r"C:\a\buzzexplorer.exe"))
         );
     }
 

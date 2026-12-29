@@ -260,41 +260,41 @@ ctx.split_off:
   sk: Späť na jeden panel
   cs: Zpět na jeden panel
 menu.set_background:
-  en: Set as Arke background
-  zh-TW: "設為 Arke 背景"
-  zh-CN: 设为 Arke 背景
-  de: Als Arke-Hintergrund festlegen
-  es: Establecer como fondo de Arke
-  pt-BR: Definir como plano de fundo do Arke
-  ja: Arke の背景に設定
-  ru: "Сделать фоном Arke"
-  fr: "Définir comme arrière-plan d'Arke"
-  ko: "Arke 배경으로 설정"
-  th: "ตั้งเป็นพื้นหลังของ Arke"
-  vi: Đặt làm nền của Arke
-  it: Imposta come sfondo di Arke
-  pl: Ustaw jako tło Arke
-  uk: Зробити фоном Arke
-  sk: Nastaviť ako pozadie Arke
-  cs: Nastavit jako pozadí Arke
+  en: Set as BuzzExplorer background
+  zh-TW: "設為 BuzzExplorer 背景"
+  zh-CN: 设为 BuzzExplorer 背景
+  de: Als BuzzExplorer-Hintergrund festlegen
+  es: Establecer como fondo de BuzzExplorer
+  pt-BR: Definir como plano de fundo do BuzzExplorer
+  ja: BuzzExplorer の背景に設定
+  ru: "Сделать фоном BuzzExplorer"
+  fr: "Définir comme arrière-plan de BuzzExplorer"
+  ko: "BuzzExplorer 배경으로 설정"
+  th: "ตั้งเป็นพื้นหลังของ BuzzExplorer"
+  vi: Đặt làm nền của BuzzExplorer
+  it: Imposta come sfondo di BuzzExplorer
+  pl: Ustaw jako tło BuzzExplorer
+  uk: Зробити фоном BuzzExplorer
+  sk: Nastaviť ako pozadie BuzzExplorer
+  cs: Nastavit jako pozadí BuzzExplorer
 menu.import_settings:
-  en: Import as Arke settings
-  zh-TW: 匯入 Arke 設定
-  zh-CN: 导入 Arke 设置
-  de: Als Arke-Einstellungen importieren
-  es: Importar como configuración de Arke
-  pt-BR: Importar como configurações do Arke
-  ja: Arke の設定としてインポート
-  ru: "Импортировать как параметры Arke"
-  fr: "Importer comme paramètres d'Arke"
-  ko: "Arke 설정으로 가져오기"
-  th: "นำเข้าเป็นการตั้งค่าของ Arke"
-  vi: Nhập làm cài đặt Arke
-  it: Importa come impostazioni di Arke
-  pl: Importuj jako ustawienia Arke
-  uk: Імпортувати як налаштування Arke
-  sk: Importovať ako nastavenia Arke
-  cs: Importovat jako nastavení Arke
+  en: Import as BuzzExplorer settings
+  zh-TW: 匯入 BuzzExplorer 設定
+  zh-CN: 导入 BuzzExplorer 设置
+  de: Als BuzzExplorer-Einstellungen importieren
+  es: Importar como configuración de BuzzExplorer
+  pt-BR: Importar como configurações do BuzzExplorer
+  ja: BuzzExplorer の設定としてインポート
+  ru: "Импортировать как параметры BuzzExplorer"
+  fr: "Importer comme paramètres de BuzzExplorer"
+  ko: "BuzzExplorer 설정으로 가져오기"
+  th: "นำเข้าเป็นการตั้งค่าของ BuzzExplorer"
+  vi: Nhập làm cài đặt BuzzExplorer
+  it: Importa come impostazioni di BuzzExplorer
+  pl: Importuj jako ustawienia BuzzExplorer
+  uk: Імпортувати як налаштування BuzzExplorer
+  sk: Importovať ako nastavenia BuzzExplorer
+  cs: Importovat jako nastavení BuzzExplorer
 openwith.title:
   en: Open with
   zh-TW: 「以…開啟」的程式
@@ -2352,59 +2352,59 @@ tray.open:
   sk: Nové okno
   cs: Nové okno
 tray.takeover:
-  en: Open folders in Arke
-  zh-TW: 用 Arke 開啟資料夾
-  zh-CN: 用 Arke 打开文件夹
-  de: Ordner in Arke öffnen
-  es: Abrir carpetas en Arke
-  pt-BR: Abrir pastas no Arke
-  ja: フォルダーを Arke で開く
-  ru: "Открывать папки в Arke"
-  fr: "Ouvrir les dossiers dans Arke"
-  ko: "Arke에서 폴더 열기"
-  th: "เปิดโฟลเดอร์ใน Arke"
-  vi: Mở thư mục bằng Arke
-  it: Apri le cartelle in Arke
-  pl: Otwieraj foldery w Arke
-  uk: Відкривати папки в Arke
-  sk: Otvárať priečinky v Arke
-  cs: Otevírat složky v Arke
+  en: Open folders in BuzzExplorer
+  zh-TW: 用 BuzzExplorer 開啟資料夾
+  zh-CN: 用 BuzzExplorer 打开文件夹
+  de: Ordner in BuzzExplorer öffnen
+  es: Abrir carpetas en BuzzExplorer
+  pt-BR: Abrir pastas no BuzzExplorer
+  ja: フォルダーを BuzzExplorer で開く
+  ru: "Открывать папки в BuzzExplorer"
+  fr: "Ouvrir les dossiers dans BuzzExplorer"
+  ko: "BuzzExplorer에서 폴더 열기"
+  th: "เปิดโฟลเดอร์ใน BuzzExplorer"
+  vi: Mở thư mục bằng BuzzExplorer
+  it: Apri le cartelle in BuzzExplorer
+  pl: Otwieraj foldery w BuzzExplorer
+  uk: Відкривати папки в BuzzExplorer
+  sk: Otvárať priečinky v BuzzExplorer
+  cs: Otevírat složky v BuzzExplorer
 tray.quit:
-  en: Quit Arke
-  zh-TW: 結束 Arke
-  zh-CN: 退出 Arke
-  de: Arke beenden
-  es: Salir de Arke
-  pt-BR: Sair do Arke
-  ja: Arke を終了
-  ru: "Выйти из Arke"
-  fr: "Quitter Arke"
-  ko: "Arke 종료"
-  th: "ออกจาก Arke"
-  vi: Thoát Arke
-  it: Esci da Arke
-  pl: Zakończ Arke
-  uk: Вийти з Arke
-  sk: Ukončiť Arke
-  cs: Ukončit Arke
+  en: Quit BuzzExplorer
+  zh-TW: 結束 BuzzExplorer
+  zh-CN: 退出 BuzzExplorer
+  de: BuzzExplorer beenden
+  es: Salir de BuzzExplorer
+  pt-BR: Sair do BuzzExplorer
+  ja: BuzzExplorer を終了
+  ru: "Выйти из BuzzExplorer"
+  fr: "Quitter BuzzExplorer"
+  ko: "BuzzExplorer 종료"
+  th: "ออกจาก BuzzExplorer"
+  vi: Thoát BuzzExplorer
+  it: Esci da BuzzExplorer
+  pl: Zakończ BuzzExplorer
+  uk: Вийти з BuzzExplorer
+  sk: Ukončiť BuzzExplorer
+  cs: Ukončit BuzzExplorer
 tray.update:
-  en: "Update to Arke %{version}"
-  zh-TW: "更新到 Arke %{version}"
-  zh-CN: "更新到 Arke %{version}"
-  de: Auf Arke %{version} aktualisieren
-  es: Actualizar a Arke %{version}
-  pt-BR: Atualizar para o Arke %{version}
-  ja: Arke %{version} に更新
-  ru: "Обновить до Arke %{version}"
-  fr: "Mettre à jour vers Arke %{version}"
-  ko: "Arke %{version}(으)로 업데이트"
-  th: "อัปเดตเป็น Arke %{version}"
-  vi: Cập nhật lên Arke %{version}
-  it: Aggiorna ad Arke %{version}
-  pl: Zaktualizuj do Arke %{version}
-  uk: Оновити до Arke %{version}
-  sk: Aktualizovať na Arke %{version}
-  cs: Aktualizovat na Arke %{version}
+  en: "Update to BuzzExplorer %{version}"
+  zh-TW: "更新到 BuzzExplorer %{version}"
+  zh-CN: "更新到 BuzzExplorer %{version}"
+  de: Auf BuzzExplorer %{version} aktualisieren
+  es: Actualizar a BuzzExplorer %{version}
+  pt-BR: Atualizar para o BuzzExplorer %{version}
+  ja: BuzzExplorer %{version} に更新
+  ru: "Обновить до BuzzExplorer %{version}"
+  fr: "Mettre à jour vers BuzzExplorer %{version}"
+  ko: "BuzzExplorer %{version}(으)로 업데이트"
+  th: "อัปเดตเป็น BuzzExplorer %{version}"
+  vi: Cập nhật lên BuzzExplorer %{version}
+  it: Aggiorna ad BuzzExplorer %{version}
+  pl: Zaktualizuj do BuzzExplorer %{version}
+  uk: Оновити до BuzzExplorer %{version}
+  sk: Aktualizovať na BuzzExplorer %{version}
+  cs: Aktualizovat na BuzzExplorer %{version}
 menu.host_blocked:
   en: "The Windows menu was blocked (usually by antivirus)"
   zh-TW: "Windows 選單遭到封鎖（通常是防毒軟體）"
@@ -3329,7 +3329,7 @@ menu.add_to_shelf:
   uk: Додати на полицю
   sk: Pridať na odkladaciu policu
   cs: Přidat do odkládací police
-# ─── Access keys of Arke's own context menus: the letter only, in every language. The key is the
+# ─── Access keys of BuzzExplorer's own context menus: the letter only, in every language. The key is the
 # first such letter in the matching menu.* label (the key names are in the access_tests of
 # explorer/menu/access.rs); Chinese and Japanese write it after the text, as "(C)". "-" is no key.
 # Within one menu level every letter must differ (a unit test checks it for each language).
@@ -3690,7 +3690,7 @@ access.import:
   fr: "T"
   ko: "S"
   th: "S"
-  vi: A
+  vi: Z
   it: I
   pl: "N"
   uk: Н

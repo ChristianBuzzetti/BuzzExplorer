@@ -664,7 +664,10 @@ mod tests {
     use arke_core::journal::{Journal, JournalEvent};
 
     fn test_pipe(tag: &str) -> String {
-        format!(r"\\.\pipe\arke-indexd-test.{tag}.{}", std::process::id())
+        format!(
+            r"\\.\pipe\buzzexplorer-indexd-test.{tag}.{}",
+            std::process::id()
+        )
     }
 
     fn start(tag: &str, allowed: Vec<String>, owner_access: bool) -> (Arc<Server>, String) {

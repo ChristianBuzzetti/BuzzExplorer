@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! The colors a tag can have, as a row of swatches: the set, and one of the user's own from a
-//! strip of hues.
+//! The colors a tag can have, as a row of swatches: the set, and one of the user's own
+//! from a square of colors.
 
 use std::rc::Rc;
 
@@ -11,7 +11,7 @@ use arke_core::tags::TagColor;
 use gpui::{App, FocusHandle, KeyDownEvent, Pixels, Window, div, prelude::*};
 
 use crate::a11y::A11yExt as _;
-use crate::components::{hue_strip, hues, swatch_dot, swatch_ring};
+use crate::components::{ColorPicker, hues, swatch_dot, swatch_ring};
 use crate::keynav::{KeyStop as _, step_around};
 use crate::settings::Accent;
 use crate::theme;
@@ -21,7 +21,7 @@ use crate::theme;
 pub(crate) enum Pick {
     /// This color.
     Color(TagColor),
-    /// The strip of hues, or away with it.
+    /// The square of colors, or away with it.
     Hues,
 }
 
@@ -52,7 +52,7 @@ pub(in crate::explorer) fn color_name(color: TagColor) -> String {
     .into_owned()
 }
 
-/// The swatches with `picked` ringed, and the strip of hues under them while `strip`. `focus`:
+/// The swatches with `picked` ringed, and the square of colors under them while `strip`. `focus`:
 /// one Tab stop, along which the arrows pick (not in a menu, whose keys are its own).
 pub(crate) fn color_row(
     picked: TagColor,
@@ -113,6 +113,10 @@ pub(crate) fn color_row(
         .children(swatches)
         .child(swatch_ring(own, custom.into_any_element()));
     let on_pick = Rc::clone(pick);
+    let now = match picked {
+        TagColor::Custom(rgb) => rgb,
+        color => theme::packed(theme::tag(color)),
+    };
     div()
         .flex()
         .flex_col()
@@ -120,11 +124,16 @@ pub(crate) fn color_row(
         .child(row)
         .when(strip, |d| {
             d.child(
-                hue_strip("tag-hue", custom_look, move |rgb, window, cx| {
-                    on_pick(Pick::Color(TagColor::Custom(rgb)), window, cx);
-                })
-                .debug_selector(|| "tag-hues".to_owned())
-                .mx(theme::s_4()),
+                div()
+                    .debug_selector(|| "tag-hues".to_owned())
+                    .mx(theme::s_4())
+                    .my(theme::s_4())
+                    .child(
+                        ColorPicker::new("tag-picker", now, move |rgb, window, cx| {
+                            on_pick(Pick::Color(TagColor::Custom(rgb)), window, cx);
+                        })
+                        .width(theme::scaled_px(200.)),
+                    ),
             )
         })
 }

@@ -59,7 +59,7 @@ fn pipe_name() -> Vec<u16> {
         let key = dir.to_string_lossy().to_lowercase();
         format!("-p{:016x}", arke_core::hash::fnv1a(key.as_bytes()))
     });
-    let name = format!(r"\\.\pipe\arke{profile}{portable}.{session}.{user}");
+    let name = format!(r"\\.\pipe\buzzexplorer{profile}{portable}.{session}.{user}");
     arke_core::wide(name)
 }
 
@@ -729,7 +729,7 @@ mod tests {
         });
         // The resident process is this test binary.
         let me = std::env::current_exe().unwrap();
-        let other = Path::new(r"C:\Program Files\Arke\arke.exe");
+        let other = Path::new(r"C:\Program Files\BuzzExplorer\buzzexplorer.exe");
         match quit_at(&name, other, Duration::from_millis(100)) {
             Quit::OtherCopy(exe) => assert!(same_file(&exe, &me), "{}", exe.display()),
             outcome => panic!("expected another copy, got {outcome:?}"),
@@ -909,7 +909,7 @@ mod tests {
         assert_eq!(
             quit_at(
                 &name,
-                Path::new(r"C:\x\arke.exe"),
+                Path::new(r"C:\x\buzzexplorer.exe"),
                 Duration::from_millis(10)
             ),
             Quit::Gone,

@@ -105,7 +105,7 @@ pub(crate) fn note_handed_over(open: &OpenRequest) {
     let from = if open.from_handler {
         "the folder handler"
     } else {
-        "second arke.exe"
+        "second buzzexplorer.exe"
     };
     note_open(
         from,
@@ -158,7 +158,7 @@ fn act_on(cx: &mut App, target: &Target) -> bool {
 pub(crate) fn stopped_text(target: &str) -> String {
     format!(
         "{target} came back more than {REPEAT_LIMIT} times within {} s: left alone from now on, \
-         as Arke and the shell would only hand it back and forth",
+         as BuzzExplorer and the shell would only hand it back and forth",
         REPEAT_WINDOW.as_secs()
     )
 }
@@ -225,7 +225,7 @@ pub(crate) fn answer_taken_over(
     // was ended: Arke is the only one left to show its folder, however late.
     if request.explorer_kept.load(Ordering::SeqCst) {
         log::info!(
-            "takeover: File Explorer kept its window on {:?} (Arke answered too late), not \
+            "takeover: File Explorer kept its window on {:?} (BuzzExplorer answered too late), not \
              opening it here as well",
             request.target
         );
@@ -748,8 +748,8 @@ mod tests {
     fn the_open_line_says_where_it_came_from() {
         let dir = PathBuf::from(r"C:\work");
         assert_eq!(
-            open_line("second arke.exe", None, None, false, false),
-            "open from second arke.exe (taskbar, Start menu or shortcut): no folder"
+            open_line("second buzzexplorer.exe", None, None, false, false),
+            "open from second buzzexplorer.exe (taskbar, Start menu or shortcut): no folder"
         );
         assert_eq!(
             open_line("first launch", Some(&dir), None, true, false),

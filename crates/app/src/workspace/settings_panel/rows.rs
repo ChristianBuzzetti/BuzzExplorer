@@ -316,6 +316,32 @@ pub(super) fn row_over(
         .into_any_element()
 }
 
+/// [`row_over`] for a row under another card's title: the choices under the row's own title.
+pub(super) fn sub_row_over(
+    title: Cow<'static, str>,
+    desc: Option<Cow<'static, str>>,
+    chosen: Option<String>,
+    body: AnyElement,
+) -> AnyElement {
+    let chosen = div()
+        .text_size(theme::fs_12())
+        .text_color(theme::text_muted())
+        .children(chosen.map(readable))
+        .into_any_element();
+    div()
+        .flex()
+        .flex_col()
+        .child(sub_row_with(title, desc, chosen))
+        .child(
+            div()
+                .pl(under_title())
+                .pr(theme::s_16())
+                .pb(theme::s_16())
+                .child(body),
+        )
+        .into_any_element()
+}
+
 /// The control at the end of a row, after [`row_text`]: as wide as it wants while the title has
 /// its room, narrower past that (#1825). What is in it then gives way: a dropdown's or a button's
 /// text ends in "…", chips (#313) and [`two_controls`] go onto more lines.

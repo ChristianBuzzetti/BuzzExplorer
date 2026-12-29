@@ -48,6 +48,16 @@ icons![
     Bolt => "bolt",
     ChevronRight => "chevron-right",
     Drive => "drive",
+    // What takes up a drive (the Space page): a pie with a slice out
+    Space => "space",
+    // The logo and Boberto: a hexagon with eyes
+    Smile => "smile",
+    // The parts of Boberto in the Studio
+    Gesture => "gesture",
+    Visor => "visor",
+    Hat => "hat",
+    Pointer => "pointer",
+    Frame => "frame",
     NetDrive => "net-drive",
     Close => "close",
     Plus => "plus",

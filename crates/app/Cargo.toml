@@ -15,10 +15,11 @@ path = "src/lib.rs"
 doctest = false
 
 [[bin]]
-name = "arke"
+name = "buzzexplorer"
 path = "src/main.rs"
 
 [dependencies]
+arke-boberto.workspace = true
 arke-core.workspace = true
 arke-lang.workspace = true
 arke-notes.workspace = true

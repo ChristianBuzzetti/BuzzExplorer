@@ -126,6 +126,7 @@ pub(super) enum GroupId {
     Data,
     Colors,
     Type,
+    Logo,
     Shown,
     Clicking,
     ViewSort,
@@ -232,6 +233,11 @@ pub(super) static GROUPS: &[GroupDef] = &[
         GroupId::Type,
         PageId::Appearance,
         Some("settings.group_type"),
+    ),
+    GroupDef::boxed(
+        GroupId::Logo,
+        PageId::Appearance,
+        Some("settings.page_logo"),
     ),
     GroupDef::boxed(
         GroupId::Shown,
@@ -629,6 +635,19 @@ pub(super) static ROWS: &[Row] = &[
         &appearance::dark_style_options(),
         &s.dark_shade
     ))),
+    // Which light theme Light and System use.
+    Row::new(
+        (P::Appearance, G::Colors, 25),
+        "light-style",
+        "settings.light_style",
+        appearance::light_style,
+    )
+    .sub()
+    .words(&["light palette", "sepia", "high contrast"])
+    .holds(plain!(light_shade, |s| label_of(
+        &appearance::light_style_options(),
+        &s.light_shade
+    ))),
     Row::new(
         (P::Appearance, G::Colors, 30),
         "accent",
@@ -639,29 +658,6 @@ pub(super) static ROWS: &[Row] = &[
     .holds(plain!(accent, |s| Cow::Owned(appearance::accent_label(
         s.accent
     )))),
-    // The window background: the material (Windows 11), and the tint as its line, or the card's
-    // own row where there is no material.
-    Row::new(
-        (P::Appearance, G::Colors, 40),
-        "material",
-        "settings.material",
-        appearance::material,
-    )
-    .when(appearance::material_shown)
-    .words(&["mica", "acrylic", "material", "transparency"])
-    .holds(plain!(material, |s| label_of(
-        &appearance::material_options(),
-        &s.material
-    ))),
-    Row::new(
-        (P::Appearance, G::Colors, 50),
-        "tint",
-        "settings.tint",
-        appearance::tint,
-    )
-    .sub()
-    .words(&["sidebar color"])
-    .holds(plain!(tint, |s| Cow::Owned(appearance::tint_label(s.tint)))),
     Row::new(
         (P::Appearance, G::Colors, 60),
         "background",
@@ -772,6 +768,48 @@ pub(super) static ROWS: &[Row] = &[
         "arrange",
         "customize",
     ]),
+    // The logo and Boberto, chosen in the Studio.
+    Row::new(
+        (P::Appearance, G::Logo, 10),
+        "studio",
+        "studio.title",
+        appearance::studio,
+    )
+    .words(&[
+        "settings.logo_shape",
+        "settings.logo_eyes",
+        "settings.boberto_outfit",
+        "icon",
+        "mascot",
+    ])
+    .holds(Holds::Value(Value {
+        differs: |s, d| {
+            s.logo_shape != d.logo_shape
+                || s.logo_eyes != d.logo_eyes
+                || s.logo_head != d.logo_head
+                || s.logo_ink != d.logo_ink
+                || s.logo_motion != d.logo_motion
+                || s.logo_mask != d.logo_mask
+                || s.logo_mouth != d.logo_mouth
+                || s.logo_mask_color != d.logo_mask_color
+                || s.logo_mouth_color != d.logo_mouth_color
+                || s.boberto != d.boberto
+        },
+        copy: |to, from| {
+            to.copy_logo(from);
+            to.boberto.clone_from(&from.boberto);
+        },
+        words: |_| t!("studio.as_new"),
+        report: |_| None,
+    })),
+    Row::new(
+        (P::Appearance, G::Logo, 20),
+        "boberto",
+        "settings.boberto",
+        appearance::boberto,
+    )
+    .words(&["mascot", "sidebar"])
+    .holds(on_off!(boberto_shown)),
     // Browsing.
     Row::new(
         (P::Browsing, G::Shown, 10),
@@ -1657,7 +1695,6 @@ pub(super) fn changed(s: &Settings, page: Option<PageId>) -> Vec<&'static Row> {
 const IN_EVERY_REPORT: &[&str] = &[
     "language",
     "theme",
-    "material",
     "file-icons",
     "density",
     "default-view",

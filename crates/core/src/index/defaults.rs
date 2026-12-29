@@ -319,8 +319,8 @@ mod tests {
             temp: vec![PathBuf::from(r"C:\Users\me\AppData\Local\Temp")],
             profile: Some(PathBuf::from(r"C:\Users\me")),
             arke: vec![
-                PathBuf::from(r"C:\Users\me\AppData\Roaming\Arke"),
-                PathBuf::from(r"C:\Users\me\AppData\Local\Arke"),
+                PathBuf::from(r"C:\Users\me\AppData\Roaming\BuzzExplorer"),
+                PathBuf::from(r"C:\Users\me\AppData\Local\BuzzExplorer"),
             ],
         }
     }
@@ -380,18 +380,18 @@ mod tests {
     fn arkes_own_folders_are_left_out() {
         let rules = DefaultExclusions::new(&known(), &[]);
         let out = |p: &str| rules.excludes(Path::new(p));
-        assert!(out(r"C:\Users\me\AppData\Roaming\Arke"));
-        assert!(out(r"c:\users\me\appdata\local\arke"));
-        assert!(!out(r"D:\Projects\Arke"));
+        assert!(out(r"C:\Users\me\AppData\Roaming\BuzzExplorer"));
+        assert!(out(r"c:\users\me\appdata\local\buzzexplorer"));
+        assert!(!out(r"D:\Projects\BuzzExplorer"));
         assert_eq!(
             rules
-                .rule_of(Path::new(r"C:\Users\me\AppData\Local\Arke"))
+                .rule_of(Path::new(r"C:\Users\me\AppData\Local\BuzzExplorer"))
                 .map(|r| r.id),
             Some("arke")
         );
         // Added back like any other.
         let back = DefaultExclusions::new(&known(), &["arke".to_owned()]);
-        assert!(!back.excludes(Path::new(r"C:\Users\me\AppData\Roaming\Arke")));
+        assert!(!back.excludes(Path::new(r"C:\Users\me\AppData\Roaming\BuzzExplorer")));
         // Known on every system, from the app's own paths.
         let only = KnownFolders {
             arke: vec![PathBuf::from(r"C:\data")],

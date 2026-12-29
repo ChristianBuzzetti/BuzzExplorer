@@ -58,7 +58,7 @@ use crate::platform::windows::to_explorer::{ItemId, Window};
 pub(crate) const CHECK_ARG: &str = "--com-check";
 
 /// The class id; the same as `arke_core::folder_handler::ARKE_CLSID`.
-const CLSID: GUID = GUID::from_u128(0x8F3B_6C21_4E7A_4D2B_9C5E_A1D0_4F7E_3340);
+const CLSID: GUID = GUID::from_u128(0xB022_5E01_7C3D_4E58_9A16_5D2F_8C4B_7E91);
 
 /// How long [`works`] waits for the check: a working class answers in milliseconds; a refused one
 /// makes the caller wait about a minute.
@@ -359,7 +359,7 @@ pub(crate) fn forward_until_idle() {
         std::thread::sleep(Duration::from_millis(500));
         let last = Duration::from_millis(LAST_CALL_MS.load(Ordering::Relaxed));
         if START.elapsed().saturating_sub(last) >= IDLE_EXIT {
-            log::info!("folder COM: idle, the forwarding Arke exits");
+            log::info!("folder COM: idle, the forwarding BuzzExplorer exits");
             return;
         }
     }
@@ -434,7 +434,9 @@ fn open(
         Route::Arke(Target::Folder(path))
             if crate::platform::windows::takeover::only_explorer_reads(&path) =>
         {
-            log::info!("folder COM: Arke is refused at {name}, opening it in File Explorer");
+            log::info!(
+                "folder COM: BuzzExplorer is refused at {name}, opening it in File Explorer"
+            );
             hand_to_explorer(name, None, None);
             return;
         }

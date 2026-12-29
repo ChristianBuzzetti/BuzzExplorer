@@ -532,7 +532,7 @@ fn unchecked(
 /// Arke's answer to a request, once it comes.
 fn answer(cx: &mut TestAppContext, reply: &flume::Receiver<bool>) -> bool {
     let mut got = None;
-    until(cx, "Arke's answer", |_| {
+    until(cx, "BuzzExplorer's answer", |_| {
         got = got.or_else(|| reply.try_recv().ok());
         got.is_some()
     });
@@ -1274,7 +1274,7 @@ fn opening_folders_writes_nothing_until_arke_is_left(cx: &mut TestAppContext) {
 
     // Another program comes in front: written once.
     vcx.deactivate_window();
-    wait_for_thread("written on leaving Arke", || session.exists());
+    wait_for_thread("written on leaving BuzzExplorer", || session.exists());
     wait_for_thread("counted", || writes(&mut vcx.cx) == 1);
     let text = std::fs::read_to_string(&session).unwrap();
     let written: serde_json::Value = serde_json::from_str(&text).unwrap();
@@ -1738,7 +1738,7 @@ fn a_taken_over_folder_asked_for_again_and_again_always_opens(cx: &mut TestAppCo
         })
         .collect();
     let got: Vec<bool> = replies.iter().map(|reply| answer(cx, reply)).collect();
-    assert_eq!(got, vec![true; asked], "every one opened in Arke");
+    assert_eq!(got, vec![true; asked], "every one opened in BuzzExplorer");
     cx.run_until_parked();
     // Each late window went to the tab its launch opened early: one window per launch.
     assert_eq!(workspaces(cx).len(), 1 + asked / 2);

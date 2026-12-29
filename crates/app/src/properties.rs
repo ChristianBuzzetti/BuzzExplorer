@@ -52,6 +52,7 @@ mod window;
 use count::{Fast, coalesce, count_space, service_profiles, table_reader};
 use read::read_items;
 
+pub(crate) use cards::{category_color, category_name};
 pub(crate) use read::on_disk_of;
 pub(crate) use window::open;
 #[cfg(test)]

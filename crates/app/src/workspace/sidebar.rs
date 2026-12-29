@@ -24,8 +24,8 @@ use std::rc::Rc;
 
 use arke_core::filetype::FileKind;
 use gpui::{
-    AnyElement, App, Bounds, Context, Div, Entity, Pixels, Point, ScrollHandle, SharedString,
-    Subscription, Window, div, prelude::*,
+    AnyElement, AnyView, App, Bounds, Context, Div, Entity, Pixels, Point, ScrollHandle,
+    SharedString, Subscription, Window, div, prelude::*,
 };
 
 use super::pindrop;
@@ -231,6 +231,10 @@ pub(super) enum SidebarAction {
     RestoreAllRecycled,
     /// The collapsed sidebar opens over the content on hover (#122).
     SetSidebarPeek(bool),
+    /// The Studio, on one of its pages.
+    Studio(super::StudioTab),
+    /// Boberto at the foot of the sidebar, or not.
+    ShowBoberto(bool),
     /// "Expand to open folder" in the menu of the sidebar's empty space, checked while the tree
     /// follows the current folder (`true`): picked, it is turned off or on (#416).
     ToggleFollow(bool),
@@ -350,6 +354,8 @@ pub(super) struct SidebarProps {
     pub(super) whats_new_open: bool,
     /// The welcome page is showing in the active tab: Back closes it, changing nothing.
     pub(super) welcome_open: bool,
+    /// The Space page is showing in the active tab: its button is marked, and closes it.
+    pub(super) space_open: bool,
     /// The window's active pane, whose places the sidebar lists and whose icons it draws.
     pub(super) view: Option<Entity<Explorer>>,
     /// Back's and Forward's tooltips, naming the folders they go to (`Workspace::nav_tip`).
@@ -371,6 +377,7 @@ impl SidebarProps {
             || self.recycle_open
             || self.whats_new_open
             || self.welcome_open
+            || self.space_open
     }
 }
 
@@ -619,6 +626,12 @@ pub(crate) struct Sidebar {
     foot_here: foot::Place,
     heading_at: foot::Place,
     pub(super) foot_row: foot::Place,
+    /// The logo of the top row, and Boberto over the bottom one, which move by themselves.
+    pub(super) logo: Entity<super::companion::Logo>,
+    pub(super) boberto: Entity<super::companion::Dock>,
+    /// The places left for them, where the window draws them ([`Sidebar::companions`]).
+    logo_at: foot::Place,
+    boberto_at: foot::Place,
     pub(super) foot_plus: foot::Place,
     /// A cue drawn in the sidebar is still playing: the sidebar's `render` asks for the next
     /// frame once it is drawn (the functions that draw its rows have no `Window`; see
@@ -645,6 +658,7 @@ pub(crate) struct Sidebar {
 impl Sidebar {
     pub(super) fn new(workspace: gpui::WeakEntity<Workspace>, cx: &mut Context<Self>) -> Self {
         let focus = cx.focus_handle();
+        let studio = workspace.clone();
         Self {
             workspace,
             props: SidebarProps::default(),
@@ -708,6 +722,19 @@ impl Sidebar {
             foot_here: foot::Place::default(),
             heading_at: foot::Place::default(),
             foot_row: foot::Place::default(),
+            logo_at: foot::Place::default(),
+            boberto_at: foot::Place::default(),
+            logo: cx.new(|cx| super::companion::Logo::new(super::companion::LOGO, cx)),
+            boberto: cx.new(|cx| {
+                super::companion::Dock::new(
+                    move |window, cx| {
+                        let _ = studio.update(cx, |this, cx| {
+                            this.open_studio(super::StudioTab::Boberto, window, cx);
+                        });
+                    },
+                    cx,
+                )
+            }),
             foot_plus: foot::Place::default(),
             frame_wanted: std::cell::Cell::new(false),
             keys: super::sidebar_keys::SidebarKeys::default(),
@@ -964,6 +991,74 @@ pub(super) enum SidebarEvent {
 }
 
 impl gpui::EventEmitter<SidebarEvent> for Sidebar {}
+
+impl Sidebar {
+    /// The logo and Boberto stand still while something `covers` the window.
+    pub(super) fn rest_companions(&self, covers: bool, cx: &mut App) {
+        self.logo.update(cx, |logo, cx| logo.rest(covers, cx));
+        self.boberto.update(cx, |dock, cx| dock.rest(covers, cx));
+    }
+
+    /// The logo in the top row: only its place, which the window draws it in, unless the sidebar
+    /// is the one open over the content.
+    pub(super) fn logo_here(&self) -> AnyElement {
+        if theme::sidebar_collapsed() {
+            return self.logo.clone().into_any_element();
+        }
+        div()
+            .relative()
+            .size(theme::scaled_px(super::companion::LOGO))
+            .child(self.logo_at.noted())
+            .into_any_element()
+    }
+
+    /// Boberto over the bottom row, as [`Self::logo_here`].
+    fn boberto_here(&self) -> AnyElement {
+        if theme::sidebar_collapsed() {
+            return self.boberto.clone().into_any_element();
+        }
+        div()
+            .relative()
+            .w_full()
+            .h(super::companion::Dock::height())
+            .child(self.boberto_at.noted())
+            .into_any_element()
+    }
+
+    /// The logo and Boberto, in the places the sidebar left for them this time or the last it was
+    /// drawn. The window draws them, over it: in it, each of their frames would draw every row of
+    /// the sidebar again.
+    pub(super) fn companions(&self) -> impl IntoElement + use<> {
+        let views = [
+            (self.logo_at.clone(), AnyView::from(self.logo.clone())),
+            (self.boberto_at.clone(), AnyView::from(self.boberto.clone())),
+        ];
+        gpui::canvas(
+            move |_, window, cx| {
+                views
+                    .into_iter()
+                    .filter_map(|(at, view)| {
+                        let at = at.get()?;
+                        let mut el = div()
+                            .w(at.size.width)
+                            .h(at.size.height)
+                            .child(view)
+                            .into_any_element();
+                        el.prepaint_as_root(at.origin, at.size.into(), window, cx);
+                        Some(el)
+                    })
+                    .collect::<Vec<_>>()
+            },
+            |_, drawn, window, cx| {
+                for mut el in drawn {
+                    el.paint(window, cx);
+                }
+            },
+        )
+        .absolute()
+        .size_full()
+    }
+}
 
 /// Display name: the folder name (an archive's is its file's), or the full path for a drive root
 /// (C:\).
@@ -1273,6 +1368,7 @@ impl Workspace {
             settings_open: self.settings_open(),
             whats_new_open: self.whats_new_open(),
             welcome_open: self.welcome_open(),
+            space_open: self.space_open(),
             view: Some(self.active_view().clone()),
             nav_tips: (self.nav_tip(true, cx), self.nav_tip(false, cx)),
             workspace_name: self.shown_workspace_name(cx),
@@ -1338,6 +1434,8 @@ impl Render for Sidebar {
             &self.heading_at,
             &self.foot_row,
             &self.foot_plus,
+            &self.logo_at,
+            &self.boberto_at,
         ] {
             place.forget();
         }
@@ -1381,6 +1479,26 @@ impl Workspace {
     pub(crate) const fn sidebar(&self) -> &Entity<Sidebar> {
         &self.sidebar
     }
+}
+
+/// The menu of the logo and of Boberto, which opens the Studio on `tab`.
+fn logo_menu(tab: super::StudioTab, cx: &App) -> Vec<SidebarRow> {
+    let shown = super::SettingsStore::try_global(cx).is_some_and(|s| {
+        let s = &s.read(cx).settings;
+        s.boberto_shown && !s.boberto_folded
+    });
+    let show = if shown {
+        t!("boberto.hide")
+    } else {
+        t!("boberto.show")
+    };
+    vec![
+        (
+            t!("boberto.customize").into_owned().into(),
+            SidebarAction::Studio(tab),
+        ),
+        (show.into_owned().into(), SidebarAction::ShowBoberto(!shown)),
+    ]
 }
 
 /// Highlight for the active tab: a paper surface, lifted a little in the dark theme so it stands

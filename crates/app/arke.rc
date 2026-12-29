@@ -14,12 +14,12 @@ BEGIN
   BEGIN
     BLOCK "040904B0"
     BEGIN
-      VALUE "CompanyName", "Arke contributors"
-      VALUE "FileDescription", "Arke"
+      VALUE "CompanyName", "BuzzExplorer contributors"
+      VALUE "FileDescription", "BuzzExplorer"
       VALUE "FileVersion", "@VERSION@"
       VALUE "InternalName", "arke"
-      VALUE "OriginalFilename", "arke.exe"
-      VALUE "ProductName", "Arke"
+      VALUE "OriginalFilename", "buzzexplorer.exe"
+      VALUE "ProductName", "BuzzExplorer"
       VALUE "ProductVersion", "@VERSION@"
     END
   END

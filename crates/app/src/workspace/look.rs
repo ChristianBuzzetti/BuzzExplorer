@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! The window's look: light or dark, accent, tint, material and the other appearance settings,
-//! applied from settings and the system.
+//! The window's look: light or dark, palette, accent and the other appearance settings, applied from settings and the system.
 
 use gpui::{App, Context, Window, WindowAppearance};
 
@@ -29,11 +28,41 @@ pub(super) const fn dark_style(shade: crate::settings::DarkShade) -> theme::Dark
         DarkShade::Black => theme::DarkStyle::Black,
         DarkShade::Gray => theme::DarkStyle::Gray,
         DarkShade::Pure => theme::DarkStyle::Pure,
+        DarkShade::Midnight => theme::DarkStyle::Midnight,
+        DarkShade::Cosmos => theme::DarkStyle::Cosmos,
+        DarkShade::Stellar => theme::DarkStyle::Stellar,
+        DarkShade::Abyss => theme::DarkStyle::Abyss,
+        DarkShade::Teal => theme::DarkStyle::Teal,
+        DarkShade::Nord => theme::DarkStyle::Nord,
+        DarkShade::Dracula => theme::DarkStyle::Dracula,
+        DarkShade::Catppuccin => theme::DarkStyle::Catppuccin,
+        DarkShade::Synthwave => theme::DarkStyle::Synthwave,
+        DarkShade::Phosphor => theme::DarkStyle::Phosphor,
+        DarkShade::Forest => theme::DarkStyle::Forest,
+        DarkShade::Ember => theme::DarkStyle::Ember,
+        DarkShade::Rose => theme::DarkStyle::Rose,
+        DarkShade::Dragon => theme::DarkStyle::Dragon,
+        DarkShade::Pergamino => theme::DarkStyle::Pergamino,
+        DarkShade::NeoMirai => theme::DarkStyle::NeoMirai,
+        DarkShade::Kanagawa => theme::DarkStyle::Kanagawa,
+    }
+}
+
+/// The theme's light style for the setting.
+pub(super) const fn light_style(shade: crate::settings::LightShade) -> theme::LightStyle {
+    use crate::settings::LightShade;
+    match shade {
+        LightShade::Buzz => theme::LightStyle::Buzz,
+        LightShade::Alba => theme::LightStyle::Alba,
+        LightShade::Sandstone => theme::LightStyle::Sandstone,
+        LightShade::Papel => theme::LightStyle::Papel,
+        LightShade::Sepia => theme::LightStyle::Sepia,
+        LightShade::Glaciar => theme::LightStyle::Glaciar,
+        LightShade::Contraste => theme::LightStyle::Contraste,
     }
 }
 
 /// Applies light/dark mode and accent. Mode priority: ARKE_THEME, then settings, then system.
-/// With Mica the window frame follows too, so Mica picks up the same color.
 pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
     let forced = std::env::var("ARKE_THEME")
         .ok()
@@ -61,19 +90,15 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
         window.refresh();
     }
     theme::set_dark_style(dark_style(look.dark_shade));
+    theme::set_light_style(light_style(look.light_shade));
     theme::set_sidebar_collapsed(look.sidebar_collapsed);
     theme::set_accent(accent);
-    theme::set_tint(match look.tint {
-        crate::settings::Tint::None
-        | crate::settings::Tint::Paper
-        | crate::settings::Tint::White => None,
-        crate::settings::Tint::Accent => Some(accent.unwrap_or(theme::ARKE_ACCENT)),
-        crate::settings::Tint::Color(color) => Some(color),
-    });
-    // The sidebar and top bar in the file list's color (#576).
-    theme::set_frame_paper(look.tint == crate::settings::Tint::Paper);
-    // The file list in pure white in the light theme.
-    theme::set_white_paper(look.tint == crate::settings::Tint::White);
+    // The palette has the whole window: its frame and paper as they are, with no tint over them
+    // and no Mica under them, which took its color away. What an older version or Arke saved of
+    // those (`tint`, `material`) stays in the settings and changes nothing.
+    theme::set_tint(None);
+    theme::set_frame_paper(false);
+    theme::set_white_paper(false);
     crate::prefs::apply(&look, cx);
     crate::system_look::set(look.file_icons == crate::settings::FileIcons::System, cx);
     theme::set_font(&look.font);
@@ -88,23 +113,11 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
             f32::from(look.background_opacity.clamp(5, 100)) / 100.,
         )
     }));
-    // Material follows the setting; machines without Mica always get solid (Acrylic included).
-    theme::set_mica(look.material != crate::settings::Material::Solid);
-    theme::set_acrylic(look.material == crate::settings::Material::Acrylic);
-    window.set_background_appearance(if theme::mica() {
-        match look.material {
-            crate::settings::Material::MicaAlt => gpui::WindowBackgroundAppearance::MicaAltBackdrop,
-            crate::settings::Material::Acrylic => gpui::WindowBackgroundAppearance::AcrylicBackdrop,
-            crate::settings::Material::Mica | crate::settings::Material::Solid => {
-                gpui::WindowBackgroundAppearance::MicaBackdrop
-            }
-        }
-    } else {
-        gpui::WindowBackgroundAppearance::Opaque
-    });
-    if theme::mica()
-        && let Some(hwnd) = Explorer::owner_from(window)
-    {
+    theme::set_mica(false);
+    theme::set_acrylic(false);
+    window.set_background_appearance(gpui::WindowBackgroundAppearance::Opaque);
+    // The window's own edge, which Windows draws.
+    if let Some(hwnd) = Explorer::owner_from(window) {
         crate::platform::sys::set_dark_frame(hwnd, dark);
     }
 }

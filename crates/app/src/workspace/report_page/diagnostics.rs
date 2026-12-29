@@ -318,7 +318,7 @@ const MODULES_SHOWN: usize = 40;
 
 /// The line about the libraries other companies made that Arke has loaded.
 pub(super) fn modules_line(modules: &[LoadedModule]) -> String {
-    const LABEL: &str = "- Libraries from other companies in Arke:";
+    const LABEL: &str = "- Libraries from other companies in BuzzExplorer:";
     if modules.is_empty() {
         return format!("{LABEL} none\n");
     }
@@ -650,33 +650,36 @@ mod tests {
     #[test]
     fn the_exe_path_shows_its_place_and_hides_names() {
         assert_eq!(
-            exe_place(r"C:\Program Files\Arke\arke.exe", &roots()),
+            exe_place(r"C:\Program Files\BuzzExplorer\buzzexplorer.exe", &roots()),
             (
                 ExePlace::ProgramFiles,
-                r"%ProgramFiles%\Arke\arke.exe".to_owned()
-            )
-        );
-        assert_eq!(
-            exe_place(r"c:\program files (x86)\My Tools\arke.exe", &roots()),
-            (
-                ExePlace::ProgramFiles,
-                r"%ProgramFiles(x86)%\***\arke.exe".to_owned()
+                r"%ProgramFiles%\BuzzExplorer\buzzexplorer.exe".to_owned()
             )
         );
         assert_eq!(
             exe_place(
-                r"C:\Users\alice\AppData\Local\Programs\Arke\arke.exe",
+                r"c:\program files (x86)\My Tools\buzzexplorer.exe",
+                &roots()
+            ),
+            (
+                ExePlace::ProgramFiles,
+                r"%ProgramFiles(x86)%\***\buzzexplorer.exe".to_owned()
+            )
+        );
+        assert_eq!(
+            exe_place(
+                r"C:\Users\alice\AppData\Local\Programs\BuzzExplorer\buzzexplorer.exe",
                 &roots()
             ),
             (
                 ExePlace::LocalAppData,
-                r"%LOCALAPPDATA%\Programs\Arke\arke.exe".to_owned()
+                r"%LOCALAPPDATA%\Programs\BuzzExplorer\buzzexplorer.exe".to_owned()
             )
         );
         // A verbatim prefix and forward slashes change nothing.
         assert_eq!(
             exe_place(
-                r"\\?\C:/Users/alice/AppData/Local/Programs/Arke/arke.exe",
+                r"\\?\C:/Users/alice/AppData/Local/Programs/BuzzExplorer/buzzexplorer.exe",
                 &roots()
             )
             .0,
@@ -688,28 +691,34 @@ mod tests {
     #[test]
     fn an_exe_elsewhere_keeps_only_its_drive() {
         assert_eq!(
-            exe_place(r"d:\Tools\alice\arke-0.13.0.exe", &roots()),
+            exe_place(r"d:\Tools\alice\buzzexplorer-0.13.0.exe", &roots()),
             (ExePlace::Other, r"D:\***\***\***.exe".to_owned())
         );
         assert_eq!(
-            exe_place(r"C:\Users\alice\scoop\apps\arke\current\arke.exe", &roots()),
+            exe_place(
+                r"C:\Users\alice\scoop\apps\buzzexplorer\current\buzzexplorer.exe",
+                &roots()
+            ),
             (
                 ExePlace::Other,
-                r"C:\Users\***\scoop\apps\arke\current\arke.exe".to_owned()
+                r"C:\Users\***\scoop\apps\buzzexplorer\current\buzzexplorer.exe".to_owned()
             )
         );
         assert_eq!(
-            exe_place(r"\\nas\tools\arke.exe", &roots()),
-            (ExePlace::Other, r"\\<server>\***\arke.exe".to_owned())
+            exe_place(r"\\nas\tools\buzzexplorer.exe", &roots()),
+            (
+                ExePlace::Other,
+                r"\\<server>\***\buzzexplorer.exe".to_owned()
+            )
         );
         assert_eq!(
-            exe_place(r"\\?\UNC\nas\tools\arke.exe", &roots()).1,
-            r"\\<server>\***\arke.exe"
+            exe_place(r"\\?\UNC\nas\tools\buzzexplorer.exe", &roots()).1,
+            r"\\<server>\***\buzzexplorer.exe"
         );
         // A root that merely starts the same isn't the root.
         assert_eq!(
-            exe_place(r"C:\Program Files2\arke.exe", &roots()),
-            (ExePlace::Other, r"C:\***\arke.exe".to_owned())
+            exe_place(r"C:\Program Files2\buzzexplorer.exe", &roots()),
+            (ExePlace::Other, r"C:\***\buzzexplorer.exe".to_owned())
         );
     }
 
@@ -881,12 +890,12 @@ mod tests {
         ];
         assert_eq!(
             modules_line(&modules),
-            "- Libraries from other companies in Arke: graphics.dll (Example Graphics Ltd), \
+            "- Libraries from other companies in BuzzExplorer: graphics.dll (Example Graphics Ltd), \
              hook.dll (publisher unknown)\n"
         );
         assert_eq!(
             modules_line(&[]),
-            "- Libraries from other companies in Arke: none\n"
+            "- Libraries from other companies in BuzzExplorer: none\n"
         );
     }
 
@@ -894,8 +903,8 @@ mod tests {
     #[test]
     fn the_last_crash_names_its_module_without_folders() {
         let log = "[t INFO  arke] a\n\
-            [crash] exception 0xC0000005 at 0x1 in module C:\\Users\\bob\\arke.exe+0x10 (thread main)\n\
-            [crash] called from arke.exe+0x2\n\
+            [crash] exception 0xC0000005 at 0x1 in module C:\\Users\\bob\\buzzexplorer.exe+0x10 (thread main)\n\
+            [crash] called from buzzexplorer.exe+0x2\n\
             [t INFO  arke] b\n\
             [crash] exception 0xC0000409 at 0x2 in module C:\\Program Files\\Foo\\hook.dll+0x1A2 \
             (thread ui), read of 0x0\n";

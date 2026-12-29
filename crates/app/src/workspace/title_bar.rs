@@ -356,7 +356,7 @@ impl Workspace {
             .gap(theme::s_4())
             // After the window's gap before the paper (`theme::sidebar_width`).
             .pl(theme::s_8())
-            .child(crate::brand::sidebar_mark())
+            .child(crate::brand::sidebar_mark(cx))
             .child(
                 crate::components::IconButton::new(
                     "title-settings",

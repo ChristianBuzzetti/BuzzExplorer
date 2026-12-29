@@ -195,7 +195,7 @@ pub(in crate::workspace) fn radio_group_with(
 
 /// Tile shared by the theme, accent and tint options: `preview` on top (`size` is its width and
 /// height), the label below, an accent border when selected.
-fn tile(
+pub(super) fn tile(
     id: (&'static str, usize),
     label: String,
     selected: bool,
@@ -351,9 +351,93 @@ pub(super) fn mode_tiles(
     radio_group("theme-tiles", t!("settings.theme"), focus, picks, at, tiles).into_any_element()
 }
 
+/// A palette's card, as in `BuzzPrint` and `BuzzAgent`: its frame, a bar of its paper with its accent
+/// and a line of its text, and its name in its own colors; the picked one inside the accent.
+pub(super) fn palette_tile(
+    id: (&'static str, usize),
+    label: String,
+    selected: bool,
+    look: theme::PaletteLook,
+    (apply, claim, ring): &Pick,
+) -> AnyElement {
+    let apply = Rc::clone(apply);
+    let pill = |width: f32, color: gpui::Rgba| {
+        div()
+            .w(theme::scaled_px(width))
+            .h(theme::scaled_px(6.))
+            .flex_none()
+            .rounded(theme::R_FULL)
+            .bg(color)
+    };
+    let faint = gpui::Rgba { a: 0.3, ..look.ink };
+    let tile = div()
+        .id(id)
+        .debug_selector(move || format!("{}-{}", id.0, id.1))
+        .a11y_lazy(gpui::Role::RadioButton, || label.clone())
+        .aria_toggled(crate::a11y::toggled(selected))
+        .when(
+            *claim,
+            gpui::StatefulInteractiveElement::aria_active_descendant,
+        )
+        .w(theme::width_for_text(116.))
+        .p(theme::s_8())
+        .flex()
+        .flex_col()
+        .gap(theme::s_8())
+        .rounded(theme::r_8())
+        .border_2()
+        .border_color(if selected {
+            theme::signal()
+        } else {
+            gpui::Rgba {
+                a: 0.18,
+                ..look.ink
+            }
+        })
+        .bg(look.ground)
+        .cursor_pointer()
+        .when(!selected, |d| {
+            d.hover(|s| s.border_color(theme::signal_line()))
+        })
+        .child(
+            div()
+                .h(theme::scaled_px(22.))
+                .px(theme::s_6())
+                .flex()
+                .items_center()
+                .gap(theme::s_6())
+                .rounded(theme::r_4())
+                .bg(look.surface)
+                .child(pill(30., look.accent))
+                .child(pill(20., faint)),
+        )
+        .child(
+            div()
+                .text_size(theme::fs_12())
+                .font_weight(theme::FW_STRONG)
+                .text_color(look.ink)
+                .truncate()
+                .child(label),
+        )
+        .on_click(move |_, _, cx| {
+            let apply = Rc::clone(&apply);
+            set(cx, move |s| apply(s));
+        });
+    // The keyboard ring, as the theme's tiles have it.
+    let room = px(4.);
+    div()
+        .m(-room)
+        .p(px(2.))
+        .rounded(theme::r_8() + room)
+        .border_2()
+        .border_color(if *ring { theme::text() } else { theme::clear() })
+        .child(tile)
+        .into_any_element()
+}
+
 /// A swatch's width and height.
 pub(super) fn swatch_size() -> gpui::Pixels {
-    theme::scaled_px(26.)
+    theme::scaled_px(30.)
 }
 
 /// A round swatch of a color choice (the accent's): `fill` inside a hairline, the picked one

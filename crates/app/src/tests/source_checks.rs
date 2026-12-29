@@ -324,6 +324,9 @@ fn code_stays_in_its_layer() {
 
 /// The controls that stay local ("file function"), each with why it isn't a component.
 const STAYS_LOCAL: &[&str] = &[
+    // The Studio's gestures and parts to wear: pictures over their names in a grid, drawn as the
+    // options beside them that are picked one at a time.
+    "workspace/settings_panel/studio.rs buttons",
     // The layout editor's choices of the pane bar's states: one stop of its own keyboard walk
     // each (the editor takes every key), lit by its cursor, not focusable controls.
     "workspace/edit_layout.rs chip",
@@ -1064,7 +1067,6 @@ const SHARED_STATE: &[(&str, &str)] = &[
         "what the integration API reports of each window; never drawn",
     ),
     ("brand.rs LARGE", "the logo, decoded once; never changes"),
-    ("brand.rs SMALL", "the logo, decoded once; never changes"),
     (
         "caption.rs CLOSE_EDGE_HOVERED",
         "drawn by Close; a change refreshes the window (`caption.rs`)",
@@ -1207,7 +1209,7 @@ const SHARED_STATE: &[(&str, &str)] = &[
     ),
     (
         "global_search.rs FROM_CONFIG",
-        "whether this is NixOS, read once; doesn't change while Arke runs",
+        "whether this is NixOS, read once; doesn't change while BuzzExplorer runs",
     ),
     (
         "global_search.rs LOCAL_SERVICE",
@@ -1320,7 +1322,7 @@ const SHARED_STATE: &[(&str, &str)] = &[
     ),
     (
         "platform/linux/shell.rs GIO",
-        "whether `gio` is on `$PATH`, looked up once; never changes while Arke runs",
+        "whether `gio` is on `$PATH`, looked up once; never changes while BuzzExplorer runs",
     ),
     (
         "platform/linux/shell.rs NEXT_SESSION",
@@ -1352,7 +1354,7 @@ const SHARED_STATE: &[(&str, &str)] = &[
     ),
     (
         "platform/linux/takeover.rs LAST_CALL",
-        "idle timer of an Arke that only passes calls on; never drawn",
+        "idle timer of an BuzzExplorer that only passes calls on; never drawn",
     ),
     (
         "platform/linux/takeover.rs OWN_NAME",
@@ -1370,7 +1372,7 @@ const SHARED_STATE: &[(&str, &str)] = &[
     ("platform/windows.rs LOGGED", "log-once guard; never drawn"),
     (
         "platform/windows.rs UNELEVATED",
-        "whether Arke runs elevated, read once",
+        "whether BuzzExplorer runs elevated, read once",
     ),
     (
         "platform/windows.rs UI_THREAD",
@@ -1402,7 +1404,7 @@ const SHARED_STATE: &[(&str, &str)] = &[
     ),
     (
         "platform/windows/remote_clip.rs ON_CLIPBOARD",
-        "Arke's data object on the clipboard; never drawn",
+        "BuzzExplorer's data object on the clipboard; never drawn",
     ),
     (
         "platform/windows/remote_clip.rs PLACED",
@@ -1526,7 +1528,7 @@ const SHARED_STATE: &[(&str, &str)] = &[
     ),
     (
         "host_pipe.rs SINK",
-        "a helper process: where its log lines go to Arke; never drawn",
+        "a helper process: where its log lines go to BuzzExplorer; never drawn",
     ),
     (
         "shell_host.rs NEXT_GENERATION",
@@ -1638,14 +1640,17 @@ const SHARED_STATE: &[(&str, &str)] = &[
         "thumb_host.rs STATE",
         "thumbnail helper process handle; never drawn",
     ),
-    ("update.rs FOUND", "how Arke was installed, read once"),
+    (
+        "update.rs FOUND",
+        "how BuzzExplorer was installed, read once",
+    ),
     (
         "update.rs LAST_LOOK",
         "when the program file was last checked for a replacement; never drawn",
     ),
     (
         "update.rs MISSING",
-        "whether a package install has Arke's repository, read once",
+        "whether a package install has BuzzExplorer's repository, read once",
     ),
     (
         "update.rs JUST_UPDATED",
@@ -1845,6 +1850,10 @@ fn shared_state_is_listed() {
 /// GPUI globals no view follows, each with why: not drawn, or drawn only when the window is
 /// refreshed anyway. Keys are `path Type`.
 const NOT_DRAWN: &[(&str, &str)] = &[
+    (
+        "boberto.rs Shared",
+        "only where the one entity is found; its views observe the entity itself",
+    ),
     (
         "explorer/ahead.rs OpeningList",
         "the folder listed for a window being opened, until its pane takes it; never drawn",
@@ -2300,6 +2309,7 @@ const MOVE_LATER_AT_MOST: usize = 0;
 /// Every `*_for_test` function outside test files, keyed `crate/path name`, with why the test
 /// can't use the window instead.
 const TEST_HOOKS: &[(&str, &str)] = &[
+    ("app/boberto.rs fill_for_test", SETS_UP),
     (
         "app/platform/windows/machine_class.rs set_for_test",
         SETS_UP,
@@ -2598,7 +2608,7 @@ const ASKS_FOR_A_SERVER: &[(&str, usize, &str)] = &[
         "app/explorer/dnd.rs",
         1,
         "virtual files for another program come from a server; a drag with anything else off the \
-         disk stays in Arke",
+         disk stays in BuzzExplorer",
     ),
     (
         "app/explorer/ops.rs",
@@ -2993,7 +3003,7 @@ fn list_parts_are_shared() {
 const KEY_IN_TEXT_ALLOWED: &[(&str, &str)] = &[
     (
         "report.paste_hint",
-        "Ctrl+V in a web form of another program, not Paste in Arke",
+        "Ctrl+V in a web form of another program, not Paste in BuzzExplorer",
     ),
     (
         "menuorder.keys",

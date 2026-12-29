@@ -376,7 +376,7 @@ impl Explorer {
         }
         let mut menu = ContextMenu::new(position, entries, cx.focus_handle(), targets, Some(&**cx));
         menu.timeline.made = asked;
-        menu.mark("Arke's rows built");
+        menu.mark("BuzzExplorer's rows built");
         // Shift held, as File Explorer: the Windows menu includes commands registered to show
         // only then (#272).
         menu.extended = extended;

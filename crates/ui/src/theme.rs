@@ -844,6 +844,8 @@ pub fn type_mono<E: gpui::Styled>(el: E) -> E {
 
 // --- Raw layer ---
 
+mod buzz;
+
 pub(crate) struct Palette {
     ground: Rgba,
     surface: Rgba,
@@ -881,6 +883,13 @@ pub(crate) struct Palette {
     kind_c: f32,
 }
 
+/// `color` (0xRRGGBB) as it is, whatever the theme: what the user chose for the logo, and the
+/// logo's own colors.
+#[must_use]
+pub const fn fixed(color: u32) -> Rgba {
+    hex(color & 0x00ff_ffff)
+}
+
 const fn hex(v: u32) -> Rgba {
     Rgba {
         r: ((v >> 16) & 0xff) as f32 / 255.,
@@ -892,15 +901,14 @@ const fn hex(v: u32) -> Rgba {
 
 /// Light. Contrast on surface/ground: muted 8.4/7.8, subtle 5.0/4.8, signal 5.0/4.7.
 pub(crate) const LIGHT: Palette = Palette {
-    ground: hex(0xf3f3f3),
-    surface: hex(0xfbfbfb),
+    ground: hex(0xf4f5f7),
+    surface: hex(0xffffff),
     overlay: hex(0xffffff),
-    ink: hex(0x1b1b1b),
-    // A clean orange (Tailwind orange-700) rather than the old brick #b9491f, which read brown
-    // next to the gray frame.
-    signal: hex(0xc2410c),
-    danger: hex(0xc4314b),
-    danger_surface: hex(0xfde7e9),
+    ink: hex(0x191d26),
+    // The Buzz rose, as BuzzAgent's light theme has it.
+    signal: hex(0xc61039),
+    danger: hex(0xaf251d),
+    danger_surface: hex(0xeecfce),
     synced: hex(0x107c10),
     diff_unique: hex(0x0a5aa4),
     diff_changed: hex(0x875000),
@@ -914,8 +922,8 @@ pub(crate) const LIGHT: Palette = Palette {
     a_line_strong: 0.22,
     a_wash: 0.045,
     a_wash_strong: 0.08,
-    a_signal_wash: 0.12,
-    a_selected: 0.12,
+    a_signal_wash: 0.075,
+    a_selected: 0.09,
     a_fill_disabled: 0.12,
     kind_l: 0.60,
     kind_c: 0.15,
@@ -926,19 +934,19 @@ pub(crate) const LIGHT: Palette = Palette {
 /// roles still meet their targets. Contrast on surface/ground: muted 7.2/7.6, subtle 4.6/4.8,
 /// signal 7.8/8.4.
 pub(crate) const DARK: Palette = Palette {
-    ground: hex(0x101012),
-    surface: hex(0x18191b),
+    ground: hex(0x131518),
+    surface: hex(0x1a1d21),
     // Floating layers sit clearly above the paper.
-    overlay: hex(0x222326),
-    ink: hex(0xcdd0d5),
-    // Tailwind orange-400: saturated orange, not salmon.
-    signal: hex(0xfb923c),
-    danger: hex(0xf07a8c),
-    danger_surface: hex(0x331e20),
+    overlay: hex(0x24282d),
+    ink: hex(0xf2f3f5),
+    // The Buzz rose, as BuzzAgent's dark theme has it.
+    signal: hex(0xff5369),
+    danger: hex(0xf07d8e),
+    danger_surface: hex(0x493139),
     synced: hex(0x6ccb5f),
     diff_unique: hex(0x60cdff),
     diff_changed: hex(0xf2c661),
-    on_signal: hex(0x1a0f0a),
+    on_signal: hex(0x0b0f14),
     veil: hex(0x000000),
     frame_tint: 0.,
     a_muted: 0.77,
@@ -949,10 +957,10 @@ pub(crate) const DARK: Palette = Palette {
     a_wash: 0.045,
     a_wash_strong: 0.08,
     // The signal is bright, so its wash stays low (text on it stays above 9.5:1).
-    a_signal_wash: 0.10,
+    a_signal_wash: 0.13,
     // Twice the wash: at 0.10 a selected row was hard to find on the dark paper (#1308).
-    a_selected: 0.20,
-    a_fill_disabled: 0.10,
+    a_selected: 0.26,
+    a_fill_disabled: 0.1,
     kind_l: 0.74,
     kind_c: 0.12,
 };
@@ -974,7 +982,7 @@ pub(crate) const GRAY: Palette = Palette {
     a_wash: 0.05,
     a_wash_strong: 0.09,
     a_signal_wash: 0.15,
-    a_selected: 0.20,
+    a_selected: 0.26,
     a_fill_disabled: 0.11,
     ..DARK
 };
@@ -991,7 +999,7 @@ pub(crate) const PURE: Palette = Palette {
     a_wash: 0.07,
     a_wash_strong: 0.11,
     a_signal_wash: 0.14,
-    a_selected: 0.25,
+    a_selected: 0.28,
     a_fill_disabled: 0.14,
     ..DARK
 };
@@ -1008,6 +1016,40 @@ pub enum DarkStyle {
     /// #000000 ([`PURE`]). Nothing may lighten it, so while it shows there is no material and no
     /// background tint, and the frame is the paper's color.
     Pure,
+    /// `BuzzAgent`'s Midnight.
+    Midnight,
+    /// `BuzzAgent`'s Cosmos.
+    Cosmos,
+    /// `BuzzAgent`'s Stellar.
+    Stellar,
+    /// `BuzzAgent`'s Abyss.
+    Abyss,
+    /// `BuzzAgent`'s Teal.
+    Teal,
+    /// `BuzzAgent`'s Nord.
+    Nord,
+    /// `BuzzAgent`'s Dracula.
+    Dracula,
+    /// `BuzzAgent`'s Catppuccin.
+    Catppuccin,
+    /// `BuzzAgent`'s Synthwave.
+    Synthwave,
+    /// `BuzzAgent`'s Phosphor.
+    Phosphor,
+    /// `BuzzAgent`'s Forest.
+    Forest,
+    /// `BuzzAgent`'s Ember.
+    Ember,
+    /// `BuzzAgent`'s Rose.
+    Rose,
+    /// `BuzzAgent`'s Dragon.
+    Dragon,
+    /// `BuzzAgent`'s Pergamino.
+    Pergamino,
+    /// `BuzzAgent`'s Neo Mirai.
+    NeoMirai,
+    /// `BuzzAgent`'s Kanagawa.
+    Kanagawa,
 }
 
 impl DarkStyle {
@@ -1016,6 +1058,92 @@ impl DarkStyle {
             Self::Black => &DARK,
             Self::Gray => &GRAY,
             Self::Pure => &PURE,
+            Self::Midnight => &buzz::MIDNIGHT,
+            Self::Cosmos => &buzz::COSMOS,
+            Self::Stellar => &buzz::STELLAR,
+            Self::Abyss => &buzz::ABYSS,
+            Self::Teal => &buzz::TEAL,
+            Self::Nord => &buzz::NORD,
+            Self::Dracula => &buzz::DRACULA,
+            Self::Catppuccin => &buzz::CATPPUCCIN,
+            Self::Synthwave => &buzz::SYNTHWAVE,
+            Self::Phosphor => &buzz::PHOSPHOR,
+            Self::Forest => &buzz::FOREST,
+            Self::Ember => &buzz::EMBER,
+            Self::Rose => &buzz::ROSE,
+            Self::Dragon => &buzz::DRAGON,
+            Self::Pergamino => &buzz::PERGAMINO,
+            Self::NeoMirai => &buzz::NEOMIRAI,
+            Self::Kanagawa => &buzz::KANAGAWA,
+        }
+    }
+
+    /// Every dark style.
+    const ALL: [Self; 20] = [
+        Self::Black,
+        Self::Gray,
+        Self::Pure,
+        Self::Midnight,
+        Self::Cosmos,
+        Self::Stellar,
+        Self::Abyss,
+        Self::Teal,
+        Self::Nord,
+        Self::Dracula,
+        Self::Catppuccin,
+        Self::Synthwave,
+        Self::Phosphor,
+        Self::Forest,
+        Self::Ember,
+        Self::Rose,
+        Self::Dragon,
+        Self::Pergamino,
+        Self::NeoMirai,
+        Self::Kanagawa,
+    ];
+}
+
+/// Which light theme is used.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[repr(u8)]
+pub enum LightStyle {
+    /// The Buzz light theme ([`LIGHT`]).
+    #[default]
+    Buzz,
+    /// `BuzzAgent`'s Alba.
+    Alba,
+    /// `BuzzAgent`'s Sandstone.
+    Sandstone,
+    /// `BuzzAgent`'s Papel.
+    Papel,
+    /// `BuzzAgent`'s Sepia.
+    Sepia,
+    /// `BuzzAgent`'s Glaciar.
+    Glaciar,
+    /// `BuzzAgent`'s Contraste.
+    Contraste,
+}
+
+impl LightStyle {
+    const ALL: [Self; 7] = [
+        Self::Buzz,
+        Self::Alba,
+        Self::Sandstone,
+        Self::Papel,
+        Self::Sepia,
+        Self::Glaciar,
+        Self::Contraste,
+    ];
+
+    const fn palette(self) -> &'static Palette {
+        match self {
+            Self::Buzz => &LIGHT,
+            Self::Alba => &buzz::ALBA,
+            Self::Sandstone => &buzz::SANDSTONE,
+            Self::Papel => &buzz::PAPEL,
+            Self::Sepia => &buzz::SEPIA,
+            Self::Glaciar => &buzz::GLACIAR,
+            Self::Contraste => &buzz::CONTRASTE,
         }
     }
 }
@@ -1031,7 +1159,7 @@ struct DarkShade {
 }
 
 const BLACK_SHADE: DarkShade = DarkShade {
-    mica_paper: 0x001e_1f22,
+    mica_paper: 0x0020_2327,
     // Half, so the near-black ground still reads through the material.
     frame_over_mica: 0.5,
     selection: 0.11,
@@ -1051,6 +1179,8 @@ const PURE_SHADE: DarkShade = DarkShade {
 static IS_DARK: AtomicBool = AtomicBool::new(false);
 /// The dark theme's [`DarkStyle`], as its number.
 static DARK_STYLE: AtomicU8 = AtomicU8::new(DarkStyle::Black as u8);
+/// The light theme's [`LightStyle`], as its number.
+static LIGHT_STYLE: AtomicU8 = AtomicU8::new(LightStyle::Buzz as u8);
 static MICA: AtomicBool = AtomicBool::new(false);
 /// The backdrop is Acrylic rather than Mica (only counts while [`MICA`] is on).
 static ACRYLIC: AtomicBool = AtomicBool::new(false);
@@ -1095,16 +1225,18 @@ const ACCENT_CONTRAST: f32 = 4.5;
 /// Max OKLCH lightness of the dark theme signal; brighter and text on the wash drops below 10:1.
 const ACCENT_DARK_MAX_L: f32 = 0.75;
 
-/// Settings page swatches (besides Arke orange). Names are locale key suffixes.
-pub const ACCENT_PRESETS: [(&str, u32); 9] = [
-    ("blue", 0x0078d4),
-    ("indigo", 0x5b5fc7),
-    ("purple", 0x8e4ec6),
-    ("pink", 0xd6338a),
-    ("red", 0xd13438),
-    ("amber", 0xc27c0e),
-    ("green", 0x2e8b3a),
-    ("teal", 0x0e8a8a),
+/// Settings page swatches (besides the theme's own): BuzzAgent's and `BuzzPrint`'s accents. Names are locale key suffixes.
+pub const ACCENT_PRESETS: [(&str, u32); 11] = [
+    ("blue", 0x2684ff),
+    ("indigo", 0x818cf8),
+    ("purple", 0x8b5cf6),
+    ("pink", 0xec4899),
+    ("red", 0xf43f5e),
+    ("copper", 0xcb6a3e),
+    ("amber", 0xf59e0b),
+    ("green", 0x10b981),
+    ("teal", 0x2dd4bf),
+    ("cyan", 0x22d3ee),
     ("graphite", 0x69797e),
 ];
 
@@ -1119,14 +1251,14 @@ pub fn set_accent(color: Option<u32>) -> bool {
         None => [NO_ACCENT; 4],
         Some(rgb) => {
             let color = hex(rgb & 0x00ff_ffff);
-            let (light, on_light) = accent_for(color, &LIGHT);
+            let (light, on_light) = accent_for(color, light_palette());
             let (dark, on_dark) = accent_for(color, dark_palette());
             [pack(light), pack(on_light), pack(dark), pack(on_dark)]
         }
     };
     let strengths = |of: fn(&Palette) -> f32| match color {
         None => [NO_ACCENT; 2],
-        Some(_) => [(values[0], &LIGHT), (values[2], dark_palette())]
+        Some(_) => [(values[0], light_palette()), (values[2], dark_palette())]
             .map(|(signal, palette)| wash_strength(hex(signal), palette, of(palette)).to_bits()),
     };
     for (slots, of) in [
@@ -1148,7 +1280,7 @@ pub fn set_accent(color: Option<u32>) -> bool {
 }
 
 /// Default accent (Arke orange) as it appears in the light theme, for the settings swatches and hex input.
-pub const ARKE_ACCENT: u32 = 0x00c2_410c;
+pub const ARKE_ACCENT: u32 = 0x00c6_1039;
 
 /// Signal color actually used for `color` in the current theme. Swatches use it so they match the result.
 pub fn accent_preview(color: u32) -> Rgba {
@@ -1203,6 +1335,11 @@ fn accent_for(color: Rgba, palette: &Palette) -> (Rgba, Rgba) {
     (signal, on)
 }
 
+/// `0xRRGGBB` of a color of the theme, for one of the user's own to start from.
+pub fn packed(color: Rgba) -> u32 {
+    pack(color)
+}
+
 fn pack(c: Rgba) -> u32 {
     let channel = |v: f32| (v.clamp(0., 1.) * 255.).round() as u32;
     (channel(c.r) << 16) | (channel(c.g) << 8) | channel(c.b)
@@ -1214,7 +1351,7 @@ fn pack(c: Rgba) -> u32 {
 /// strength Arke orange has there.
 fn wash_strength(signal: Rgba, palette: &Palette, arke: f32) -> f32 {
     let target = contrast(mix(palette.surface, palette.signal, arke), palette.surface);
-    let (mut low, mut high) = (arke * 0.5, arke * 2.);
+    let (mut low, mut high) = (arke * 0.25, (arke * 4.).min(1.));
     for _ in 0..16 {
         let mid = f32::midpoint(low, high);
         if contrast(mix(palette.surface, signal, mid), palette.surface) < target {
@@ -1355,16 +1492,16 @@ pub fn set_tint(color: Option<u32>) -> bool {
     let dark = light.filter(|_| dark_style() != DarkStyle::Pure);
     let stored = |tint: Option<Rgba>| tint.map_or(NO_ACCENT, pack);
     let values = [
-        stored(light.map(|color| tint_for(color, &LIGHT))),
+        stored(light.map(|color| tint_for(color, light_palette()))),
         stored(dark.map(|color| tint_for(color, dark_palette()))),
     ];
     let like = |color: Option<Rgba>, base: Rgba| {
         stored(color.map(|color| tint_like(color, base, PAPER_TINT_CHROMA)))
     };
     let paper = [
-        like(light, LIGHT.surface),
+        like(light, light_palette().surface),
         like(dark, dark_palette().surface),
-        like(light, hex(MICA_PAPER_LIGHT)),
+        like(light, light_mica_paper()),
         like(dark, hex(dark_shade().mica_paper)),
     ];
     let overlay = stored(dark.map(|color| tinted_overlay(color, dark_palette())));
@@ -1415,7 +1552,7 @@ pub struct ModePreview {
 /// Colors for a theme tile: light (`None`), or dark in that style. The stored tint and accent are
 /// worked out for the style in use, so another dark tile shows its plain palette with the accent.
 pub fn mode_preview(style: Option<DarkStyle>) -> ModePreview {
-    let palette = style.map_or(&LIGHT, DarkStyle::palette);
+    let palette = style.map_or_else(light_palette, DarkStyle::palette);
     let dark = style.is_some();
     let slot = usize::from(dark);
     let in_use = style.is_none_or(|style| style == dark_style());
@@ -1435,6 +1572,45 @@ pub fn mode_preview(style: Option<DarkStyle>) -> ModePreview {
         ink: alpha(palette.ink, palette.a_muted),
         ink_faint: alpha(palette.ink, palette.a_disabled),
         accent: stored(ACCENT[slot * 2].load(Ordering::Relaxed)).unwrap_or(palette.signal),
+    }
+}
+
+/// The colors a palette's card in Settings is drawn with, whatever the current theme is: the
+/// palette's own, without the chosen accent or tint, so the cards tell the palettes apart.
+#[derive(Clone, Copy, Debug)]
+pub struct PaletteLook {
+    /// The window's frame.
+    pub ground: Rgba,
+    /// The paper the list is on.
+    pub surface: Rgba,
+    /// Text.
+    pub ink: Rgba,
+    /// The palette's own accent.
+    pub accent: Rgba,
+}
+
+impl PaletteLook {
+    const fn of(palette: &Palette) -> Self {
+        Self {
+            ground: palette.ground,
+            surface: palette.surface,
+            ink: palette.ink,
+            accent: palette.signal,
+        }
+    }
+}
+
+impl DarkStyle {
+    /// How its card looks.
+    pub const fn look(self) -> PaletteLook {
+        PaletteLook::of(self.palette())
+    }
+}
+
+impl LightStyle {
+    /// How its card looks.
+    pub const fn look(self) -> PaletteLook {
+        PaletteLook::of(self.palette())
     }
 }
 
@@ -1531,9 +1707,38 @@ pub fn set_dark_style(style: DarkStyle) -> bool {
     changed
 }
 
+/// Picks the light theme's style, as [`set_dark_style`] does the dark one's.
+pub fn set_light_style(style: LightStyle) -> bool {
+    let changed = LIGHT_STYLE.swap(style as u8, Ordering::Relaxed) != style as u8;
+    if changed {
+        LOOK.fetch_add(1, Ordering::Relaxed);
+    }
+    changed
+}
+
+fn light_style() -> LightStyle {
+    let stored = LIGHT_STYLE.load(Ordering::Relaxed);
+    LightStyle::ALL
+        .into_iter()
+        .find(|style| *style as u8 == stored)
+        .unwrap_or_default()
+}
+
+fn light_palette() -> &'static Palette {
+    light_style().palette()
+}
+
+/// Base of the light theme's translucent paper under Mica: white, or the palette's own paper.
+fn light_mica_paper() -> Rgba {
+    match light_style() {
+        LightStyle::Buzz => hex(MICA_PAPER_LIGHT),
+        style => style.palette().surface,
+    }
+}
+
 fn dark_style() -> DarkStyle {
     let stored = DARK_STYLE.load(Ordering::Relaxed);
-    [DarkStyle::Gray, DarkStyle::Pure]
+    DarkStyle::ALL
         .into_iter()
         .find(|style| *style as u8 == stored)
         .unwrap_or_default()
@@ -1553,11 +1758,32 @@ fn dark_shade() -> &'static DarkShade {
         DarkStyle::Black => &BLACK_SHADE,
         DarkStyle::Gray => &GRAY_SHADE,
         DarkStyle::Pure => &PURE_SHADE,
+        DarkStyle::Midnight => &buzz::MIDNIGHT_SHADE,
+        DarkStyle::Cosmos => &buzz::COSMOS_SHADE,
+        DarkStyle::Stellar => &buzz::STELLAR_SHADE,
+        DarkStyle::Abyss => &buzz::ABYSS_SHADE,
+        DarkStyle::Teal => &buzz::TEAL_SHADE,
+        DarkStyle::Nord => &buzz::NORD_SHADE,
+        DarkStyle::Dracula => &buzz::DRACULA_SHADE,
+        DarkStyle::Catppuccin => &buzz::CATPPUCCIN_SHADE,
+        DarkStyle::Synthwave => &buzz::SYNTHWAVE_SHADE,
+        DarkStyle::Phosphor => &buzz::PHOSPHOR_SHADE,
+        DarkStyle::Forest => &buzz::FOREST_SHADE,
+        DarkStyle::Ember => &buzz::EMBER_SHADE,
+        DarkStyle::Rose => &buzz::ROSE_SHADE,
+        DarkStyle::Dragon => &buzz::DRAGON_SHADE,
+        DarkStyle::Pergamino => &buzz::PERGAMINO_SHADE,
+        DarkStyle::NeoMirai => &buzz::NEOMIRAI_SHADE,
+        DarkStyle::Kanagawa => &buzz::KANAGAWA_SHADE,
     }
 }
 
 fn p() -> &'static Palette {
-    if is_dark() { dark_palette() } else { &LIGHT }
+    if is_dark() {
+        dark_palette()
+    } else {
+        light_palette()
+    }
 }
 
 const fn alpha(c: Rgba, a: f32) -> Rgba {
@@ -1621,36 +1847,33 @@ pub fn frame_solid() -> Rgba {
     mix(ground(), signal(), p().frame_tint)
 }
 
-/// The highlight of the active tab in the sidebar: the paper, as if the list showed through, or
-/// the neutral selection when the frame is the paper already and the paper wouldn't show on it. In the dark theme the paper is only a step above
-/// the frame, so the active tab hardly stood out from the others (#1150): it is lifted a little
-/// toward the ink ([`HERE_LIFT_DARK`]), about as far as the selection is from the paper.
+/// The highlight of the active tab and of the place shown in the sidebar: the paper washed with
+/// the accent, as BuzzPrint and `BuzzAgent` mark where the user is; or the neutral selection when
+/// the frame is the paper already and the paper wouldn't show on it.
 pub fn here_fill() -> Rgba {
     if frame_is_paper() {
         return selection();
     }
     let paper = paper();
-    if !is_dark() {
-        return paper;
-    }
+    let wash = if is_dark() {
+        HERE_WASH_DARK
+    } else {
+        HERE_WASH_LIGHT
+    };
     Rgba {
         a: paper.a,
-        ..mix(paper, p().ink, HERE_LIFT_DARK)
+        ..mix(paper, signal(), wash)
     }
 }
 
-/// How far [`here_fill`] moves from the paper toward the ink in the dark theme: the near-black
-/// paper #18191b becomes #252628, the gray one's #272727 #353535 (the overlay's gray).
-const HERE_LIFT_DARK: f32 = 0.07;
+/// How far [`here_fill`] moves from the paper toward the accent in the dark theme.
+const HERE_WASH_DARK: f32 = 0.18;
+/// The same in the light theme.
+const HERE_WASH_LIGHT: f32 = 0.10;
 
-/// The edge of [`here_fill`]: the hairline in the light theme; a little stronger in the dark one
-/// (12% ink, the hairline's 8%), so the active tab's outline shows on the dark frame (#1150).
+/// The edge of [`here_fill`]: the accent, softened, so the place's outline shows on the frame.
 pub fn here_line() -> Rgba {
-    if is_dark() {
-        alpha(p().ink, 0.12)
-    } else {
-        line()
-    }
+    alpha(signal(), if is_dark() { 0.50 } else { 0.35 })
 }
 
 /// Paper (list, preview): a translucent layer over the material under Mica (like WinUI's Layer), solid surface otherwise.
@@ -1662,11 +1885,11 @@ pub fn paper() -> Rgba {
         return surface();
     }
     let base = paper_tint(2).unwrap_or_else(|| {
-        hex(if is_dark() {
-            dark_shade().mica_paper
+        if is_dark() {
+            hex(dark_shade().mica_paper)
         } else {
-            MICA_PAPER_LIGHT
-        })
+            light_mica_paper()
+        }
     });
     alpha(
         base,
@@ -2624,6 +2847,37 @@ pub(crate) fn to_oklch(color: Rgba) -> (f32, f32, f32) {
 mod tests {
     use super::*;
 
+    /// Every palette: whether it is dark, and its neutral selection's strength.
+    fn palettes() -> Vec<(bool, &'static Palette, f32)> {
+        let shade = |style| match style {
+            DarkStyle::Black => &BLACK_SHADE,
+            DarkStyle::Gray => &GRAY_SHADE,
+            DarkStyle::Pure => &PURE_SHADE,
+            DarkStyle::Midnight => &buzz::MIDNIGHT_SHADE,
+            DarkStyle::Cosmos => &buzz::COSMOS_SHADE,
+            DarkStyle::Stellar => &buzz::STELLAR_SHADE,
+            DarkStyle::Abyss => &buzz::ABYSS_SHADE,
+            DarkStyle::Teal => &buzz::TEAL_SHADE,
+            DarkStyle::Nord => &buzz::NORD_SHADE,
+            DarkStyle::Dracula => &buzz::DRACULA_SHADE,
+            DarkStyle::Catppuccin => &buzz::CATPPUCCIN_SHADE,
+            DarkStyle::Synthwave => &buzz::SYNTHWAVE_SHADE,
+            DarkStyle::Phosphor => &buzz::PHOSPHOR_SHADE,
+            DarkStyle::Forest => &buzz::FOREST_SHADE,
+            DarkStyle::Ember => &buzz::EMBER_SHADE,
+            DarkStyle::Rose => &buzz::ROSE_SHADE,
+            DarkStyle::Dragon => &buzz::DRAGON_SHADE,
+            DarkStyle::Pergamino => &buzz::PERGAMINO_SHADE,
+            DarkStyle::NeoMirai => &buzz::NEOMIRAI_SHADE,
+            DarkStyle::Kanagawa => &buzz::KANAGAWA_SHADE,
+        };
+        LightStyle::ALL
+            .map(|style| (false, style.palette(), 0.10))
+            .into_iter()
+            .chain(DarkStyle::ALL.map(|style| (true, style.palette(), shade(style).selection)))
+            .collect()
+    }
+
     /// Inner corners follow the outer ones: a menu's rows, inset from its sides, round off with
     /// it; and a dialog's button bar, with the space above it, keeps the dialog's padding.
     #[test]
@@ -2638,7 +2892,7 @@ mod tests {
     #[test]
     fn places_read_in_both_themes() {
         for &icon in crate::place_art::PLACES {
-            for (dark, p) in [(false, &LIGHT), (true, &DARK), (true, &GRAY), (true, &PURE)] {
+            for (dark, p, _) in palettes() {
                 let colors = place_colors_in(icon, dark).expect("a place");
                 for (part, color) in [("front", colors.deep), ("badge", colors.badge)] {
                     for bg in [p.surface, p.ground] {
@@ -2721,13 +2975,7 @@ mod tests {
     #[test]
     fn text_roles_meet_contrast_targets() {
         // Read the palettes directly instead of the global mode and accent, which other tests change concurrently.
-        let shades = [
-            (false, &LIGHT, 0.10),
-            (true, &DARK, BLACK_SHADE.selection),
-            (true, &GRAY, GRAY_SHADE.selection),
-            (true, &PURE, PURE_SHADE.selection),
-        ];
-        for (dark, p, selection) in shades {
+        for (dark, p, selection) in palettes() {
             for bg in [p.surface, p.ground] {
                 assert!(
                     contrast(alpha(p.ink, p.a_muted), bg) >= 7.0,
@@ -2802,7 +3050,7 @@ mod tests {
             0xfff4c2, 0x10203a, 0x808080,
         ]);
         for rgb in colors {
-            for palette in [&LIGHT, &DARK, &GRAY, &PURE] {
+            for (_, palette, _) in palettes() {
                 let (signal, on) = accent_for(hex(rgb), palette);
                 for bg in [palette.surface, palette.ground] {
                     assert!(
@@ -2835,7 +3083,7 @@ mod tests {
     /// Selected rows stand out from the paper the same with any preset accent as with Arke orange.
     #[test]
     fn accent_washes_stand_out_alike() {
-        for palette in [&LIGHT, &DARK, &GRAY, &PURE] {
+        for (_, palette, _) in palettes() {
             for strength in [palette.a_signal_wash, palette.a_selected] {
                 let arke = contrast(
                     mix(palette.surface, palette.signal, strength),
@@ -2861,7 +3109,7 @@ mod tests {
         tints.extend((0..36).map(|i| accent_from_hue(i as f32 * 10.)));
         tints.extend([0x000000, 0xffffff, 0xff0000, 0xffff00, 0x0000ff]);
         for rgb in tints {
-            for palette in [&LIGHT, &DARK, &GRAY, &PURE] {
+            for (_, palette, _) in palettes() {
                 let bg = tint_for(hex(rgb), palette);
                 let paper = tint_like(hex(rgb), palette.surface, PAPER_TINT_CHROMA);
                 let ink = |a: f32| alpha(palette.ink, a);
@@ -3188,7 +3436,7 @@ mod tests {
         let mut colors: Vec<u32> = ACCENT_PRESETS.iter().map(|&(_, c)| c).collect();
         colors.push(ARKE_ACCENT);
         colors.extend((0..12).map(|i| accent_from_hue(i as f32 * 30.)));
-        for (dark, palette) in [(false, &LIGHT), (true, &DARK), (true, &GRAY), (true, &PURE)] {
+        for (dark, palette, _) in palettes() {
             let fills = colors
                 .iter()
                 .map(|&rgb| accent_for(hex(rgb), palette))

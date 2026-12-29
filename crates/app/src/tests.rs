@@ -86,6 +86,7 @@ mod live_preview_save;
 #[cfg(windows)]
 mod live_recycle;
 mod live_search;
+mod logo;
 mod made_undo;
 mod menu_content;
 mod menu_customize;
@@ -142,6 +143,7 @@ mod sides;
 mod similar_results;
 mod small_behaviors;
 mod sort_options;
+mod space;
 mod status_chip;
 mod stuck_drag;
 mod system_look;
@@ -3098,6 +3100,7 @@ fn shown_page(cx: &mut VisualTestContext) -> Option<String> {
         t!("settings.title"),
         t!("recycle.title"),
         t!("whats_new.title"),
+        t!("space.title"),
     ];
     tabs_read(cx)
         .into_iter()

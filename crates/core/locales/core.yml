@@ -1210,59 +1210,59 @@ archive.wrong_password:
   sk: Heslo je nesprávne
   cs: Heslo není správné
 archive.locked:
-  en: "Arke can't unlock %{format} files that have a password"
-  zh-TW: "Arke 無法解開有密碼的 %{format} 檔"
-  zh-CN: "Arke 无法解开有密码的 %{format} 文件"
-  de: "Arke kann kennwortgeschützte %{format}-Dateien nicht entsperren"
-  es: "Arke no puede desbloquear archivos %{format} con contraseña"
-  pt-BR: "O Arke não consegue desbloquear arquivos %{format} com senha"
-  ja: "Arke ではパスワード付きの %{format} ファイルを解除できません"
-  ru: "Arke не может открыть файлы %{format}, защищенные паролем"
-  fr: "Arke ne peut pas déverrouiller les fichiers %{format} protégés par mot de passe"
-  ko: "Arke에서는 암호가 걸린 %{format} 파일을 풀 수 없습니다"
-  th: "Arke ปลดล็อกไฟล์ %{format} ที่มีรหัสผ่านไม่ได้"
-  vi: "Arke không thể mở khóa tệp %{format} có mật khẩu"
-  it: "Arke non può sbloccare i file %{format} protetti da password"
-  pl: "Arke nie może odblokować plików %{format} chronionych hasłem"
-  uk: "Arke не може відкрити файли %{format}, захищені паролем"
-  sk: "Arke nevie odomknúť súbory %{format} chránené heslom"
-  cs: "Arke neumí odemknout soubory %{format} chráněné heslem"
+  en: "BuzzExplorer can't unlock %{format} files that have a password"
+  zh-TW: "BuzzExplorer 無法解開有密碼的 %{format} 檔"
+  zh-CN: "BuzzExplorer 无法解开有密码的 %{format} 文件"
+  de: "BuzzExplorer kann kennwortgeschützte %{format}-Dateien nicht entsperren"
+  es: "BuzzExplorer no puede desbloquear archivos %{format} con contraseña"
+  pt-BR: "O BuzzExplorer não consegue desbloquear arquivos %{format} com senha"
+  ja: "BuzzExplorer ではパスワード付きの %{format} ファイルを解除できません"
+  ru: "BuzzExplorer не может открыть файлы %{format}, защищенные паролем"
+  fr: "BuzzExplorer ne peut pas déverrouiller les fichiers %{format} protégés par mot de passe"
+  ko: "BuzzExplorer에서는 암호가 걸린 %{format} 파일을 풀 수 없습니다"
+  th: "BuzzExplorer ปลดล็อกไฟล์ %{format} ที่มีรหัสผ่านไม่ได้"
+  vi: "BuzzExplorer không thể mở khóa tệp %{format} có mật khẩu"
+  it: "BuzzExplorer non può sbloccare i file %{format} protetti da password"
+  pl: "BuzzExplorer nie może odblokować plików %{format} chronionych hasłem"
+  uk: "BuzzExplorer не може відкрити файли %{format}, захищені паролем"
+  sk: "BuzzExplorer nevie odomknúť súbory %{format} chránené heslom"
+  cs: "BuzzExplorer neumí odemknout soubory %{format} chráněné heslem"
 archive.unreadable:
-  en: "Arke can't read this %{format} file"
-  zh-TW: "Arke 無法讀取這個 %{format} 檔"
-  zh-CN: "Arke 无法读取这个 %{format} 文件"
-  de: "Arke kann diese %{format}-Datei nicht lesen"
-  es: "Arke no puede leer este archivo %{format}"
-  pt-BR: "O Arke não consegue ler este arquivo %{format}"
-  ja: "Arke ではこの %{format} ファイルを読み取れません"
-  ru: "Arke не может прочитать этот файл %{format}"
-  fr: "Arke ne peut pas lire ce fichier %{format}"
-  ko: "Arke에서는 이 %{format} 파일을 읽을 수 없습니다"
-  th: "Arke อ่านไฟล์ %{format} นี้ไม่ได้"
-  vi: "Arke không thể đọc tệp %{format} này"
-  it: "Arke non può leggere questo file %{format}"
-  pl: "Arke nie może odczytać tego pliku %{format}"
-  uk: "Arke не може прочитати цей файл %{format}"
-  sk: "Arke nevie prečítať tento súbor %{format}"
-  cs: "Arke neumí přečíst tento soubor %{format}"
+  en: "BuzzExplorer can't read this %{format} file"
+  zh-TW: "BuzzExplorer 無法讀取這個 %{format} 檔"
+  zh-CN: "BuzzExplorer 无法读取这个 %{format} 文件"
+  de: "BuzzExplorer kann diese %{format}-Datei nicht lesen"
+  es: "BuzzExplorer no puede leer este archivo %{format}"
+  pt-BR: "O BuzzExplorer não consegue ler este arquivo %{format}"
+  ja: "BuzzExplorer ではこの %{format} ファイルを読み取れません"
+  ru: "BuzzExplorer не может прочитать этот файл %{format}"
+  fr: "BuzzExplorer ne peut pas lire ce fichier %{format}"
+  ko: "BuzzExplorer에서는 이 %{format} 파일을 읽을 수 없습니다"
+  th: "BuzzExplorer อ่านไฟล์ %{format} นี้ไม่ได้"
+  vi: "BuzzExplorer không thể đọc tệp %{format} này"
+  it: "BuzzExplorer non può leggere questo file %{format}"
+  pl: "BuzzExplorer nie może odczytać tego pliku %{format}"
+  uk: "BuzzExplorer не може прочитати цей файл %{format}"
+  sk: "BuzzExplorer nevie prečítať tento súbor %{format}"
+  cs: "BuzzExplorer neumí přečíst tento soubor %{format}"
 archive.unsupported_method:
-  en: "Compressed with %{method}, which Arke can't read"
-  zh-TW: "以 %{method} 壓縮，Arke 無法讀取"
-  zh-CN: "以 %{method} 压缩，Arke 无法读取"
-  de: "Mit %{method} komprimiert, das kann Arke nicht lesen"
-  es: Comprimido con %{method}, que Arke no puede leer
-  pt-BR: Compactado com %{method}, que o Arke não consegue ler
-  ja: "%{method} で圧縮されており、Arke では読み取れません"
-  ru: "Сжато методом %{method}, который Arke не может прочитать"
-  fr: "Compressé avec %{method}, qu'Arke ne peut pas lire"
-  ko: "%{method}(으)로 압축되어 있어 Arke에서 읽을 수 없습니다"
-  th: "บีบอัดด้วย %{method} ซึ่ง Arke อ่านไม่ได้"
-  vi: Được nén bằng %{method}, mà Arke không thể đọc
-  it: Compresso con %{method}, che Arke non può leggere
-  pl: Skompresowano metodą %{method}, której Arke nie może odczytać
-  uk: Стиснуто методом %{method}, який Arke не може прочитати
-  sk: Skomprimované metódou %{method}, ktorú Arke nevie prečítať
-  cs: Zkomprimováno metodou %{method}, kterou Arke neumí přečíst
+  en: "Compressed with %{method}, which BuzzExplorer can't read"
+  zh-TW: "以 %{method} 壓縮，BuzzExplorer 無法讀取"
+  zh-CN: "以 %{method} 压缩，BuzzExplorer 无法读取"
+  de: "Mit %{method} komprimiert, das kann BuzzExplorer nicht lesen"
+  es: Comprimido con %{method}, que BuzzExplorer no puede leer
+  pt-BR: Compactado com %{method}, que o BuzzExplorer não consegue ler
+  ja: "%{method} で圧縮されており、BuzzExplorer では読み取れません"
+  ru: "Сжато методом %{method}, который BuzzExplorer не может прочитать"
+  fr: "Compressé avec %{method}, que BuzzExplorer ne peut pas lire"
+  ko: "%{method}(으)로 압축되어 있어 BuzzExplorer에서 읽을 수 없습니다"
+  th: "บีบอัดด้วย %{method} ซึ่ง BuzzExplorer อ่านไม่ได้"
+  vi: Được nén bằng %{method}, mà BuzzExplorer không thể đọc
+  it: Compresso con %{method}, che BuzzExplorer non può leggere
+  pl: Skompresowano metodą %{method}, której BuzzExplorer nie może odczytać
+  uk: Стиснуто методом %{method}, який BuzzExplorer не може прочитати
+  sk: Skomprimované metódou %{method}, ktorú BuzzExplorer nevie prečítať
+  cs: Zkomprimováno metodou %{method}, kterou BuzzExplorer neumí přečíst
 archive.system_missing:
   en: "Opening %{format} files needs Windows 11 version 23H2 or later"
   zh-TW: "開啟 %{format} 檔需要 Windows 11 23H2 以上版本"
@@ -1570,23 +1570,23 @@ archive.fixed_signed:
   sk: Tento súbor zip je podpísaný a jeho zmena by podpis porušila
   cs: Tento soubor zip je podepsán a jeho změna by podpis zneplatnila
 archive.fixed_unknown:
-  en: This zip file has something in it that Arke doesn't know and could lose, so it can't be changed
-  zh-TW: 這個 zip 檔裡有 Arke 不認得、可能會遺失的內容，所以無法更動
-  zh-CN: 此 zip 文件里有 Arke 不认识、可能会丢失的内容，所以无法更改
-  de: Diese ZIP-Datei enthält etwas, das Arke nicht kennt und verlieren könnte, daher kann sie nicht geändert werden
-  es: Este archivo zip contiene algo que Arke no reconoce y que podría perderse, por lo que no se puede modificar
-  pt-BR: Este arquivo zip contém algo que o Arke não reconhece e que poderia se perder, por isso não pode ser alterado
-  ja: この zip ファイルには Arke が認識できず、失われるおそれのある内容が含まれているため、変更できません
-  ru: "В этом ZIP-файле есть данные, которые Arke не распознает и может потерять, поэтому его нельзя изменить"
-  fr: "Ce fichier zip contient quelque chose qu'Arke ne reconnaît pas et pourrait perdre, il ne peut donc pas être modifié"
-  ko: "이 zip 파일에는 Arke가 인식하지 못해 잃을 수 있는 내용이 있어 변경할 수 없습니다"
-  th: "ไฟล์ zip นี้มีบางอย่างที่ Arke ไม่รู้จักและอาจสูญหาย จึงเปลี่ยนไม่ได้"
-  vi: Tệp zip này có thứ mà Arke không nhận ra và có thể làm mất, nên không thể thay đổi
-  it: Questo file zip contiene qualcosa che Arke non conosce e potrebbe perdere, quindi non può essere modificato
-  pl: Ten plik zip zawiera coś, czego Arke nie zna i co mógłby utracić, więc nie można go zmienić
-  uk: У цьому файлі zip є щось невідоме Arke, що може втратитися, тому його не можна змінити
-  sk: Tento súbor zip obsahuje niečo, čo Arke nepozná a mohol by to stratiť, preto sa nedá zmeniť
-  cs: Tento soubor zip obsahuje něco, co Arke nezná a mohl by to ztratit, proto jej nelze změnit
+  en: This zip file has something in it that BuzzExplorer doesn't know and could lose, so it can't be changed
+  zh-TW: 這個 zip 檔裡有 BuzzExplorer 不認得、可能會遺失的內容，所以無法更動
+  zh-CN: 此 zip 文件里有 BuzzExplorer 不认识、可能会丢失的内容，所以无法更改
+  de: Diese ZIP-Datei enthält etwas, das BuzzExplorer nicht kennt und verlieren könnte, daher kann sie nicht geändert werden
+  es: Este archivo zip contiene algo que BuzzExplorer no reconoce y que podría perderse, por lo que no se puede modificar
+  pt-BR: Este arquivo zip contém algo que o BuzzExplorer não reconhece e que poderia se perder, por isso não pode ser alterado
+  ja: この zip ファイルには BuzzExplorer が認識できず、失われるおそれのある内容が含まれているため、変更できません
+  ru: "В этом ZIP-файле есть данные, которые BuzzExplorer не распознает и может потерять, поэтому его нельзя изменить"
+  fr: "Ce fichier zip contient quelque chose que BuzzExplorer ne reconnaît pas et pourrait perdre, il ne peut donc pas être modifié"
+  ko: "이 zip 파일에는 BuzzExplorer가 인식하지 못해 잃을 수 있는 내용이 있어 변경할 수 없습니다"
+  th: "ไฟล์ zip นี้มีบางอย่างที่ BuzzExplorer ไม่รู้จักและอาจสูญหาย จึงเปลี่ยนไม่ได้"
+  vi: Tệp zip này có thứ mà BuzzExplorer không nhận ra và có thể làm mất, nên không thể thay đổi
+  it: Questo file zip contiene qualcosa che BuzzExplorer non conosce e potrebbe perdere, quindi non può essere modificato
+  pl: Ten plik zip zawiera coś, czego BuzzExplorer nie zna i co mógłby utracić, więc nie można go zmienić
+  uk: У цьому файлі zip є щось невідоме BuzzExplorer, що може втратитися, тому його не можна змінити
+  sk: Tento súbor zip obsahuje niečo, čo BuzzExplorer nepozná a mohol by to stratiť, preto sa nedá zmeniť
+  cs: Tento soubor zip obsahuje něco, co BuzzExplorer nezná a mohl by to ztratit, proto jej nelze změnit
 archive.fixed_nested:
   en: This archive is inside another one, so it can't be changed. Items can still be copied out of it.
   zh-TW: 這個壓縮檔在另一個壓縮檔裡，所以無法更動。裡面的項目仍然可以複製出來。

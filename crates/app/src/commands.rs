@@ -373,6 +373,7 @@ pub(crate) static COMMANDS: &[Command] = &[
     // No key by default (#878): File Explorer on Windows 11 gives Alt+Home nothing, so neither
     // does Arke; it is in the palette and can be given one in Settings.
     command!("go_home", WORKSPACE, [], crate::workspace::GoHome),
+    command!("open_space", WORKSPACE, [], crate::workspace::OpenSpace),
     command!(
         "go_back",
         EXPLORER_PAGES,

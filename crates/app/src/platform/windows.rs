@@ -47,14 +47,14 @@ use windows::core::{GUID, Interface, PCWSTR};
 // The Windows code that needs nothing of the app lives in the arke-platform crate; the rest of
 // the app reaches it through here.
 pub(crate) use arke_platform::windows::{
-    animations_enabled, background_work_ok, connection_metered, dos_device, double_click_time,
-    file_in_use, fixed_drive_roots, is_network_path, listed_drives, lower_io_priority,
-    mouse_hover_time, move_cursor_to, network_drive_roots, os_str_to_wide, os_string_from_wide,
-    raw_command_line, read_reg_dword, read_reg_string, reg_subkeys, run_elevated, set_dark_frame,
-    shortcut_naming, shutting_down, snap_to_default_button, supports_mica, system_accent,
-    system_display_locale, system_text_size, text_locale, too_old_for_windows, ui_locale,
-    user_locale_name, webdav_transport, wheel_lines_per_notch, windows_front_to_back,
-    windows_version,
+    animations_enabled, background_work_ok, connection_metered, cursor_at, dos_device,
+    double_click_time, file_in_use, fixed_drive_roots, is_network_path, listed_drives,
+    lower_io_priority, mouse_hover_time, move_cursor_to, network_drive_roots, os_str_to_wide,
+    os_string_from_wide, raw_command_line, read_reg_dword, read_reg_string, reg_subkeys,
+    run_elevated, set_dark_frame, shortcut_naming, shutting_down, snap_to_default_button,
+    supports_mica, system_accent, system_display_locale, system_text_size, text_locale,
+    too_old_for_windows, ui_locale, user_locale_name, webdav_transport, wheel_lines_per_notch,
+    windows_front_to_back, windows_version,
 };
 /// Whether [`run_elevated`] failed because the approval prompt was answered with "No" or closed.
 pub(crate) fn elevation_declined(err: &arke_platform::windows::ElevateError) -> bool {
@@ -178,12 +178,12 @@ fn start_menu_programs(appdata: &std::path::Path) -> PathBuf {
 pub(crate) fn autostart_shortcut(appdata: &std::path::Path) -> PathBuf {
     start_menu_programs(appdata)
         .join("Startup")
-        .join("Arke.lnk")
+        .join("BuzzExplorer.lnk")
 }
 
 /// Path of Arke's Start menu shortcut.
 pub(crate) fn start_menu_shortcut(appdata: &std::path::Path) -> PathBuf {
-    start_menu_programs(appdata).join("Arke.lnk")
+    start_menu_programs(appdata).join("BuzzExplorer.lnk")
 }
 
 fn appdata() -> Result<PathBuf, ShellError> {
@@ -3755,9 +3755,15 @@ mod tests {
     #[test]
     fn arke_temp_copies_are_not_recorded_as_recent() {
         let temp = Path::new(r"C:\Users\u\AppData\Local\Temp");
-        assert!(in_arke_temp(&temp.join(r"Arke\remote\h\a.txt"), temp));
-        assert!(in_arke_temp(&temp.join(r"ARKE\Remote\a.txt"), temp));
-        assert!(in_arke_temp(&temp.join(r"Arke drops\1\a.txt"), temp));
+        assert!(in_arke_temp(
+            &temp.join(r"BuzzExplorer\remote\h\a.txt"),
+            temp
+        ));
+        assert!(in_arke_temp(&temp.join(r"BUZZEXPLORER\Remote\a.txt"), temp));
+        assert!(in_arke_temp(
+            &temp.join(r"BuzzExplorer drops\1\a.txt"),
+            temp
+        ));
         assert!(!in_arke_temp(&temp.join("a.txt"), temp));
         assert!(!in_arke_temp(&temp.join(r"Arkeology\a.txt"), temp));
         assert!(!in_arke_temp(Path::new(r"C:\Docs\a.txt"), temp));
@@ -3932,10 +3938,12 @@ fn open_group(files: &[PathBuf]) -> bool {
 /// Pure.
 fn in_arke_temp(path: &Path, temp: &Path) -> bool {
     let path = arke_core::path::key(path);
-    [crate::paths::APP_DIR, "Arke drops"].iter().any(|name| {
-        let root = arke_core::path::key(&temp.join(name));
-        path != root && arke_core::path::key_within(&path, &root)
-    })
+    [crate::paths::APP_DIR, "BuzzExplorer drops"]
+        .iter()
+        .any(|name| {
+            let root = arke_core::path::key(&temp.join(name));
+            path != root && arke_core::path::key_within(&path, &root)
+        })
 }
 
 fn is_lnk(path: &Path) -> bool {

@@ -343,6 +343,14 @@ pub fn move_cursor_to(x: i32, y: i32) {
     let _ = unsafe { windows::Win32::UI::WindowsAndMessaging::SetCursorPos(x, y) };
 }
 
+/// Where the pointer is on the screen, in physical pixels; `None` on a locked desktop.
+pub fn cursor_at() -> Option<(i32, i32)> {
+    let mut at = windows::Win32::Foundation::POINT::default();
+    // SAFETY: a plain query with a valid out pointer.
+    unsafe { windows::Win32::UI::WindowsAndMessaging::GetCursorPos(&raw mut at) }.ok()?;
+    Some((at.x, at.y))
+}
+
 /// Plays Windows' default sound ("Default Beep" in the sound scheme), as lists do for a key that
 /// matches nothing. Windows queues it and returns at once, so it is fine on the UI thread; a
 /// failure (no sound device) is silence, as everywhere else.
@@ -540,7 +548,7 @@ pub fn raw_command_line() -> String {
 }
 
 /// The class of Arke's normal windows (`third_party/gpui-pre-windows`).
-const WINDOW_CLASS: &str = "ArkeWindow";
+const WINDOW_CLASS: &str = "BuzzExplorerWindow";
 
 /// This process's `ArkeWindow`s (their HWNDs), front to back.
 pub fn windows_front_to_back() -> Vec<isize> {

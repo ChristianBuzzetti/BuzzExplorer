@@ -632,11 +632,11 @@ pub(crate) fn on_quit(cx: &mut App) {
         match applying.recv_timeout(STOP_WAIT) {
             Ok(false) | Err(flume::RecvTimeoutError::Disconnected) => {}
             Ok(true) => {
-                log::info!("update: it went in just as Arke quits");
+                log::info!("update: it went in just as BuzzExplorer quits");
                 return;
             }
             Err(flume::RecvTimeoutError::Timeout) => {
-                log::warn!("update: still going in as Arke quits");
+                log::warn!("update: still going in as BuzzExplorer quits");
                 return;
             }
         }
@@ -665,13 +665,13 @@ pub(crate) fn on_quit(cx: &mut App) {
             if session_end {
                 "Windows is shutting down"
             } else {
-                "Arke's folder can't be written without approval: only \"Restart now\" runs it"
+                "BuzzExplorer's folder can't be written without approval: only \"Restart now\" runs it"
             }
         );
         return;
     }
     match host.apply(&file, Launch::Nothing) {
-        Ok(_) => log::info!("update: {} goes in as Arke quits", file.display()),
+        Ok(_) => log::info!("update: {} goes in as BuzzExplorer quits", file.display()),
         Err(err) => log::warn!("update: couldn't put {} in place: {err}", file.display()),
     }
 }

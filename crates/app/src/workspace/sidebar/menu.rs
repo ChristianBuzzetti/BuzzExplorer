@@ -175,6 +175,7 @@ pub(super) const fn menu_glyph(action: &SidebarAction) -> Option<Icon> {
         A::WindowClose => Icon::WinClose,
         A::OpenSettings | A::HomeSettings => Icon::Settings,
         A::SetSidebarPeek(_) => Icon::Sidebar,
+        A::Studio(_) | A::ShowBoberto(_) => Icon::Smile,
         A::ToggleFollow(true)
         | A::FavoritesAsList(true)
         | A::WorkspaceAuto { on: true, .. }
@@ -312,6 +313,8 @@ fn access_name(label: &str, action: &SidebarAction) -> Option<&'static str> {
         | A::MapDrive
         | A::RemoveRecent(_)
         | A::SetSidebarPeek(_)
+        | A::Studio(_)
+        | A::ShowBoberto(_)
         | A::ToggleFollow(_)
         | A::FavoritesAsList(_)
         | A::ShelfToHere { .. }
@@ -432,7 +435,7 @@ const fn menu_group(action: &SidebarAction) -> u8 {
         A::ShelfToHere { .. } => 9,
         A::ShelfClear | A::ShelfRemove(_) => 10,
         A::HistoryJump { .. } | A::TimelineStep { .. } => 11,
-        A::SetSidebarPeek(_) => 12,
+        A::SetSidebarPeek(_) | A::Studio(_) | A::ShowBoberto(_) => 12,
         A::ToggleFollow(_) => 14,
         A::FavoritesAsList(_) => 15,
         // The "All tabs" list: the tabs, then what the title row had no room for.

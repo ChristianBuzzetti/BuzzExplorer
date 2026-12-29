@@ -164,7 +164,10 @@ fn a_share_opened_again_comes_first_on_home_without_a_write(cx: &mut TestAppCont
     );
     std::thread::sleep(Duration::from_millis(50));
     assert!(!settings.exists(), "no setting changed");
-    assert!(!session.exists(), "written when Arke is left, not before");
+    assert!(
+        !session.exists(),
+        "written when BuzzExplorer is left, not before"
+    );
 }
 
 /// Home lists only the ten most recent files, newest first, even if the shell returns more.

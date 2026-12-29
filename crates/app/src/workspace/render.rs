@@ -6,17 +6,17 @@
 //! them, and the tabs on top.
 
 use gpui::{
-    AnyElement, App, ClickEvent, Context, MouseButton, MouseDownEvent, MouseUpEvent, Window, div,
-    prelude::*, px,
+    AnyElement, App, ClickEvent, Context, Entity, MouseButton, MouseDownEvent, MouseUpEvent,
+    Window, div, prelude::*, px,
 };
 
 use super::sidebar::SidebarAction;
 use super::tooltips::{note_drop, note_menu_open};
 use super::{
     ClearShelf, CompareFolders, DraggedTab, DuplicateTab, GoHome, OpenPalette, OpenSetupGuide,
-    OpenTerminal, OpenWorkspaces, SameFolderInOtherPane, SelectDifferences, ShelfCopyHere,
-    ShelfMoveHere, SwapPanes, ToggleSplit, ToggleSyncBrowsing, Workspace, drag_area, sidebar,
-    strip_drag_area, tabmove, tabstrip,
+    OpenSpace, OpenTerminal, OpenWorkspaces, SameFolderInOtherPane, SelectDifferences,
+    ShelfCopyHere, ShelfMoveHere, SwapPanes, ToggleSplit, ToggleSyncBrowsing, Workspace, drag_area,
+    sidebar, strip_drag_area, tabmove, tabstrip,
 };
 use crate::a11y::A11yExt as _;
 use crate::settings::SettingsStore;
@@ -40,6 +40,10 @@ impl Render for Workspace {
         crate::redraw::drawing(cx.entity_id());
         crate::frame_probe::frame_started();
         crate::a11y::sync(window);
+        self.draws_all = std::mem::take(&mut self.changed) || window.is_a11y_active();
+        let covered = self.covered();
+        self.sidebar
+            .update(cx, |s, cx| s.rest_companions(covered, cx));
         // Only the first frame times the start.
         let start_clock = std::mem::take(&mut self.start_clock);
         // A resize did this already; the scale and the sidebar's width change it too.
@@ -91,6 +95,7 @@ impl Render for Workspace {
         self.sync_history_pages(cx);
         self.whats_new_follow_navigation(cx);
         self.welcome_follow_navigation(cx);
+        self.space_follow_navigation(cx);
         // Once the pages followed the navigation: what the tab shows now is settled.
         self.keys_follow_content(window, cx);
         self.run_kept_searches(cx);
@@ -263,6 +268,7 @@ impl Render for Workspace {
             .on_action(cx.listener(|this, _: &GoHome, window, cx| {
                 this.open_home(false, window, cx);
             }))
+            .on_action(cx.listener(|this, _: &OpenSpace, window, cx| this.open_space(window, cx)))
             // Back and forward on a page, as the mouse buttons there: the pane steps through its
             // history, pages included.
             .on_action(cx.listener(|this, a: &crate::explorer::GoBack, window, cx| {
@@ -374,6 +380,7 @@ impl Render for Workspace {
                     .children(self.render_updated_notice(cx)),
             })
             .children(self.render_recycle_ask())
+            .children(self.dialogs.studio())
             .children(self.dialogs.net())
             .children(self.dialogs.archive_password())
             .children(self.saved.card())
@@ -443,6 +450,29 @@ impl Render for Workspace {
 const STATUS_REACH: f32 = 24.;
 
 impl Workspace {
+    /// `view`, as large as its place, drawn again only if something in it changed or the window
+    /// itself did: a dialog that fades in, or Boberto over the bottom row, leaves the files under
+    /// them as they were painted. A screen reader's tree is made anew with every frame, so while
+    /// one is attached everything is.
+    pub(super) fn kept<V: Render>(&self, view: &Entity<V>) -> AnyElement {
+        if self.draws_all {
+            view.clone().into_any_element()
+        } else {
+            view.clone()
+                .cached(gpui::StyleRefinement::default().size_full())
+                .into_any_element()
+        }
+    }
+
+    /// Something is over the whole window: what lives in the sidebar stands still behind it.
+    fn covered(&self) -> bool {
+        self.dialogs.studio().is_some()
+            || self.dialogs.net().is_some()
+            || self.dialogs.archive_password().is_some()
+            || self.saved.card().is_some()
+            || self.palette.open.is_some()
+    }
+
     /// The window under its overlays: the sidebar's column and what the active tab shows (a
     /// page, or the panes), with the tabs over it when they are in the title bar.
     fn render_body(
@@ -462,7 +492,8 @@ impl Workspace {
             .relative()
             .flex()
             .flex_col()
-            .child(self.sidebar.clone());
+            .child(self.kept(&self.sidebar))
+            .child(self.sidebar.read(cx).companions());
         // Settings and Recycle Bin pages replace the panes; the sidebar stays.
         let content = match self.render_settings_page(window, cx) {
             Some(page) => self.over_covered_pane(page, cx),
@@ -474,6 +505,8 @@ impl Workspace {
                         if let Some(page) = self.render_whats_new_page(window, cx) {
                             self.over_covered_pane(page, cx)
                         } else if let Some(page) = self.render_welcome_page(window, cx) {
+                            self.over_covered_pane(page, cx)
+                        } else if let Some(page) = self.render_space_page(window, cx) {
                             self.over_covered_pane(page, cx)
                         } else {
                             self.hand_start_clock(start_clock, cx);

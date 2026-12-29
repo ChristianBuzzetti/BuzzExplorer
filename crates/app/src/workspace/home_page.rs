@@ -757,7 +757,7 @@ impl Workspace {
         }
         let page = self.home_here()?;
         let view = self.active_view().clone();
-        let paper = Self::home_paper(page, &view, window, cx);
+        let paper = self.home_paper(page, &view, window, cx);
         let top_bar = self.home_title_row(window, cx);
         Some(
             div()
@@ -786,7 +786,7 @@ impl Workspace {
     ) -> Option<AnyElement> {
         let view = self.view_at(spot).clone();
         let home = self.home_of(view.entity_id())?;
-        let paper = Self::home_paper(home, &view, window, cx);
+        let paper = self.home_paper(home, &view, window, cx);
         let activate = cx.listener(move |this, _: &gpui::MouseDownEvent, window, cx| {
             if this.shown().position(spot).is_some() && this.spot_in_use() != spot {
                 this.activate_spot(spot, window, cx);
@@ -875,6 +875,7 @@ impl Workspace {
 
     /// Home's paper over the pane `view`: the pane's path row, the page, and the pane's notices.
     fn home_paper(
+        &self,
         page: &HomeView,
         view: &Entity<crate::explorer::Explorer>,
         window: &mut Window,
@@ -912,7 +913,7 @@ impl Workspace {
             .shadow(theme::elev_2())
             .overflow_hidden()
             .child(path_row)
-            .child(div().flex().flex_1().min_h_0().child(page.view.clone()))
+            .child(div().flex().flex_1().min_h_0().child(self.kept(&page.view)))
             .children(toasts)
     }
 }

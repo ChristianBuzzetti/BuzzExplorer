@@ -193,6 +193,11 @@ pub(crate) fn snap_to_default_button() -> bool {
     false
 }
 
+/// Where the pointer is on the screen: not told here.
+pub(crate) fn cursor_at() -> Option<(i32, i32)> {
+    None
+}
+
 /// Puts the pointer at a point on the screen: not here.
 pub(crate) fn move_cursor_to(_x: i32, _y: i32) {}
 

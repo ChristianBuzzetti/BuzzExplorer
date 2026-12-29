@@ -393,11 +393,17 @@ pub fn count_file(total: &mut Usage, entry: &Entry, cluster: u64) {
 /// the file system (one call each, and only those few files); every other file keeps the cluster
 /// estimate.
 pub fn count_file_in(total: &mut Usage, entry: &Entry, dir: &Path, cluster: u64) {
-    let mut on_disk = file_on_disk(entry, cluster);
+    count_with(total, entry, on_disk_in(entry, dir, cluster));
+}
+
+/// The space a file listed in `dir` takes, as [`count_file_in`] counts it.
+pub(crate) fn on_disk_in(entry: &Entry, dir: &Path, cluster: u64) -> u64 {
+    let estimate = file_on_disk(entry, cluster);
     if takes_less_than_its_size(entry) {
-        on_disk = stored_on_disk(&dir.join(&*entry.name), cluster).unwrap_or(on_disk);
+        stored_on_disk(&dir.join(&*entry.name), cluster).unwrap_or(estimate)
+    } else {
+        estimate
     }
-    count_with(total, entry, on_disk);
 }
 
 #[cfg(windows)]

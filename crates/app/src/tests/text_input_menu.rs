@@ -374,7 +374,7 @@ fn settings_field_edit_menu_from_the_keyboard(cx: &mut TestAppContext) {
     let (ws, cx) = setup_workspace_with(cx, fs, Arc::new(FakeShell::default()), r"C:\o");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
     wait_until(cx, &view, "load", loaded(r"C:\o"));
-    cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(900.)));
+    cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(1600.)));
     cx.dispatch_action(crate::workspace::OpenSettings);
     cx.run_until_parked();
     // Appearance, where the accent's hex field is.

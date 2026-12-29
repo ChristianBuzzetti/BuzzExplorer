@@ -1914,7 +1914,7 @@ mod tests {
                 takes(Op::Shell(Transfer::Link), INTO, SHORTCUTS),
             ),
             (
-                "a shell drop with Alt: Arke's menu",
+                "a shell drop with Alt: BuzzExplorer's menu",
                 drag(Shell, ROW).alt(),
                 takes(ask(Transfer::Copy, all), INTO, CHOOSE),
             ),

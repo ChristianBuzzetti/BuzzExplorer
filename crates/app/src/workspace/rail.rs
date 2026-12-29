@@ -606,6 +606,7 @@ impl Sidebar {
     /// Vertical tabs: the sidebar top row has the Arke mark, then back, forward and refresh for the
     /// active pane (like Arc); the rest is window drag area. The mark sits on the sidebar's icon
     /// column; no name, since the taskbar and Alt+Tab already show it.
+    #[expect(clippy::too_many_lines, reason = "one row, left to right")]
     pub(super) fn render_brand_row(&self, cx: &App) -> Option<gpui::Div> {
         use crate::explorer::{GoForward, Refresh, ghost_button, ghost_button_signal};
         let view = self.props.view.clone()?;
@@ -693,8 +694,26 @@ impl Sidebar {
                         .h_full()
                         .flex()
                         .items_center()
-                        .pl(theme::s_12())
-                        .child(crate::brand::sidebar_mark()),
+                        .w(theme::s_12())
+                        .flex_none(),
+                )
+                .child(
+                    div()
+                        .id("logo")
+                        .debug_selector(|| "logo".to_owned())
+                        .a11y_button(t!("boberto.customize").into_owned())
+                        .tooltip(crate::workspace::tooltip(
+                            t!("boberto.customize").into_owned(),
+                        ))
+                        .flex_none()
+                        // Centered on the icon column, as wide as the mark and its room were.
+                        .mr(theme::s_4())
+                        .cursor_pointer()
+                        .child(self.logo_here())
+                        .on_click(self.on_window(|this, _: &ClickEvent, window, cx| {
+                            this.open_studio(super::StudioTab::Logo, window, cx);
+                        }))
+                        .on_mouse_down(MouseButton::Right, self.logo_menu(super::StudioTab::Logo)),
                 )
                 .children(buttons)
                 .child(
@@ -737,6 +756,7 @@ impl Sidebar {
         if props.settings_open
             || props.whats_new_open
             || props.welcome_open
+            || props.space_open
             || ((props.recycle_open || props.home_open) && !can_back)
         {
             // With Settings open, or a page with nothing before it, back closes
@@ -759,6 +779,7 @@ impl Sidebar {
                     this.close_recycle(window, cx);
                     this.close_home(window, cx);
                     this.close_whats_new(window, cx);
+                    this.close_space(window, cx);
                 }),
             );
             // The layout editor arranges it here too: over Home it found no Back (#1690).
@@ -855,7 +876,7 @@ impl Sidebar {
                 .collect()
         };
         let workspaces = self.foot_workspaces(Shape::Rail, cx);
-        let foot = self.rail_foot(cx);
+        let foot = self.rail_foot(window.viewport_size().height, cx);
         // What doesn't scroll, and the gaps between it all.
         let toggle = marks::on() || !toggle_hidden;
         let buttons = nav.as_ref().map_or(0, |_| 2)
@@ -970,7 +991,7 @@ impl Sidebar {
 
     /// The buttons at the bottom: the workspaces' "+", the Shelf and the Recycle Bin, and
     /// Settings last.
-    fn rail_foot(&self, cx: &App) -> Vec<AnyElement> {
+    fn rail_foot(&self, height: gpui::Pixels, cx: &App) -> Vec<AnyElement> {
         let mut foot = Vec::new();
         foot.extend(self.foot_save(Shape::Rail, cx));
         foot.extend(Self::foot_items(cx).into_iter().map(|(item, hidden)| {
@@ -983,6 +1004,10 @@ impl Sidebar {
                 .child(button)
                 .into_any_element()
         }));
+        // The first to go in a short window: Ctrl+Shift+P has the page too.
+        if height >= theme::scaled_px(560.) {
+            foot.push(self.foot_space(Shape::Rail, cx));
+        }
         foot.push(self.foot_settings(Shape::Rail, cx));
         foot
     }

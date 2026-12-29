@@ -124,7 +124,7 @@ pub(crate) fn grant(folder: &Path) -> Result<AccessGrant, ShellError> {
     use windows::Win32::Foundation::ERROR_CANCELLED;
     let Some(sid) = super::elevation::user_sid() else {
         return Err(ShellError::Io(std::io::Error::other(
-            "the account Arke runs as can't be read",
+            "the account BuzzExplorer runs as can't be read",
         )));
     };
     let exe = std::env::current_exe()?;
@@ -184,29 +184,29 @@ mod tests {
     #[test]
     fn the_elevated_run_only_takes_an_account_and_a_local_folder() {
         assert_eq!(
-            parse(&args(&["arke.exe", ARG, SID, r"C:\Users\other"])),
+            parse(&args(&["buzzexplorer.exe", ARG, SID, r"C:\Users\other"])),
             Some(Job {
                 sid: SID.to_owned(),
                 folder: PathBuf::from(r"C:\Users\other"),
             })
         );
         let entra = "S-1-12-1-1234567890-1234567890-1234567890-1234567890";
-        assert!(parse(&args(&["arke.exe", ARG, entra, r"D:\Data\x"])).is_some());
+        assert!(parse(&args(&["buzzexplorer.exe", ARG, entra, r"D:\Data\x"])).is_some());
         for list in [
-            &["arke.exe", ARG, SID][..],
-            &["arke.exe", ARG, SID, r"C:\x", r"C:\y"][..],
-            &["arke.exe", "--grant", SID, r"C:\x"][..],
-            &["arke.exe", ARG, "S-1-1-0", r"C:\x"][..],
-            &["arke.exe", ARG, "S-1-5-32-545", r"C:\x"][..],
-            &["arke.exe", ARG, "S-1-5-18", r"C:\x"][..],
-            &["arke.exe", ARG, "S-1-5-21-", r"C:\x"][..],
-            &["arke.exe", ARG, "S-1-5-21-1-x-3", r"C:\x"][..],
-            &["arke.exe", ARG, SID, r"C:\"][..],
-            &["arke.exe", ARG, SID, r"x\y"][..],
-            &["arke.exe", ARG, SID, r"\\server\share\x"][..],
-            &["arke.exe", ARG, SID, r"\\?\C:\x"][..],
-            &["arke.exe", ARG, SID, r#"C:\x" --y ""#][..],
-            &["arke.exe", ARG, SID, ""][..],
+            &["buzzexplorer.exe", ARG, SID][..],
+            &["buzzexplorer.exe", ARG, SID, r"C:\x", r"C:\y"][..],
+            &["buzzexplorer.exe", "--grant", SID, r"C:\x"][..],
+            &["buzzexplorer.exe", ARG, "S-1-1-0", r"C:\x"][..],
+            &["buzzexplorer.exe", ARG, "S-1-5-32-545", r"C:\x"][..],
+            &["buzzexplorer.exe", ARG, "S-1-5-18", r"C:\x"][..],
+            &["buzzexplorer.exe", ARG, "S-1-5-21-", r"C:\x"][..],
+            &["buzzexplorer.exe", ARG, "S-1-5-21-1-x-3", r"C:\x"][..],
+            &["buzzexplorer.exe", ARG, SID, r"C:\"][..],
+            &["buzzexplorer.exe", ARG, SID, r"x\y"][..],
+            &["buzzexplorer.exe", ARG, SID, r"\\server\share\x"][..],
+            &["buzzexplorer.exe", ARG, SID, r"\\?\C:\x"][..],
+            &["buzzexplorer.exe", ARG, SID, r#"C:\x" --y ""#][..],
+            &["buzzexplorer.exe", ARG, SID, ""][..],
         ] {
             assert_eq!(parse(&args(list)), None, "{list:?}");
         }

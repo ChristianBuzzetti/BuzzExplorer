@@ -588,7 +588,7 @@ mod tests {
     fn an_item_stands_in_for_a_kind() {
         let root = tempfile::tempdir().unwrap();
         let dir = root.path().join("warm");
-        let exe = root.path().join("arke.exe");
+        let exe = root.path().join("buzzexplorer.exe");
         let stand_in = |kind: &str, path: Option<PathBuf>| {
             let kind = kind.to_owned();
             StandIn::of(&Warmer { kind, path }, &exe, &dir)

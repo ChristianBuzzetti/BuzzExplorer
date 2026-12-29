@@ -223,7 +223,7 @@ fn export(ctx: &Ctx, krate: &str, per_file: bool) -> Result<()> {
         written += usize::from(write_if_changed(&patch_dir.join(name), text)?);
     }
     let mut list = String::from(
-        "# Paths of the package that Arke's copy leaves out (folders end with /).\n\
+        "# Paths of the package that BuzzExplorer's copy leaves out (folders end with /).\n\
          # Written by cargo xtask gpui-patches export.\n",
     );
     for path in &removed {
@@ -251,7 +251,7 @@ fn per_file_patches(repo: &Repo, base: &Tree, copy: &Tree) -> Result<Vec<Patch>>
     let mut patches = Vec::new();
     for (i, path) in repo.changed(&from, &to)?.iter().enumerate() {
         let mut text = format!(
-            "Arke's changes to {path}. (First export: one patch per file. Regroup them by \
+            "BuzzExplorer's changes to {path}. (First export: one patch per file. Regroup them by \
              change, see third_party/README.md.)\n\n"
         )
         .into_bytes();

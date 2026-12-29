@@ -28,8 +28,8 @@ pub(super) struct Owner {
 }
 
 /// The pages open in the window's tabs, each with the tab that owns it: every tab may have its
-/// own Home, and Settings, the Recycle Bin, What's new and the welcome page are open in one tab
-/// at most. Each page's
+/// own Home, and Settings, the Recycle Bin, What's new, the welcome page and Space are open in one
+/// tab at most. Each page's
 /// module opens, draws and closes its own page; which page a tab shows, and the tab a page tab
 /// was opened from, are this module's.
 #[derive(Default)]
@@ -51,6 +51,8 @@ pub(super) struct Pages {
     pub(super) home_off: bool,
     /// Open What's new page.
     pub(super) whats_new: Option<super::whats_new_page::WhatsNewView>,
+    /// Open Space page.
+    pub(super) space: Option<super::space_page::SpaceView>,
     /// Open welcome page (`welcome.rs`).
     pub(super) welcome: Option<super::welcome::WelcomeView>,
     /// The note after a first run's Get started, saying where the welcome page is found again.
@@ -69,6 +71,7 @@ pub(super) enum PageKind {
     Home,
     WhatsNew,
     Welcome,
+    Space,
 }
 
 impl PageKind {
@@ -79,6 +82,7 @@ impl PageKind {
             Self::Home => t!("home.title"),
             Self::WhatsNew => t!("whats_new.title"),
             Self::Welcome => t!("onboarding.welcome"),
+            Self::Space => t!("space.title"),
         };
         title.into_owned()
     }
@@ -90,6 +94,7 @@ impl PageKind {
             Self::Home => Icon::KfHome,
             Self::WhatsNew => Icon::Bolt,
             Self::Welcome => Icon::Explorer,
+            Self::Space => Icon::Space,
         }
     }
 }
@@ -112,6 +117,9 @@ impl Pages {
         }
         if self.welcome.as_ref().is_some_and(|p| owns(&p.owner)) {
             return Some(PageKind::Welcome);
+        }
+        if self.space.as_ref().is_some_and(|p| owns(&p.owner)) {
+            return Some(PageKind::Space);
         }
         None
     }
@@ -140,6 +148,9 @@ impl Pages {
         if self.welcome.as_ref().is_some_and(|p| p.owner.view == view) {
             self.welcome = None;
         }
+        if self.space.as_ref().is_some_and(|p| p.owner.view == view) {
+            self.space = None;
+        }
     }
 
     /// The pages `view` owns stay open over `path`, the folder it was moved to. Returns whether
@@ -151,6 +162,7 @@ impl Pages {
             self.recycle.as_mut().map(|p| &mut p.owner),
             self.whats_new.as_mut().map(|p| &mut p.owner),
             self.welcome.as_mut().map(|p| &mut p.owner),
+            self.space.as_mut().map(|p| &mut p.owner),
         ];
         let mut covered = false;
         for owner in homes.chain(owners.into_iter().flatten()) {
@@ -337,6 +349,8 @@ impl Workspace {
             self.pages.whats_new.take().map(|p| p.owner)
         } else if self.welcome_open() {
             self.pages.welcome.take().map(|p| p.owner)
+        } else if self.space_open() {
+            self.pages.space.take().map(|p| p.owner)
         } else {
             None
         }
@@ -349,6 +363,7 @@ impl Workspace {
             || self.recycle_open()
             || self.whats_new_open()
             || self.welcome_open()
+            || self.space_open()
     }
 
     /// Whether the page is visible, i.e. the active tab owns it.
@@ -395,6 +410,9 @@ impl Workspace {
         }
         if self.welcome_open() {
             return self.welcome_focus(cx);
+        }
+        if self.space_open() {
+            return self.space_focus(cx);
         }
         None
     }
@@ -511,6 +529,7 @@ impl Workspace {
                 PageKind::Home => self.open_home_fresh(true, true, window, cx),
                 PageKind::Settings => self.open_settings(&super::OpenSettings, window, cx),
                 PageKind::Recycle => self.open_recycle(true, window, cx),
+                PageKind::Space => self.open_space(window, cx),
                 PageKind::WhatsNew | PageKind::Welcome => {}
             }
             return;
@@ -518,6 +537,7 @@ impl Workspace {
         let existing = match kind {
             PageKind::Settings => self.pages.settings.as_ref().map(|p| &p.owner),
             PageKind::Recycle => self.pages.recycle.as_ref().map(|p| &p.owner),
+            PageKind::Space => self.pages.space.as_ref().map(|p| &p.owner),
             PageKind::Home | PageKind::WhatsNew | PageKind::Welcome => None,
         };
         if let Some(ix) = existing.and_then(|owner| self.tab_of(owner)) {
@@ -531,6 +551,7 @@ impl Workspace {
             PageKind::Home => self.open_home_fresh(true, true, window, cx),
             PageKind::Settings => self.open_settings(&super::OpenSettings, window, cx),
             PageKind::Recycle => self.open_recycle(true, window, cx),
+            PageKind::Space => self.open_space(window, cx),
             PageKind::WhatsNew | PageKind::Welcome => return,
         }
         // The page took the tab it opened as the active one: the tab that was shown comes back.
@@ -603,16 +624,17 @@ impl Workspace {
                     || self.recycle_open()
                     || self.whats_new_open()
                     || self.welcome_open()
+                    || self.space_open()
             })
             .map(|(title, _)| title);
         if let Some(page) = page {
-            return format!("{page} - Arke");
+            return format!("{page} - BuzzExplorer");
         }
         let explorer = view.read(cx);
         if explorer.display_path().is_some() || explorer.shows_shelf() {
-            format!("{} - Arke", explorer.tab_title())
+            format!("{} - BuzzExplorer", explorer.tab_title())
         } else {
-            "Arke".into()
+            "BuzzExplorer".into()
         }
     }
 

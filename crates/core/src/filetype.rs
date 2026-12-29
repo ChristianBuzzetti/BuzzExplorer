@@ -1220,7 +1220,7 @@ mod tests {
         }
         assert!(
             !wants_type_icon(&file("a.ipynb", 1)),
-            "Arke has its picture"
+            "BuzzExplorer has its picture"
         );
         assert!(!wants_type_icon(&file("a.rs", 1)));
         let dir = Entry::new("src.rs", EntryKind::Dir, 0, None, 0);
@@ -1299,7 +1299,10 @@ mod tests {
             let entry = file(name, 1000);
             assert_eq!(file_kind(&entry), FileKind::Image, "{name}");
             assert!(can_shell_image_thumbnail(&entry), "{name}");
-            assert!(!can_thumbnail(&entry), "{name}: Arke has no decoder");
+            assert!(
+                !can_thumbnail(&entry),
+                "{name}: BuzzExplorer has no decoder"
+            );
             assert!(!can_oversized_thumbnail(&entry), "{name}: not asked twice");
         }
         for name in [
@@ -1328,7 +1331,10 @@ mod tests {
             assert_eq!(file_kind(&entry), FileKind::Image, "{name}");
             assert!(can_shell_image_thumbnail(&entry), "{name}");
             assert!(can_read_photo_header(&entry), "{name}");
-            assert!(!can_thumbnail(&entry), "{name}: Arke has no decoder");
+            assert!(
+                !can_thumbnail(&entry),
+                "{name}: BuzzExplorer has no decoder"
+            );
             assert!(!can_oversized_thumbnail(&entry), "{name}: not asked twice");
         }
         assert!(!can_read_photo_header(&file("empty.jxl", 0)));

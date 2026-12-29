@@ -727,7 +727,7 @@ impl JobEnv {
             match program.hand_off(&*self.shell, op) {
                 Ok(()) => return (Ok(OpOutcome::Done), None, true, None, None),
                 Err(err) => log::warn!(
-                    "the external copy program ({}) did not start, copying in Arke: {err}",
+                    "the external copy program ({}) did not start, copying in BuzzExplorer: {err}",
                     program.program.display()
                 ),
             }
@@ -1641,7 +1641,9 @@ fn external_copy(line: &str) -> Option<crate::external::Command> {
     match crate::external::Command::parse(line, crate::external::Use::Copy)? {
         Ok(program) => Some(program),
         Err(err) => {
-            log::warn!("the external copy program setting can't be used, copying in Arke: {err}");
+            log::warn!(
+                "the external copy program setting can't be used, copying in BuzzExplorer: {err}"
+            );
             None
         }
     }

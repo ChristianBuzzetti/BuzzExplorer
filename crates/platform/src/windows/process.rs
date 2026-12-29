@@ -312,7 +312,9 @@ pub fn end_with_arke(child: &Child) {
             AssignProcessToJobObject(HANDLE(job as *mut _), HANDLE(child.as_raw_handle().cast()))
         };
         if let Err(err) = assigned {
-            log::info!("thumbnail host: not in a job ({err}); it may outlive Arke if stuck");
+            log::info!(
+                "thumbnail host: not in a job ({err}); it may outlive BuzzExplorer if stuck"
+            );
         }
     }
 }

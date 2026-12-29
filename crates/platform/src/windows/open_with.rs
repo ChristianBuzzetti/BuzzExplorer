@@ -278,7 +278,10 @@ mod tests {
         }
         // Another program's class isn't this one's, and one Windows knows nothing of has none.
         assert_eq!(edit(Class::Type("txtfile".into())), None);
-        assert_eq!(edit(Class::Program("arke-test-no-such.exe".into())), None);
+        assert_eq!(
+            edit(Class::Program("buzzexplorer-test-no-such.exe".into())),
+            None
+        );
     }
 
     #[test]

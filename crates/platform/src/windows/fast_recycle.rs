@@ -2398,7 +2398,7 @@ mod tests {
         failing.fail();
         assert!(
             !failing.allowed() && !failing.confirmed(),
-            "off until Arke restarts"
+            "off until BuzzExplorer restarts"
         );
         assert!(
             Counted::new(Some(file), "10.0.22631".into()).allowed(),

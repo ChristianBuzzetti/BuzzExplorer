@@ -330,9 +330,9 @@ pub(super) mod tests {
     use parking_lot::Mutex;
     use std::sync::atomic::{AtomicBool, Ordering};
 
-    const EXE: &str = r"D:\APP\Tool\Arke\arke.exe";
+    const EXE: &str = r"D:\APP\Tool\BuzzExplorer\buzzexplorer.exe";
     const SERVER: &str =
-        r"Software\Classes\CLSID\{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}\LocalServer32";
+        r"Software\Classes\CLSID\{B0225E01-7C3D-4E58-9A16-5D2F8C4B7E91}\LocalServer32";
 
     fn args(list: &[&str]) -> Vec<String> {
         list.iter().map(|&a| a.to_owned()).collect()
@@ -345,45 +345,57 @@ pub(super) mod tests {
         let own = Path::new(EXE);
         let parse = |list: &[&str]| parse(&args(list), own, false);
         assert_eq!(
-            parse(&["arke.exe", REGISTER_ARG, EXE]),
+            parse(&["buzzexplorer.exe", REGISTER_ARG, EXE]),
             Ok(Elevated::Register(own.to_path_buf()))
         );
         assert_eq!(
-            parse(&["arke.exe", UNREGISTER_ARG, &EXE.to_lowercase()]),
+            parse(&["buzzexplorer.exe", UNREGISTER_ARG, &EXE.to_lowercase()]),
             Ok(Elevated::Unregister(own.to_path_buf())),
             "letter case aside"
         );
         let other_program = r"C:\Windows\System32\cmd.exe";
-        let round_about = r"D:\APP\Tool\Arke\..\Arke\arke.exe";
-        let script = r"D:\APP\Tool\Arke\arke.bat";
-        let injected = r#"D:\APP\Tool\Arke\arke.exe" --x ""#;
+        let round_about = r"D:\APP\Tool\BuzzExplorer\..\BuzzExplorer\buzzexplorer.exe";
+        let script = r"D:\APP\Tool\BuzzExplorer\arke.bat";
+        let injected = r#"D:\APP\Tool\BuzzExplorer\buzzexplorer.exe" --x ""#;
         for (list, why) in [
-            (&["arke.exe", REGISTER_ARG][..], Refused::Arguments),
+            (&["buzzexplorer.exe", REGISTER_ARG][..], Refused::Arguments),
             (
-                &["arke.exe", REGISTER_ARG, EXE, EXE][..],
+                &["buzzexplorer.exe", REGISTER_ARG, EXE, EXE][..],
                 Refused::Arguments,
             ),
-            (&["arke.exe", "--register", EXE][..], Refused::Arguments),
             (
-                &["arke.exe", REGISTER_ARG, other_program][..],
+                &["buzzexplorer.exe", "--register", EXE][..],
+                Refused::Arguments,
+            ),
+            (
+                &["buzzexplorer.exe", REGISTER_ARG, other_program][..],
                 Refused::NotThisExe,
             ),
             (
-                &["arke.exe", REGISTER_ARG, round_about][..],
+                &["buzzexplorer.exe", REGISTER_ARG, round_about][..],
                 Refused::NotThisExe,
             ),
             (
-                &["arke.exe", REGISTER_ARG, "arke.exe"][..],
+                &["buzzexplorer.exe", REGISTER_ARG, "buzzexplorer.exe"][..],
                 Refused::NotAnExe,
             ),
-            (&["arke.exe", REGISTER_ARG, script][..], Refused::NotAnExe),
-            (&["arke.exe", REGISTER_ARG, injected][..], Refused::NotAnExe),
-            (&["arke.exe", REGISTER_ARG, ""][..], Refused::NotAnExe),
+            (
+                &["buzzexplorer.exe", REGISTER_ARG, script][..],
+                Refused::NotAnExe,
+            ),
+            (
+                &["buzzexplorer.exe", REGISTER_ARG, injected][..],
+                Refused::NotAnExe,
+            ),
+            (
+                &["buzzexplorer.exe", REGISTER_ARG, ""][..],
+                Refused::NotAnExe,
+            ),
         ] {
             assert_eq!(parse(list), Err(why), "{list:?}");
         }
         assert_eq!(
-            super::parse(&args(&["arke.exe", REGISTER_ARG, EXE]), own, true),
+            super::parse(&args(&["buzzexplorer.exe", REGISTER_ARG, EXE]), own, true),
             Err(Refused::Portable)
         );
     }
@@ -463,7 +475,7 @@ pub(super) mod tests {
         assert_eq!(
             fake.asked.lock().len(),
             1,
-            "nothing of Arke's to remove: not asked"
+            "nothing of BuzzExplorer's to remove: not asked"
         );
 
         fake.approve.store(true, Ordering::SeqCst);
@@ -480,12 +492,12 @@ pub(super) mod tests {
     #[test]
     fn leaves_an_all_users_install_alone() {
         let fake = FakeMachine::new(true);
-        let class = r"Software\Classes\CLSID\{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}";
-        let app_id = r"Software\Classes\AppID\{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}";
+        let class = r"Software\Classes\CLSID\{B0225E01-7C3D-4E58-9A16-5D2F8C4B7E91}";
+        let app_id = r"Software\Classes\AppID\{B0225E01-7C3D-4E58-9A16-5D2F8C4B7E91}";
         fake.reg
             .put(class, "AppID", arke_core::folder_handler::ARKE_CLSID);
         fake.reg.put(app_id, "RunAs", machine::RUN_AS);
-        for exe in [EXE, r"C:\Program Files\Arke\arke.exe"] {
+        for exe in [EXE, r"C:\Program Files\BuzzExplorer\buzzexplorer.exe"] {
             fake.reg.put(SERVER, "", &format!("\"{exe}\""));
             assert!(!run_job(&fake, Job::Register), "{exe}");
             assert!(!run_job(&fake, Job::Unregister), "{exe}");

@@ -380,7 +380,7 @@ fn register(folder: &Path) -> Option<(HWND, u32)> {
     let mut item = Pidl(std::ptr::null_mut());
     // SAFETY: the name is NUL-terminated, and `item` a valid out pointer that frees it.
     unsafe { SHParseDisplayName(PCWSTR(name.as_ptr()), None, &raw mut item.0, 0, None) }.ok()?;
-    let class = windows::core::w!("ArkeOverlayNotices");
+    let class = windows::core::w!("BuzzExplorerOverlayNotices");
     // SAFETY: the module handle of this executable; not freed.
     let instance = unsafe { GetModuleHandleW(None) }.ok()?;
     let wc = WNDCLASSW {

@@ -79,7 +79,7 @@ fn the_items_are_in_the_main_menu(cx: &mut TestAppContext) {
     let labels = menu_labels(&view, cx).unwrap_or_default();
     assert!(!labels.contains(&more_row()), "{labels:?}");
     let at = |label: &str| labels.iter().position(|l| l == label);
-    let props = at(&t!("menu.properties")).expect("Arke's own rows are there");
+    let props = at(&t!("menu.properties")).expect("BuzzExplorer's own rows are there");
     let compress = at("Compress with 7-Zip").expect("a Windows item is in the main menu");
     let send_to = at("Send to ›").expect("a Windows submenu is in the main menu");
     assert!(props < compress && compress < send_to, "{labels:?}");
@@ -1088,7 +1088,7 @@ fn nothing_is_said_where_there_are_no_other_items(cx: &mut TestAppContext) {
             "{labels:?}"
         );
         let props = labels.iter().position(|l| *l == *t!("menu.properties"));
-        let after = &labels[props.expect("Arke's own rows are there") + 1..];
+        let after = &labels[props.expect("BuzzExplorer's own rows are there") + 1..];
         assert!(
             matches!(after, [line, buttons] if line == "—" && buttons.starts_with('[')),
             "{labels:?}"

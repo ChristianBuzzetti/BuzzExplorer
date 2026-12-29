@@ -832,7 +832,7 @@ fn service_outdated(installed: Option<String>) -> Option<String> {
         Some(v) if service_adequate(&v, crate::build_info::VERSION, MIN_SERVICE_VERSION) => None,
         Some(v) => {
             log::info!(
-                "search service is version {v}, too old for Arke {}: Settings › Search offers to \
+                "search service is version {v}, too old for BuzzExplorer {}: Settings › Search offers to \
                  update it",
                 crate::build_info::VERSION
             );
@@ -1558,7 +1558,7 @@ mod tests {
                 r"D:\" => r"\Device\HarddiskVolume5",
                 // Same volume as D: under a second letter.
                 r"E:\" => r"\Device\HARDDISKVOLUME5",
-                r"S:\" => r"\??\C:\Users\me\AppData\Local\Temp\Arke Demo",
+                r"S:\" => r"\??\C:\Users\me\AppData\Local\Temp\BuzzExplorer Demo",
                 // subst of a subst: still on C:.
                 r"T:\" => r"\??\S:\nested",
                 // subst of a folder on a drive that isn't indexed (skipped in settings).

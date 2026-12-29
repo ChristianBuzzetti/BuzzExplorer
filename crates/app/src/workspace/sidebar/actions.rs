@@ -199,6 +199,11 @@ impl Workspace {
                 self.ask_recycle_whole(crate::recycle_bin::Job::Restore, window, cx);
             }
             SidebarAction::SetSidebarPeek(on) => Self::set_sidebar_peek(on, cx),
+            SidebarAction::Studio(tab) => self.open_studio(tab, window, cx),
+            SidebarAction::ShowBoberto(on) => {
+                SettingsStore::global(cx)
+                    .update(cx, |s, cx| s.update(|st| st.show_boberto(on), cx));
+            }
             SidebarAction::Layout(layout) => self.run_layout_action(layout, window, cx),
             SidebarAction::HideHomePart(part) => {
                 crate::settings::SettingsStore::global(cx).update(cx, |s, cx| {

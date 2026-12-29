@@ -31,6 +31,7 @@ use crate::settings::{SettingsStore, TabLayout};
 use crate::theme;
 
 mod arrange;
+pub(crate) mod companion;
 mod dialogs;
 mod drag_watch;
 mod edit_layout;
@@ -61,6 +62,7 @@ mod restore;
 mod saved;
 mod session_save;
 mod settings_panel;
+pub(crate) use settings_panel::studio::StudioTab;
 mod shelf_hint;
 mod shelf_tab;
 mod shelf_view;
@@ -68,6 +70,7 @@ mod sidebar;
 mod sidebar_edge;
 pub(crate) mod sidebar_keys;
 mod sides;
+mod space_page;
 mod status_read;
 mod tab_rename;
 mod tabdrag;
@@ -154,6 +157,8 @@ actions!(
         Quit,
         /// Shows Home in this tab (#878; no key by default, as in File Explorer).
         GoHome,
+        /// The Space page: what takes up a drive or folder.
+        OpenSpace,
         /// Reads the active pane's status line out to a screen reader (#2206; no key by default).
         ReadStatusLine,
         /// Opens the shelf in the sidebar, with the keyboard on it (#2203).
@@ -174,6 +179,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
     crate::net_dialog::bind_keys(cx);
     workspace_card::bind_keys(cx);
     crate::archive_password::bind_keys(cx);
+    settings_panel::studio::bind_keys(cx);
     crate::recycle_bin::bind_keys(cx);
     crate::home::bind_keys(cx);
     crate::page_filter::bind_keys(cx);
@@ -406,6 +412,10 @@ const MENU_KEYS: &[&str] = &[
     "up", "down", "home", "end", "left", "right", "enter", "escape",
 ];
 
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each says on its own whether a part of the window shows"
+)]
 pub(crate) struct Workspace {
     services: Services,
     tabs: Vec<Tab>,
@@ -485,6 +495,10 @@ pub(crate) struct Workspace {
     /// the shelf, the saved workspaces (the sidebar and Ctrl+T), the preview's width, the update
     /// notice.
     _redraw: Vec<Subscription>,
+    /// The window or its sidebar changed since the last frame, so its pages are drawn again too;
+    /// and whether they are in this frame (`Workspace::kept`).
+    changed: bool,
+    draws_all: bool,
     last_viewport_width: gpui::Pixels,
     /// What the window's title was last set to: it follows the active tab, so it's kept per
     /// window, not per pane.
@@ -688,7 +702,7 @@ impl Workspace {
             this.check_pinned_leaves(cx);
             cx.notify();
         });
-        let redraw = crate::redraw::follow(
+        let mut redraw = crate::redraw::follow(
             Stores::SHELF
                 | Stores::WORKSPACES
                 | Stores::PREFS
@@ -709,6 +723,8 @@ impl Workspace {
         let this_ws = cx.entity().downgrade();
         let sidebar = cx.new(|cx| sidebar::Sidebar::new(this_ws, cx));
         let sidebar_events = cx.subscribe_in(&sidebar, window, Self::on_sidebar_event);
+        redraw.push(cx.observe_self(|this, _| this.changed = true));
+        redraw.push(cx.observe(&sidebar, |this, _, _| this.changed = true));
         let mut this = Self {
             closed: Vec::new(),
             services,
@@ -748,6 +764,8 @@ impl Workspace {
             title_cells: tabstrip::TitleCells::default(),
             edit: None,
             _redraw: redraw,
+            changed: true,
+            draws_all: true,
             last_viewport_width: crate::theme::scaled_px(1200.),
             window_title: String::new(),
             shared_preview: None,

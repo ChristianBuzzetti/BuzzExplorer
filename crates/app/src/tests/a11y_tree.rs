@@ -1071,11 +1071,11 @@ fn arrows_pick_a_theme(cx: &mut TestAppContext) {
     cx.simulate_keystrokes("left");
     assert_eq!(focus_desc(&tree(cx)), Some(first), "Left picks it back");
     cx.simulate_keystrokes("tab");
-    assert!(
-        !focus_desc(&tree(cx))
-            .unwrap_or_default()
-            .starts_with("RadioButton "),
-        "Tab leaves the tiles"
+    let after = focus_desc(&tree(cx)).unwrap_or_default();
+
+    assert_eq!(
+        after, "RadioButton Buzz",
+        "Tab leaves the tiles for the dark palettes"
     );
 }
 
@@ -1100,11 +1100,9 @@ fn the_theme_is_a_mode_and_a_dark_style(cx: &mut TestAppContext) {
     settings_at(cx, 1);
     let dark = t!("settings.theme_dark").into_owned();
     let gray = t!("settings.theme_gray").into_owned();
-    let style = t!("settings.dark_style").into_owned();
     let names = [
         t!("settings.theme_light").into_owned(),
         dark.clone(),
-        gray.clone(),
         t!("settings.theme_system").into_owned(),
     ];
     let t = tree(cx);
@@ -1113,15 +1111,14 @@ fn the_theme_is_a_mode_and_a_dark_style(cx: &mut TestAppContext) {
         .map(|n| label(n).to_owned())
         .collect();
     assert_eq!(tiles.len(), 3, "Light, Dark and System: {tiles:?}");
-    assert!(!tiles.contains(&gray), "{tiles:?}");
     assert_eq!(
         named_as(&t, "RadioButton", &dark)["aria"]["toggled"],
         Value::String("True".into()),
         "Dark is picked"
     );
     assert_eq!(
-        named_as(&t, "ComboBox", &style)["aria"]["value"],
-        Value::String(gray),
+        named_as(&t, "RadioButton", &gray)["aria"]["toggled"],
+        Value::String("True".into()),
         "the dark style is dark gray"
     );
 
@@ -1176,8 +1173,8 @@ fn accent_swatches_and_custom(cx: &mut TestAppContext) {
         cx.debug_bounds("accent-code").is_none(),
         "the code waits for Custom"
     );
-    // The theme's tiles, the dark style, then the swatches.
-    cx.simulate_keystrokes("tab tab tab");
+    // The theme's tiles, the dark and the light style, then the swatches.
+    cx.simulate_keystrokes("tab tab tab tab");
     assert_eq!(focus_desc(&tree(cx)), Some(format!("RadioButton {arke}")));
     cx.simulate_keystrokes("right");
     assert_eq!(
@@ -1241,7 +1238,7 @@ fn tab_brings_the_control_into_view(cx: &mut TestAppContext) {
 
 /// Tab and Shift+Tab stay in the "Remove Arke" dialog over Settings (#322).
 #[gpui::test]
-#[cfg_attr(not(windows), ignore = "Remove Arke is Windows only")]
+#[cfg_attr(not(windows), ignore = "Remove BuzzExplorer is Windows only")]
 fn tab_stays_in_the_remove_dialog(cx: &mut TestAppContext) {
     let (_ws, cx) = window(cx);
     cx.dispatch_action(crate::workspace::OpenSettings);
@@ -1431,7 +1428,7 @@ fn the_settings_search_follows_the_language(cx: &mut TestAppContext) {
     let (_ws, cx) = window(cx);
     cx.dispatch_action(crate::workspace::OpenSettings);
     cx.run_until_parked();
-    let language = crate::settings::Language::of("ja").expect("Arke speaks it");
+    let language = crate::settings::Language::of("ja").expect("BuzzExplorer speaks it");
     cx.update(|_, cx| {
         crate::settings::SettingsStore::global(cx)
             .update(cx, |s, cx| s.update(|st| st.language = language, cx));
@@ -1887,7 +1884,7 @@ fn the_about_cards_are_text_a_reader_reaches(cx: &mut TestAppContext) {
     cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(6000.)));
     cx.dispatch_action(crate::workspace::OpenSettings);
     settings_category(cx, &t!("settings.about"));
-    let report = "- Arke: 1\n- a line of the log";
+    let report = "- BuzzExplorer: 1\n- a line of the log";
     cx.update(|_, cx| Workspace::set_report_text_for_test(report.to_owned(), cx));
     expand_card(cx, &t!("update.title"));
     expand_card(cx, &t!("report.title"));

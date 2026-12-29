@@ -144,7 +144,7 @@ pub(crate) fn start_resident_service(
                     handle_open(cx, &services, open, received)
                 }
                 Request::Search(text) => {
-                    note_open_by("second arke.exe", "--search");
+                    note_open_by("second buzzexplorer.exe", "--search");
                     handle_search(cx, &services, text, received)
                 }
                 // Answered on the pipe thread.

@@ -1604,7 +1604,7 @@ mod tests {
         assert!(SettledOp::may_write(&replaced, Some(source), target, None));
         assert!(
             !SettledOp::may_write(&replaced, Some(source), target, Some(&file(10, then))),
-            "taken after Arke looked"
+            "taken after BuzzExplorer looked"
         );
         assert!(!SettledOp::may_write(
             &[],

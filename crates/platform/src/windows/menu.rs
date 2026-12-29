@@ -924,7 +924,7 @@ static WINDOWS_MADE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicU
 fn create_owner_window() -> Option<HWND> {
     #[cfg(test)]
     WINDOWS_MADE.fetch_add(1, Ordering::Relaxed);
-    let class = w!("ArkeShellMenuOwner");
+    let class = w!("BuzzExplorerShellMenuOwner");
     let wc = WNDCLASSW {
         lpfnWndProc: Some(wndproc),
         lpszClassName: class,
@@ -2630,7 +2630,7 @@ mod tests {
     /// without anything starting.
     fn harmless() -> MenuHandler {
         MenuHandler {
-            key: "ArkeNoSuchClass.1877".to_owned(),
+            key: "BuzzExplorerNoSuchClass.1877".to_owned(),
             clsid: String::new(),
             name: "nothing".to_owned(),
             kind: HandlerKind::Verb { extended: false },

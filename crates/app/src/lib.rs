@@ -83,6 +83,7 @@ mod assets;
 mod bench;
 mod bench_index;
 mod bench_list;
+mod boberto;
 mod brand;
 mod build_info;
 mod caption;
@@ -171,6 +172,7 @@ mod shelf;
 mod shell;
 #[cfg(windows)]
 mod shell_host;
+mod space;
 mod spring;
 mod startup_wait;
 mod system_look;
@@ -236,7 +238,6 @@ use crate::open_request::{
 use crate::platform::SystemShell;
 use crate::resident_service::{HandOff, hand_off, quit_with_last_window, start_resident_service};
 use crate::tray::install_tray;
-use crate::window_place::use_mica;
 use arke_core::takeover::Target;
 
 /// Single binary: `arke --indexd <command>` is the background service (arke-indexd) and opens no
@@ -425,7 +426,6 @@ fn app_main(mut args: Args) {
     platform::sys::take_taskbar_identity();
     platform::sys::refresh_ui_settings();
     rust_i18n::set_locale(&platform::sys::ui_locale());
-    theme::set_mica_available(use_mica());
     // On Linux this reads the package's marker file once; the settings page asks while it draws.
     let _ = update::package_manager();
     // From here any filesystem call on this thread trips a debug assertion.
@@ -454,10 +454,12 @@ fn app_main(mut args: Args) {
             return;
         };
         match instance::quit_resident_of(&exe, Duration::from_secs(10)) {
-            instance::Quit::Gone => log::info!("--quit: resident Arke gone"),
-            instance::Quit::StillRunning => log::info!("--quit: resident Arke still running"),
+            instance::Quit::Gone => log::info!("--quit: resident BuzzExplorer gone"),
+            instance::Quit::StillRunning => {
+                log::info!("--quit: resident BuzzExplorer still running");
+            }
             instance::Quit::OtherCopy(other) => log::info!(
-                "--quit: the resident Arke is another copy ({}), left running",
+                "--quit: the resident BuzzExplorer is another copy ({}), left running",
                 other.display()
             ),
         }
@@ -467,7 +469,7 @@ fn app_main(mut args: Args) {
     // resident one, which others would wait for while the message is up.
     #[cfg(windows)]
     if platform::sys::too_old_for_windows() {
-        log::error!("this Windows is too old for Arke's windows");
+        log::error!("this Windows is too old for BuzzExplorer's windows");
         if !args.background && !args.embedding {
             uninstall::message_box(&t!("start.too_old"), false, true);
         }
@@ -566,7 +568,7 @@ fn app_main(mut args: Args) {
         None
     };
     if args.quit {
-        log::info!("no resident Arke running");
+        log::info!("no resident BuzzExplorer running");
         return;
     }
 

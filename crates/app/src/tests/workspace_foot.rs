@@ -123,7 +123,7 @@ fn undo(cx: &mut VisualTestContext) {
     click(cx, "toast-notice-action-0");
 }
 
-/// Someone who never saved a workspace sees only a "+" between Settings and the Shelf, in every
+/// Someone who never saved a workspace sees only a "+" between Space and the Shelf, in every
 /// layout of the tabs, and the row stays at the sidebar's foot.
 #[gpui::test]
 fn without_workspaces_the_row_has_a_plus_in_the_middle(cx: &mut TestAppContext) {
@@ -131,14 +131,16 @@ fn without_workspaces_the_row_has_a_plus_in_the_middle(cx: &mut TestAppContext) 
     for layout in [TabLayout::Vertical, TabLayout::Horizontal] {
         change(cx, move |st| st.tab_layout = layout);
         assert!(!drawn(cx, "foot-workspaces") && !drawn(cx, "foot-unsaved"));
-        let [settings, plus, shelf, bin] = [
+        let [settings, space, plus, shelf, bin] = [
             "open-settings",
+            "open-space",
             "foot-save-workspace",
             "shelf-row",
             "open-recycle",
         ]
         .map(|id| bounds(cx, id));
-        let before = plus.left() - settings.right();
+        assert!(space.left() >= settings.right());
+        let before = plus.left() - space.right();
         let after = shelf.left() - plus.right();
         assert!((before - after).abs() < px(2.), "{before:?} and {after:?}");
         assert!(bin.left() >= shelf.right());
@@ -614,7 +616,7 @@ fn the_row_is_walked_with_the_keyboard(cx: &mut TestAppContext) {
             "workspace-save",
             "workspace:Home",
             "workspace:Work",
-            "settings"
+            "space"
         ]
     );
     press(cx, "right");

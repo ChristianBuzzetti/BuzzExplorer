@@ -30,7 +30,9 @@ fn delete_all<'a>(
     wait_watcher(&fs, dir);
 
     cx.simulate_keystrokes("ctrl-a delete");
-    wait_until(cx, &view, "Arke asks", |v| v.confirm_title().is_some());
+    wait_until(cx, &view, "BuzzExplorer asks", |v| {
+        v.confirm_title().is_some()
+    });
     let ops = shell.ops();
     assert!(
         ops.is_empty(),
@@ -374,7 +376,7 @@ fn an_item_kept_back_after_all_is_asked_about_then(cx: &mut TestAppContext) {
     wait_until(cx, &view, "load", loaded(r"C:\tb"));
     wait_watcher(&fs, dir);
     cx.simulate_keystrokes("ctrl-a delete");
-    wait_until(cx, &view, "recycled, and Arke asks", |v| {
+    wait_until(cx, &view, "recycled, and BuzzExplorer asks", |v| {
         v.running.count() == 0 && v.confirm_title().is_some() && names(v) == ["big.iso"]
     });
     let body = view.update(cx, |v, _| v.confirm_body()).unwrap();
@@ -405,7 +407,7 @@ fn an_item_no_bin_takes_is_asked_about(cx: &mut TestAppContext) {
     wait_until(cx, &view, "load", loaded(r"C:\tb"));
     wait_watcher(&fs, dir);
     cx.simulate_keystrokes("ctrl-a delete");
-    wait_until(cx, &view, "Arke asks", |v| {
+    wait_until(cx, &view, "BuzzExplorer asks", |v| {
         v.running.count() == 0 && v.confirm_title().is_some()
     });
     view.update(cx, |v, _| {

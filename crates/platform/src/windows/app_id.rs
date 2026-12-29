@@ -44,10 +44,10 @@ use windows::core::PCWSTR;
 use crate::types::WindowRef;
 
 /// The installed copy's ID (the installer's shortcuts carry it too, `installer/arke.iss`).
-pub const INSTALLED: &str = "Koimsurai.Arke";
+pub const INSTALLED: &str = "ChristianBuzzetti.BuzzExplorer";
 
 /// What a relaunch shows: Arke's name.
-const DISPLAY_NAME: &str = "Arke";
+const DISPLAY_NAME: &str = "BuzzExplorer";
 
 /// The window properties Arke sets, the ID first.
 const KEYS: [PROPERTYKEY; 4] = [
@@ -208,7 +208,7 @@ pub(crate) fn name_notifier(hwnd: isize) {
     });
     match result {
         Ok(()) => LABELED.lock().push(hwnd),
-        Err(err) => log::info!("notifications go by Arke's AppUserModelID: {err}"),
+        Err(err) => log::info!("notifications go by BuzzExplorer's AppUserModelID: {err}"),
     }
 }
 
@@ -451,19 +451,19 @@ mod tests {
 
     #[test]
     fn only_this_exe_counts() {
-        let exe = Path::new(r"C:\Program Files\Arke\arke.exe");
+        let exe = Path::new(r"C:\Program Files\BuzzExplorer\buzzexplorer.exe");
         for same in [
-            r"C:\Program Files\Arke\arke.exe",
-            r"c:\program files\arke\ARKE.EXE",
-            r"C:/Program Files/Arke/arke.exe",
-            r"\\?\C:\Program Files\Arke\arke.exe",
+            r"C:\Program Files\BuzzExplorer\buzzexplorer.exe",
+            r"c:\program files\buzzexplorer\BUZZEXPLORER.EXE",
+            r"C:/Program Files/BuzzExplorer/buzzexplorer.exe",
+            r"\\?\C:\Program Files\BuzzExplorer\buzzexplorer.exe",
         ] {
             assert!(starts_exe(Path::new(same), exe), "{same}");
         }
         for other in [
-            r"C:\Program Files\Arke\unins000.exe",
-            r"D:\Tools\Arke\arke.exe",
-            r"C:\Program Files\Arke\arke.exe.bak",
+            r"C:\Program Files\BuzzExplorer\unins000.exe",
+            r"D:\Tools\BuzzExplorer\buzzexplorer.exe",
+            r"C:\Program Files\BuzzExplorer\buzzexplorer.exe.bak",
             r"C:\Windows\explorer.exe",
             "",
         ] {
@@ -487,7 +487,7 @@ mod tests {
         std::fs::create_dir_all(taskbar.join("sub")).unwrap();
         std::fs::create_dir_all(implicit.join("abc").join("deeper").join("too deep")).unwrap();
         for file in [
-            taskbar.join("Arke.lnk"),
+            taskbar.join("BuzzExplorer.lnk"),
             taskbar.join("notes.txt"),
             taskbar.join("sub").join("Nested.lnk"),
             implicit.join("abc").join("Program.LNK"),
@@ -500,7 +500,10 @@ mod tests {
         ] {
             std::fs::write(&file, b"").unwrap();
         }
-        assert_eq!(shortcuts_in(&taskbar, false), [taskbar.join("Arke.lnk")]);
+        assert_eq!(
+            shortcuts_in(&taskbar, false),
+            [taskbar.join("BuzzExplorer.lnk")]
+        );
         assert_eq!(
             shortcuts_in(&implicit, true),
             [
@@ -570,7 +573,12 @@ mod tests {
         std::fs::write(&other, b"").unwrap();
         let link = |name: &str| root.join(name);
         make_link(&link("plain.lnk"), &exe, "", None);
-        make_link(&link("old.lnk"), &exe, "", Some("Koimsurai.Arke.old"));
+        make_link(
+            &link("old.lnk"),
+            &exe,
+            "",
+            Some("ChristianBuzzetti.BuzzExplorer.old"),
+        );
         make_link(&link("background.lnk"), &exe, "--background", None);
         make_link(&link("folder.lnk"), &exe, r#""C:\Work""#, None);
         make_link(&link("current.lnk"), &exe, "", Some(INSTALLED));
@@ -604,7 +612,7 @@ mod tests {
         assert_eq!(
             read_link(&link("background.lnk")),
             (INSTALLED.to_owned(), String::new()),
-            "a pin that started Arke with no window starts a plain one"
+            "a pin that started BuzzExplorer with no window starts a plain one"
         );
         assert_eq!(
             read_link(&link("folder.lnk")),
@@ -629,24 +637,30 @@ mod tests {
     #[test]
     fn the_installed_copy_has_the_installers_id() {
         assert_eq!(
-            for_exe(Path::new(r"C:\Program Files\Arke\arke.exe"), true),
-            "Koimsurai.Arke"
+            for_exe(
+                Path::new(r"C:\Program Files\BuzzExplorer\buzzexplorer.exe"),
+                true
+            ),
+            "ChristianBuzzetti.BuzzExplorer"
         );
     }
 
     #[test]
     fn another_copy_has_an_id_of_its_own_from_its_path() {
-        let portable = for_exe(Path::new(r"D:\Tools\Arke\arke.exe"), false);
-        assert!(portable.starts_with("Koimsurai.Arke."), "{portable}");
+        let portable = for_exe(Path::new(r"D:\Tools\BuzzExplorer\buzzexplorer.exe"), false);
+        assert!(
+            portable.starts_with("ChristianBuzzetti.BuzzExplorer."),
+            "{portable}"
+        );
         assert_ne!(portable, INSTALLED);
         assert_eq!(
             portable,
-            for_exe(Path::new(r"d:\tools\ARKE\Arke.exe"), false),
+            for_exe(Path::new(r"d:\tools\BUZZEXPLORER\BuzzExplorer.exe"), false),
             "the same exe however it is spelled"
         );
         assert_ne!(
             portable,
-            for_exe(Path::new(r"D:\Build\target\debug\arke.exe"), false),
+            for_exe(Path::new(r"D:\Build\target\debug\buzzexplorer.exe"), false),
             "a build elsewhere is another copy"
         );
         // Windows takes at most 128 characters, without spaces.
@@ -667,12 +681,18 @@ mod tests {
 
     #[test]
     fn a_pin_starts_the_exe_alone() {
-        let exe = Path::new(r"C:\Program Files\Arke\arke.exe");
-        assert_eq!(relaunch_command(exe), r#""C:\Program Files\Arke\arke.exe""#);
+        let exe = Path::new(r"C:\Program Files\BuzzExplorer\buzzexplorer.exe");
+        assert_eq!(
+            relaunch_command(exe),
+            r#""C:\Program Files\BuzzExplorer\buzzexplorer.exe""#
+        );
         assert!(
             !relaunch_command(exe).contains("--"),
             "never the resident process's flags"
         );
-        assert_eq!(icon_resource(exe), r"C:\Program Files\Arke\arke.exe,0");
+        assert_eq!(
+            icon_resource(exe),
+            r"C:\Program Files\BuzzExplorer\buzzexplorer.exe,0"
+        );
     }
 }

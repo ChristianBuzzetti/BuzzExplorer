@@ -699,7 +699,7 @@ fn respond(
             if matches!(target, Target::Window(_)) {
                 return Err(ApiError::new(
                     ErrorCode::Unavailable,
-                    "search is not answered over WM_COPYDATA, use arke.exe --api or its pipe",
+                    "search is not answered over WM_COPYDATA, use buzzexplorer.exe --api or its pipe",
                 ));
             }
             if let Some(folder) = &search.folder {
@@ -958,7 +958,10 @@ impl Env for NotRunning {
 
     fn search(&self, _: &Search) -> Result<Found, ApiError> {
         // The computer index lives in a running Arke (and `arke.exe --api` never reads it).
-        Err(ApiError::new(ErrorCode::Unavailable, "Arke is not running"))
+        Err(ApiError::new(
+            ErrorCode::Unavailable,
+            "BuzzExplorer is not running",
+        ))
     }
 }
 
@@ -968,7 +971,10 @@ pub(crate) fn serve(request: &[u8], target: Target, queue: &flume::Sender<Action
     if let Some(action) = answer.action
         && queue.send(action).is_err()
     {
-        return error_reply(&ApiError::new(ErrorCode::Unavailable, "Arke is quitting"));
+        return error_reply(&ApiError::new(
+            ErrorCode::Unavailable,
+            "BuzzExplorer is quitting",
+        ));
     }
     answer.reply
 }
@@ -1505,18 +1511,18 @@ mod tests {
         let json = r#"{"v":1,"cmd":"state"}"#;
         assert_eq!(command_line_request(json, "ignored"), json);
         // Windows PowerShell 5.1: the quotes are gone from the argument, not from the line.
-        let raw = r#""C:\Program Files\Arke\arke.exe" --api {"v":1,"cmd":"state"}"#;
+        let raw = r#""C:\Program Files\BuzzExplorer\buzzexplorer.exe" --api {"v":1,"cmd":"state"}"#;
         assert_eq!(command_line_request("{v:1,cmd:state}", raw), json);
         // ... and with a space in it, the whole request is wrapped in one more pair.
         let open = r#"{"v":1,"cmd":"open","path":"S:\\Studio\\Client work","new_tab":true}"#;
-        let raw = format!(r#"arke.exe --api "{open}""#);
+        let raw = format!(r#"buzzexplorer.exe --api "{open}""#);
         assert_eq!(command_line_request("{v:1,cmd:open,path:S:", &raw), open);
         // Not JSON either way: the argument as given, for the bad_request reply.
         assert_eq!(
-            command_line_request("state", "arke.exe --api state"),
+            command_line_request("state", "buzzexplorer.exe --api state"),
             "state"
         );
-        assert_eq!(command_line_request("", "arke.exe --api"), "");
+        assert_eq!(command_line_request("", "buzzexplorer.exe --api"), "");
     }
 
     #[test]

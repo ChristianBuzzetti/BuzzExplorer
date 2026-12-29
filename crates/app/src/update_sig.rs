@@ -19,7 +19,7 @@ use minisign_verify::{PublicKey, Signature};
 
 /// Arke's update keys (minisign public keys). While a key is being replaced, the old and the new
 /// one are both here for a few releases.
-const KEYS: [&str; 1] = ["RWTaWSr3SFSSunIocrKdQcaM3w3q2qEHs+gw6rfwWnfmm41uuixOzGNm"];
+const KEYS: [&str; 1] = ["RWQd54YdZzNVPs790y6VxTEwcMxTL98glMtq2Jfx0kMWGDe0Ae8VoBXG"];
 
 /// Why a download wasn't accepted.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
@@ -116,10 +116,16 @@ pub(crate) mod tests {
     #[test]
     fn a_signed_download_passes() {
         let key = TestKey::new();
-        let sig = key.sign(b"new arke", "arke-0.9.0.exe", "0.9.0");
+        let sig = key.sign(b"new arke", "buzzexplorer-0.9.0.exe", "0.9.0");
         let public = key.public();
         assert_eq!(
-            verify_with(&[&public], b"new arke", &sig, "arke-0.9.0.exe", "0.9.0"),
+            verify_with(
+                &[&public],
+                b"new arke",
+                &sig,
+                "buzzexplorer-0.9.0.exe",
+                "0.9.0"
+            ),
             Ok(())
         );
     }
@@ -129,15 +135,27 @@ pub(crate) mod tests {
     fn anything_else_is_refused() {
         let key = TestKey::new();
         let other = TestKey::new();
-        let sig = key.sign(b"new arke", "arke-0.9.0.exe", "0.9.0");
+        let sig = key.sign(b"new arke", "buzzexplorer-0.9.0.exe", "0.9.0");
         let public = key.public();
         assert_eq!(
-            verify_with(&[&public], b"new arkE", &sig, "arke-0.9.0.exe", "0.9.0"),
+            verify_with(
+                &[&public],
+                b"new arkE",
+                &sig,
+                "buzzexplorer-0.9.0.exe",
+                "0.9.0"
+            ),
             Err(SigError::Invalid)
         );
-        let forged = other.sign(b"new arke", "arke-0.9.0.exe", "0.9.0");
+        let forged = other.sign(b"new arke", "buzzexplorer-0.9.0.exe", "0.9.0");
         assert_eq!(
-            verify_with(&[&public], b"new arke", &forged, "arke-0.9.0.exe", "0.9.0"),
+            verify_with(
+                &[&public],
+                b"new arke",
+                &forged,
+                "buzzexplorer-0.9.0.exe",
+                "0.9.0"
+            ),
             Err(SigError::Invalid)
         );
         assert_eq!(
@@ -145,7 +163,7 @@ pub(crate) mod tests {
                 &[&public],
                 b"new arke",
                 "<html>404</html>",
-                "arke-0.9.0.exe",
+                "buzzexplorer-0.9.0.exe",
                 "0.9.0"
             ),
             Err(SigError::Invalid)
@@ -157,20 +175,32 @@ pub(crate) mod tests {
     fn a_signature_for_another_version_or_file_is_refused() {
         let key = TestKey::new();
         let public = key.public();
-        let old = key.sign(b"old arke", "arke-0.8.1.exe", "0.8.1");
+        let old = key.sign(b"old arke", "buzzexplorer-0.8.1.exe", "0.8.1");
         assert_eq!(
-            verify_with(&[&public], b"old arke", &old, "arke-0.9.0.exe", "0.9.0"),
+            verify_with(
+                &[&public],
+                b"old arke",
+                &old,
+                "buzzexplorer-0.9.0.exe",
+                "0.9.0"
+            ),
             Err(SigError::Mismatch)
         );
-        let setup = key.sign(b"setup", "arke-0.9.0-setup.exe", "0.9.0");
+        let setup = key.sign(b"setup", "buzzexplorer-0.9.0-setup.exe", "0.9.0");
         assert_eq!(
-            verify_with(&[&public], b"setup", &setup, "arke-0.9.0.exe", "0.9.0"),
+            verify_with(
+                &[&public],
+                b"setup",
+                &setup,
+                "buzzexplorer-0.9.0.exe",
+                "0.9.0"
+            ),
             Err(SigError::Mismatch)
         );
         // "0.9.0" must not match a comment that says 0.9.0-rc.1.
-        let rc = key.sign(b"rc", "arke-0.9.0.exe", "0.9.0-rc.1");
+        let rc = key.sign(b"rc", "buzzexplorer-0.9.0.exe", "0.9.0-rc.1");
         assert_eq!(
-            verify_with(&[&public], b"rc", &rc, "arke-0.9.0.exe", "0.9.0"),
+            verify_with(&[&public], b"rc", &rc, "buzzexplorer-0.9.0.exe", "0.9.0"),
             Err(SigError::Mismatch)
         );
     }

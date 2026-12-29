@@ -223,13 +223,13 @@ const ENTRIES: &[EntryPoint] = &[
         "an_archive_is_extracted_from_inside",
     ),
     works(
-        "dragging out, in Arke and to another program",
+        "dragging out, in BuzzExplorer and to another program",
         "copies out of it",
         "items_are_copied_out_of_an_archive",
     ),
     changes(
         "dragging out to move",
-        "moves out of it in Arke; another program gets a copy",
+        "moves out of it in BuzzExplorer; another program gets a copy",
         "items_move_out_of_a_zip_and_back",
     ),
     changes("dropping in it", "adds to it", "what_is_dragged_in_and_out"),
@@ -319,13 +319,13 @@ const ENTRIES: &[EntryPoint] = &[
         "a_tool_is_told_the_archive",
     ),
     works(
-        "`arke <path>`, \"Open with\" and a type that opens with Arke",
+        "`arke <path>`, \"Open with\" and a type that opens with BuzzExplorer",
         "goes into it",
         "an_archive_on_the_command_line_is_gone_into",
     ),
     works(
         "an archive a program opens as a folder in File Explorer",
-        "opens here with \"Open folders in Arke\" on",
+        "opens here with \"Open folders in BuzzExplorer\" on",
         "takes_over_archives_shown_as_folders",
     ),
     works(
@@ -584,7 +584,7 @@ fn an_archive_opens_as_its_type_does(cx: &mut TestAppContext) {
     type_path(cx, r"C:\t\docs");
     wait_until(cx, &view, "elsewhere again", loaded(r"C:\t\docs"));
     type_path(cx, r"C:\t\pack.7z");
-    wait_until(cx, &view, "Arke's own type", loaded(ROOTS[1]));
+    wait_until(cx, &view, "BuzzExplorer's own type", loaded(ROOTS[1]));
     assert_eq!(opened().len(), 2);
     world.assert_kept_in(cx);
 }

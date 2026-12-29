@@ -155,7 +155,7 @@ mod tests {
             ("JAVA_HOME", r"C:\j8"),
             ("GONE", "x"),
             ("SAME", "1"),
-            ("GIVEN", "by the program that started Arke"),
+            ("GIVEN", "by the program that started BuzzExplorer"),
         ]);
         assert_eq!(
             plan(&before, &after, &now),

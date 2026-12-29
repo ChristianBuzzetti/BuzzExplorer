@@ -460,7 +460,7 @@ impl Workspace {
                 .flex_1()
                 .min_h_0()
                 .w_full()
-                .child(self.active_view().clone())
+                .child(self.kept(self.active_view()))
                 .into_any_element();
         };
         // Zero-width divider; the hit area extends left into the gap between the two papers,
@@ -518,7 +518,7 @@ impl Workspace {
         // A side showing Home draws it in its place; the other side stays (#1031).
         let [left, right] = [(0, left_at), (1, right_at)].map(|(side, spot)| {
             self.render_home_side(side, spot, window, cx)
-                .unwrap_or_else(|| self.view_at(spot).clone().into_any_element())
+                .unwrap_or_else(|| self.kept(self.view_at(spot)))
         });
         div()
             .relative()

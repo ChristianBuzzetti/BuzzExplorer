@@ -9,14 +9,6 @@ use gpui::{App, Bounds, Window, WindowBounds, px, size};
 
 use crate::{explorer, platform, settings};
 
-/// Mica backdrop on Windows 11. Off when ARKE_THEME forces light or dark, since Mica follows the
-/// system theme and a mismatch looks washed out. `ARKE_NO_MICA` disables it.
-pub(crate) fn use_mica() -> bool {
-    platform::sys::supports_mica()
-        && std::env::var_os("ARKE_NO_MICA").is_none()
-        && std::env::var_os("ARKE_THEME").is_none()
-}
-
 /// The main screen. Wayland has none (gpui gives no primary display there): the smallest screen
 /// stands in, so a window sized for it fits on whichever screen the compositor puts it on.
 pub(crate) fn main_display(cx: &App) -> Option<std::rc::Rc<dyn gpui::PlatformDisplay>> {

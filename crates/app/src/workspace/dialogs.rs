@@ -13,6 +13,7 @@ use gpui::{AppContext as _, Context, Entity, Subscription, Window};
 
 use super::Workspace;
 use super::events::reopen_path_after_sign_in;
+use super::settings_panel::studio::{Studio, StudioEvent, StudioTab};
 use crate::archive_password::{
     ArchivePasswordDialog, ArchivePasswordEvent, PasswordAsk, PasswordQuestion,
 };
@@ -28,6 +29,10 @@ use crate::settings::SettingsStore;
 pub(super) struct Dialogs {
     /// Network login/connect dialog.
     net: Option<NetDialogSlot>,
+    /// The Studio, where the palette, the logo and Boberto are chosen.
+    studio: Option<(Entity<Studio>, Subscription)>,
+    /// It, closed and fading out.
+    studio_closing: Option<Leaving<Entity<Studio>>>,
     /// An archive's password, asked when extracting it (#346).
     archive_password: Option<ArchivePasswordSlot>,
     /// Further archives asking for their password while that dialog is open (several extracted
@@ -45,6 +50,18 @@ impl Dialogs {
         self.net.as_ref().map_or_else(
             || self.net_closing.as_ref().map(|ghost| ghost.value.clone()),
             |slot| Some(slot.dialog.clone()),
+        )
+    }
+
+    /// The Studio to draw: the open one, or a closed one fading out.
+    pub(super) fn studio(&self) -> Option<Entity<Studio>> {
+        self.studio.as_ref().map_or_else(
+            || {
+                self.studio_closing
+                    .as_ref()
+                    .map(|ghost| ghost.value.clone())
+            },
+            |(studio, _)| Some(studio.clone()),
         )
     }
 
@@ -100,6 +117,34 @@ struct NetDialogSlot {
 }
 
 impl Workspace {
+    /// Opens the Studio on `tab`, or turns the open one to it.
+    pub(crate) fn open_studio(
+        &mut self,
+        tab: StudioTab,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some((studio, _)) = &self.dialogs.studio {
+            studio.update(cx, |studio, cx| studio.show(tab, cx));
+            return;
+        }
+        let studio = cx.new(|cx| Studio::new(tab, window, cx));
+        let events = cx.subscribe_in(&studio, window, |this, studio, event, window, cx| {
+            let StudioEvent::Closed = event;
+            this.dialogs.studio = None;
+            this.focus_active(window, cx);
+            Leaving::start(
+                this,
+                studio.clone(),
+                |this| &mut this.dialogs.studio_closing,
+                cx,
+            );
+            cx.notify();
+        });
+        self.dialogs.studio = Some((studio, events));
+        cx.notify();
+    }
+
     /// Opens Arke's network login/connect dialog.
     pub(crate) fn open_net_dialog(
         &mut self,

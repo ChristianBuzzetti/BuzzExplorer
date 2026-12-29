@@ -1,0 +1,24 @@
+[package]
+name = "arke-boberto"
+description = "Boberto, the mascot of the Buzz apps: BuzzAgent's own engine, run and drawn without a browser"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# Runs the engine (boberto.js): QuickJS, small and with no access to anything but what lib.rs gives
+rquickjs = { version = "0.9", default-features = false }
+# He is painted in strips, one thread each
+rayon-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+# The scenes behind him that are SVGs
+resvg.workspace = true
+# Paths written as SVG text; already in the build through resvg
+svgtypes = "0.16"
+# Its canvas, on the processor: he is small and only drawn while he moves
+tiny-skia = "0.12"
+
+[lints]
+workspace = true

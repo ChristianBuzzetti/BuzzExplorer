@@ -325,7 +325,7 @@ impl Workspace {
                         .shadow(theme::elev_2())
                         .overflow_hidden()
                         .children(search_row)
-                        .child(div().flex().flex_1().min_h_0().child(page.view.clone())),
+                        .child(div().flex().flex_1().min_h_0().child(self.kept(&page.view))),
                 )
                 .into_any_element(),
         )

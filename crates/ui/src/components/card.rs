@@ -189,7 +189,7 @@ mod tests {
         let cx = open(cx, || {
             Card::new()
                 .title("Appearance")
-                .description("How Arke looks")
+                .description("How BuzzExplorer looks")
                 .child(div().child("Dark mode"))
                 .child(div().child("Accent color"))
                 .into_any_element()

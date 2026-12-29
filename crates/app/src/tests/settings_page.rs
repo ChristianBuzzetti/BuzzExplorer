@@ -28,7 +28,7 @@ fn accent_hex_field_applies_complete_codes(cx: &mut TestAppContext) {
         cx.update(|_, cx| SettingsStore::global(cx).read(cx).settings.accent)
     };
 
-    set(cx, Accent::Color(0x8e_4ec6));
+    set(cx, Accent::Color(0x8b_5cf6));
     cx.dispatch_action(crate::workspace::OpenSettings);
     cx.run_until_parked();
     settings_category(cx, &t!("settings.appearance"));
@@ -38,7 +38,7 @@ fn accent_hex_field_applies_complete_codes(cx: &mut TestAppContext) {
     assert!(cx.debug_bounds("accent-code").is_some());
     let input = read_settings(&ws, cx, |p, _| p.accent_input_for_test())
         .expect("settings page should have a hex field");
-    assert_eq!(input.update(cx, |i, _| i.text().to_string()), "#8E4EC6");
+    assert_eq!(input.update(cx, |i, _| i.text().to_string()), "#8B5CF6");
     cx.update(|window, cx| {
         let handle = input.focus_handle(cx);
         window.focus(&handle, cx);
@@ -48,7 +48,7 @@ fn accent_hex_field_applies_complete_codes(cx: &mut TestAppContext) {
     cx.run_until_parked();
     assert_eq!(
         chosen(cx),
-        Accent::Color(0x8e_4ec6),
+        Accent::Color(0x8b_5cf6),
         "incomplete hex code should not apply"
     );
     cx.simulate_input("4");
@@ -60,7 +60,7 @@ fn accent_hex_field_applies_complete_codes(cx: &mut TestAppContext) {
     set(cx, Accent::Color(0x2e_8b3a));
     assert_eq!(input.update(cx, |i, _| i.text().to_string()), "#2E8B3A");
     set(cx, Accent::Arke);
-    assert_eq!(input.update(cx, |i, _| i.text().to_string()), "#C2410C");
+    assert_eq!(input.update(cx, |i, _| i.text().to_string()), "#C61039");
 }
 
 /// #772: in a narrow window the categories are icons; resting the pointer on them opens their
@@ -793,7 +793,7 @@ fn the_report_card_copies_the_support_address(cx: &mut TestAppContext) {
     wait_shell_in(cx, "the copy", || shell.clipboard_text.lock().is_some());
     assert_eq!(
         shell.clipboard_text.lock().as_deref(),
-        Some("service@koimsurai.com")
+        Some("https://github.com/ChristianBuzzetti/BuzzExplorer/issues")
     );
 }
 

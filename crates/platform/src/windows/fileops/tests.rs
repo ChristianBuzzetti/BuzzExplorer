@@ -1481,7 +1481,7 @@ fn bulk_delete_timing() {
         &progress,
     );
     eprintln!(
-        "recycle, IFileOperation as Arke runs it: {:?} ({:?})",
+        "recycle, IFileOperation as BuzzExplorer runs it: {:?} ({:?})",
         started.elapsed(),
         result.map_err(|e| e.to_string())
     );

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Installs Arke for the current user, without root:
 #
-#   curl -fsSL https://github.com/Koimsurai/Arke/releases/latest/download/install.sh | sh
+#   curl -fsSL https://github.com/ChristianBuzzetti/BuzzExplorer/releases/latest/download/install.sh | sh
 #
 # - the program in ~/.local/arke.app, started by ~/.local/bin/arke
 # - Arke in the application menu: its entry and icons under ~/.local/share
@@ -12,7 +12,7 @@
 # Or, with --package, for the whole system through its package manager (apt, dnf, zypper or
 # pacman, with sudo), which then keeps Arke up to date:
 #
-#   curl -fsSL https://github.com/Koimsurai/Arke/releases/latest/download/install.sh | sh -s -- --package
+#   curl -fsSL https://github.com/ChristianBuzzetti/BuzzExplorer/releases/latest/download/install.sh | sh -s -- --package
 #
 # That adds Arke's signed package repository (github.com/Koimsurai/arke-packages), trusting its
 # key only if it is the one named below, and installs the package `arke`.
@@ -26,7 +26,7 @@
 # Modelled on Zed's script/install.sh.
 set -eu
 
-repo=Koimsurai/Arke
+repo=ChristianBuzzetti/BuzzExplorer
 app_id=io.github.koimsurai.Arke
 packages_site=https://koimsurai.github.io/arke-packages
 # The key the package repositories are signed with (Koimsurai/arke-packages' README), and the

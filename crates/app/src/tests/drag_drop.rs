@@ -35,7 +35,7 @@ fn dragging_files_out_of_the_window_hands_them_to_windows(cx: &mut TestAppContex
     cx.run_until_parked();
     assert!(
         shell.dragged_out.lock().is_empty(),
-        "still inside the window: Arke's own drag"
+        "still inside the window: BuzzExplorer's own drag"
     );
     // The drag image is built in the background.
     wait_for_drag_image(cx);
@@ -59,7 +59,12 @@ fn dragging_files_out_of_the_window_hands_them_to_windows(cx: &mut TestAppContex
         [Some((PathBuf::from(r"C:\o\b.txt"), 1))],
         "image should show the item under the cursor"
     );
-    cx.update(|_, cx| assert!(!cx.has_active_drag(), "Arke's own drag should have ended"));
+    cx.update(|_, cx| {
+        assert!(
+            !cx.has_active_drag(),
+            "BuzzExplorer's own drag should have ended"
+        );
+    });
 }
 
 /// A drag over another program's window on top of Arke (a launcher toolbar, an always-on-top
@@ -99,8 +104,13 @@ fn dragging_over_a_window_on_top_of_arke_hands_off_to_windows(cx: &mut TestAppCo
         *shell.dragged_out.lock(),
         [vec![PathBuf::from(r"C:\o\b.txt")]]
     );
-    cx.update(|_, cx| assert!(!cx.has_active_drag(), "Arke's own drag should have ended"));
-    assert!(shell.ops().is_empty(), "nothing moved inside Arke");
+    cx.update(|_, cx| {
+        assert!(
+            !cx.has_active_drag(),
+            "BuzzExplorer's own drag should have ended"
+        );
+    });
+    assert!(shell.ops().is_empty(), "nothing moved inside BuzzExplorer");
 }
 
 /// #326: Alt+Tab in the middle of a drag. Another program takes the mouse, and the window is told
@@ -177,7 +187,7 @@ fn alt_tab_mid_drag_hands_the_files_to_windows(cx: &mut TestAppContext) {
         assert!(!cx.has_active_drag());
         assert!(!cx.has_global::<crate::explorer::DraggingOutside>());
     });
-    assert!(shell.ops().is_empty(), "nothing moved inside Arke");
+    assert!(shell.ops().is_empty(), "nothing moved inside BuzzExplorer");
 }
 
 /// Dragging out and back in: Windows drag is cancelled and Arke's own drag resumes. Dropping on a
@@ -218,7 +228,7 @@ fn dragging_back_into_the_window_resumes_arkes_own_drag(cx: &mut TestAppContext)
     cx.update(|_, cx| {
         assert!(
             cx.has_active_drag(),
-            "dragged back in: Arke's own drag should continue"
+            "dragged back in: BuzzExplorer's own drag should continue"
         );
         assert!(
             cx.has_global::<crate::explorer::PendingDragOut>(),
@@ -712,7 +722,10 @@ fn right_button_drag_asks_what_to_do_on_drop(cx: &mut TestAppContext) {
     );
     cx.run_until_parked();
     cx.update(|_, cx| {
-        assert!(cx.has_active_drag(), "the right button started Arke's drag");
+        assert!(
+            cx.has_active_drag(),
+            "the right button started BuzzExplorer's drag"
+        );
         assert!(cx.has_global::<crate::explorer::RightDrag>());
     });
     cx.simulate_mouse_move(on_sub, Some(MouseButton::Right), Modifiers::none());
@@ -866,7 +879,10 @@ fn a_right_drag_into_another_tabs_folder_asks_in_that_tab(cx: &mut TestAppContex
     );
     cx.run_until_parked();
     cx.update(|_, cx| {
-        assert!(cx.has_active_drag(), "the right button started Arke's drag");
+        assert!(
+            cx.has_active_drag(),
+            "the right button started BuzzExplorer's drag"
+        );
         assert!(cx.has_global::<crate::explorer::RightDrag>());
     });
 
@@ -961,7 +977,12 @@ fn a_right_drag_out_of_the_window_hands_the_files_to_windows(cx: &mut TestAppCon
         Modifiers::none(),
     );
     cx.run_until_parked();
-    cx.update(|_, cx| assert!(cx.has_active_drag(), "Arke's own drag inside the window"));
+    cx.update(|_, cx| {
+        assert!(
+            cx.has_active_drag(),
+            "BuzzExplorer's own drag inside the window"
+        );
+    });
     assert!(shell.dragged_out.lock().is_empty());
     wait_for_drag_image(cx);
     cx.simulate_mouse_move(
@@ -979,14 +1000,17 @@ fn a_right_drag_out_of_the_window_hands_the_files_to_windows(cx: &mut TestAppCon
         [crate::shell::DragOffers::ALL]
     );
     cx.update(|_, cx| {
-        assert!(!cx.has_active_drag(), "Arke's own drag should have ended");
+        assert!(
+            !cx.has_active_drag(),
+            "BuzzExplorer's own drag should have ended"
+        );
         assert!(!cx.has_global::<crate::explorer::RightDrag>());
     });
     assert!(
         view.update(cx, |v, _| v.context_menu.open.is_none()),
-        "no menu of Arke's"
+        "no menu of BuzzExplorer's"
     );
-    assert!(shell.ops().is_empty(), "nothing done inside Arke");
+    assert!(shell.ops().is_empty(), "nothing done inside BuzzExplorer");
 }
 
 /// A folder dropped where nothing happens (on itself, or on its own folder's empty space) takes
@@ -1504,19 +1528,27 @@ fn a_programs_placeholder_folder_goes_through_the_shells_copy(cx: &mut TestAppCo
         [into_a()],
         "through the shell's copy, before the drop returned"
     );
-    assert!(shell.ops().is_empty(), "not through Arke's own transfer");
+    assert!(
+        shell.ops().is_empty(),
+        "not through BuzzExplorer's own transfer"
+    );
 
     sys::set_right_button_drop(true);
     let _ = drop_from_another_program(cx, &view, &[dropped], Modifiers::default());
     sys::set_right_button_drop(false);
     assert_eq!(sys::take_placeholder_copies(), [into_a()], "right button");
     assert_eq!(menu_labels(&view, cx), None, "no menu to wait for");
-    assert!(shell.ops().is_empty(), "not through Arke's own transfer");
+    assert!(
+        shell.ops().is_empty(),
+        "not through BuzzExplorer's own transfer"
+    );
 
     // File Explorer lets shortcuts be made to what it drags: its drops are as before.
     sys::set_drop_allowed(None);
     let _ = drop_from_another_program(cx, &view, &[dropped], Modifiers::default());
-    wait_shell_in(cx, "Arke's own transfer", || !shell.ops().is_empty());
+    wait_shell_in(cx, "BuzzExplorer's own transfer", || {
+        !shell.ops().is_empty()
+    });
     assert!(
         sys::take_placeholder_copies().is_empty(),
         "from File Explorer"
@@ -1528,7 +1560,7 @@ fn a_programs_placeholder_folder_goes_through_the_shells_copy(cx: &mut TestAppCo
     sys::set_drop_allowed(copy_only);
     let _ = drop_from_another_program(cx, &view, &[full.to_str().unwrap()], Modifiers::default());
     sys::set_drop_allowed(None);
-    wait_shell_in(cx, "Arke's own transfer", || shell.ops().len() > 1);
+    wait_shell_in(cx, "BuzzExplorer's own transfer", || shell.ops().len() > 1);
     assert!(
         sys::take_placeholder_copies().is_empty(),
         "a folder that holds something"
@@ -1723,5 +1755,8 @@ fn the_drop_menu_lists_the_folders_drop_handlers(cx: &mut TestAppContext) {
         !shell.shell_invoked.lock().is_empty()
     });
     assert_eq!(*shell.shell_invoked.lock(), [(200, 3)]);
-    assert!(shell.ops().is_empty(), "nothing moved or copied by Arke");
+    assert!(
+        shell.ops().is_empty(),
+        "nothing moved or copied by BuzzExplorer"
+    );
 }

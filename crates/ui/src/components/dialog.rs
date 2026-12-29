@@ -28,11 +28,11 @@ actions!(
 );
 
 /// The veil's key context: Tab and Shift+Tab stay in the dialog under it.
-const CONTEXT: &str = "ArkeDialog";
+const CONTEXT: &str = "BuzzExplorerDialog";
 
 /// The key context of a dialog's button bar ([`super::DialogButtons`]); a row of other buttons in
 /// a dialog wears it too, so Enter presses the one with the keyboard there.
-pub const BUTTONS_CONTEXT: &str = "ArkeDialogButtons";
+pub const BUTTONS_CONTEXT: &str = "BuzzExplorerDialogButtons";
 
 /// Tab and Shift+Tab inside a dialog: from control to control, round inside the dialog (#322).
 /// Enter on one of its buttons presses that button: the dialog's own Enter (its default button)
@@ -119,6 +119,7 @@ type DismissHandler = Box<dyn Fn(&MouseDownEvent, &mut Window, &mut App) + 'stat
 #[must_use]
 pub struct Dialog {
     title: SharedString,
+    header: Option<AnyElement>,
     alert: bool,
     message: Option<SharedString>,
     width: DialogWidth,
@@ -138,6 +139,7 @@ impl Dialog {
     pub fn new(id: &str, title: impl Into<SharedString>) -> Self {
         Self {
             title: title.into(),
+            header: None,
             alert: false,
             message: None,
             width: DialogWidth::default(),
@@ -151,6 +153,12 @@ impl Dialog {
             appear: true,
             veil_id: SharedString::from(format!("{id}-veil")).into(),
         }
+    }
+
+    /// What is drawn at its top in place of the title, which is still its name.
+    pub fn header(mut self, header: impl IntoElement) -> Self {
+        self.header = Some(header.into_any_element());
+        self
     }
 
     /// It asks before something that can't be undone: read as an alert dialog.
@@ -251,10 +259,26 @@ fn snapping(buttons: AnyElement, out: bool, window: &mut Window, cx: &mut App) -
         .into_any_element()
 }
 
+/// The title at the top, where the caller put no header of its own.
+fn heading(title: SharedString) -> AnyElement {
+    theme::type_dialog_title(div().flex_none())
+        .child(title)
+        .into_any_element()
+}
+
+/// The message under the title.
+fn said(message: SharedString) -> gpui::Div {
+    div()
+        .flex_none()
+        .text_color(theme::text_muted())
+        .child(message)
+}
+
 impl RenderOnce for Dialog {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let Self {
             title,
+            header,
             alert,
             message,
             width,
@@ -303,13 +327,8 @@ impl RenderOnce for Dialog {
             .ui_font()
             .text_size(theme::fs_14())
             .text_color(theme::text())
-            .child(theme::type_dialog_title(div().flex_none()).child(title))
-            .children(message.map(|message| {
-                div()
-                    .flex_none()
-                    .text_color(theme::text_muted())
-                    .child(message)
-            }))
+            .child(header.unwrap_or_else(|| heading(title)))
+            .children(message.map(said))
             .children(children)
             .children(buttons.map(|buttons| snapping(buttons, out, window, cx)));
         panel.style().refine(&refine);

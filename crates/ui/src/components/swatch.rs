@@ -39,8 +39,8 @@ pub fn swatch_dot(size: Pixels, fill: impl Into<Background>) -> Div {
         .cursor_pointer()
 }
 
-/// What stands for a color of the user's own: hues, as the strip it opens. `look`: as for
-/// [`super::hue_strip()`].
+/// What stands for a color of the user's own: hues. `look` is how a color is drawn, as it
+/// depends on what it is for.
 pub fn hues(look: impl Fn(u32) -> gpui::Rgba) -> Background {
     gpui::linear_gradient(
         135.,

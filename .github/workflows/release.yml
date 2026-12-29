@@ -2,8 +2,8 @@
 # The test job and one build job per architecture (Windows and Linux) run side by side with a
 # read-only token, the Linux builds' installs are tried on each supported distribution; only the
 # publish job can write to the repo, and it only uploads what the build jobs made.
-# Linux is in preview: its jobs run for RC tags only, until the repository variable LINUX_STABLE
-# is true, so a stable release can ship for Windows alone (packaging/linux/README.md#preview).
+# BuzzExplorer ships for Windows: the Linux packages still have Arke's name and IDs, so their jobs
+# are off unless the repository variable LINUX_STABLE is true (rebrand packaging/linux first).
 name: release
 
 on:
@@ -103,7 +103,7 @@ jobs:
         shell: bash
         run: |
           budget=$(grep -E '^[0-9]+$' .github/perf/exe-size-budget | head -n 1)
-          for exe in dist/arke-*.exe; do
+          for exe in dist/buzzexplorer-*.exe; do
             case "$exe" in *-setup.exe) continue ;; esac
             size=$(stat -c %s "$exe")
             echo "$exe: $size bytes, budget $budget"
@@ -133,7 +133,7 @@ jobs:
   # runs on all of them. Each architecture on its own kind of runner: bundle.sh runs the program
   # it packages (for its menu entry).
   build-linux:
-    if: contains(github.ref_name, '-rc.') || vars.LINUX_STABLE == 'true'
+    if: vars.LINUX_STABLE == 'true'
     strategy:
       matrix:
         include:

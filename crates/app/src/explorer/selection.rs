@@ -831,7 +831,10 @@ impl Explorer {
                 log::info!("open {}: program checked in {checked:?}", path.display());
             }
             if arke {
-                log::info!("{} opens with Arke: not handed to Windows", path.display());
+                log::info!(
+                    "{} opens with BuzzExplorer: not handed to Windows",
+                    path.display()
+                );
                 let error = crate::shell::ShellError::OpensWithArke;
                 let _ = tx.send(AppEvent::OpenFailed { path, error });
                 return;

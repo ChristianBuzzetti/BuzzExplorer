@@ -276,7 +276,7 @@ fn images_arke_cant_decode_ask_windows(cx: &mut TestAppContext) {
     for name in ["broken.png", "print.tif"] {
         fs.set_content(
             format!(r"C:\pics824\{name}"),
-            b"nothing Arke knows".to_vec(),
+            b"nothing BuzzExplorer knows".to_vec(),
         );
     }
     let shell = Arc::new(FakeShell::default());
@@ -1078,7 +1078,7 @@ fn design_files_show_the_thumbnail_they_carry(cx: &mut TestAppContext) {
     );
     assert!(
         shell.type_icons.lock().is_empty(),
-        "nor its icon: Arke has one for the type"
+        "nor its icon: BuzzExplorer has one for the type"
     );
 }
 

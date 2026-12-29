@@ -1730,7 +1730,12 @@ impl Explorer {
 
     /// List content: rows, tiles, search results, or the empty/loading state.
     #[expect(clippy::too_many_lines, reason = "one match over every list state")]
-    fn list_body(&mut self, focused: bool, window: &Window, cx: &mut Context<Self>) -> AnyElement {
+    fn list_body(
+        &mut self,
+        focused: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let message = |text: SharedString| {
             div()
                 .flex_1()
@@ -1738,6 +1743,20 @@ impl Explorer {
                 .items_center()
                 .justify_center()
                 .text_color(theme::text_subtle())
+                .child(text)
+                .into_any_element()
+        };
+        // The same while it is on its way, under the logo at work.
+        let working = |text: gpui::SharedString, window: &mut Window, cx: &mut App| {
+            div()
+                .flex_1()
+                .flex()
+                .flex_col()
+                .items_center()
+                .justify_center()
+                .gap(theme::s_12())
+                .text_color(theme::text_subtle())
+                .child(crate::workspace::companion::busy(64., window, cx))
                 .child(text)
                 .into_any_element()
         };
@@ -1785,7 +1804,7 @@ impl Explorer {
                     .pr(theme::s_8() + layout::list_gutter());
                     self.with_scrollbars(list, &self.search.scroll)
                 }
-                None => message(t!("list.searching").to_string().into()),
+                None => working(t!("list.searching").to_string().into(), window, cx),
             }
         } else {
             let view_len = self.view().map(|v| v.len());
@@ -1793,9 +1812,11 @@ impl Explorer {
                 _ if self.blank_disc.is_some() && view_len.unwrap_or(0) == 0 => {
                     Self::blank_disc_page(cx)
                 }
-                _ if self.show_loading => message(t!("info.loading").to_string().into()),
+                _ if self.show_loading => {
+                    working(t!("info.loading").to_string().into(), window, cx)
+                }
                 Some(_) if view_len == Some(0) && self.content_searching() => {
-                    message(t!("list.searching_contents").to_string().into())
+                    working(t!("list.searching_contents").to_string().into(), window, cx)
                 }
                 Some(_) if view_len == Some(0) && self.is_filtering() => self.no_match_state(
                     t!("list.no_filter_match").into_owned(),
@@ -1829,7 +1850,9 @@ impl Explorer {
                     t!("list.empty").into_owned(),
                     Some(super::super::facts::empty_hint(cx)),
                 ),
-                Some(_) if view_len == Some(0) => message(t!("info.loading").to_string().into()),
+                Some(_) if view_len == Some(0) => {
+                    working(t!("info.loading").to_string().into(), window, cx)
+                }
                 Some(_) if self.view_mode == ViewMode::Photos => {
                     let wall = self.photos_list(focused, cx);
                     self.with_similar_below(wall, focused, cx)
@@ -1847,7 +1870,7 @@ impl Explorer {
                     None => message(t!("list.cannot_show").to_string().into()),
                 },
                 None if self.error.is_some() => message(t!("list.cannot_show").to_string().into()),
-                None => message(t!("info.loading").to_string().into()),
+                None => working(t!("info.loading").to_string().into(), window, cx),
             };
             // The levels above stay beside whatever the folder has to say, too: that it is empty,
             // or that nothing matches.

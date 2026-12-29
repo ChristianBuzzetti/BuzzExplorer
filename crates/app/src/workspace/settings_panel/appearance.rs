@@ -19,15 +19,18 @@ use gpui::{
 
 use super::rows::{
     OptionFont, Ui, card, choice, choice_with, expander, readable, row, row_over, set, sub_row,
-    sub_row_with, text_button,
+    sub_row_over, text_button,
 };
-use super::tiles::{Held, THEME_TILE, mode_tiles, pick, radio_group, swatch, swatch_size};
+use super::tiles::{
+    Held, THEME_TILE, mode_tiles, palette_tile, pick, radio_group, swatch, swatch_size,
+};
 use super::{Browse, Page, SettingsEvent, SettingsPanel};
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
+use crate::components::Button;
 use crate::keynav::KeyStop as _;
 use crate::settings::{
-    Accent, DarkShade, Density, FileIcons, Material, Settings, SettingsStore, ThemeMode, Tint,
+    Accent, DarkShade, Density, FileIcons, LightShade, Settings, SettingsStore, ThemeMode,
 };
 use crate::text_input::{InputEvent, TextInput};
 use crate::theme;
@@ -64,38 +67,126 @@ pub(super) fn theme(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement 
 }
 
 /// The dark themes: near-black, the gray of Arke 0.4, and pure black.
-pub(super) fn dark_style_options() -> [(DarkShade, Cow<'static, str>); 3] {
+pub(super) fn dark_style_options() -> [(DarkShade, Cow<'static, str>); 20] {
     [
-        (DarkShade::Black, t!("settings.theme_dark")),
+        (DarkShade::Black, Cow::Borrowed("Buzz")),
         (DarkShade::Gray, t!("settings.theme_gray")),
         (DarkShade::Pure, t!("settings.theme_pure_black")),
+        (DarkShade::Midnight, Cow::Borrowed("Midnight")),
+        (DarkShade::Cosmos, Cow::Borrowed("Cosmos")),
+        (DarkShade::Stellar, Cow::Borrowed("Stellar")),
+        (DarkShade::Abyss, Cow::Borrowed("Abyss")),
+        (DarkShade::Teal, Cow::Borrowed("Teal")),
+        (DarkShade::Nord, Cow::Borrowed("Nord")),
+        (DarkShade::Dracula, Cow::Borrowed("Dracula")),
+        (DarkShade::Catppuccin, Cow::Borrowed("Catppuccin")),
+        (DarkShade::Synthwave, Cow::Borrowed("Synthwave")),
+        (DarkShade::Phosphor, Cow::Borrowed("Phosphor")),
+        (DarkShade::Forest, Cow::Borrowed("Forest")),
+        (DarkShade::Ember, Cow::Borrowed("Ember")),
+        (DarkShade::Rose, Cow::Borrowed("Rose")),
+        (DarkShade::Dragon, Cow::Borrowed("Dragon")),
+        (DarkShade::Pergamino, Cow::Borrowed("Pergamino")),
+        (DarkShade::NeoMirai, Cow::Borrowed("Neo Mirai")),
+        (DarkShade::Kanagawa, Cow::Borrowed("Kanagawa")),
     ]
 }
 
-/// Which dark theme Dark and System use. It can be picked with Light too (for System later), and
-/// then says when it applies; pure black says what it leaves out.
-pub(super) fn dark_style(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
-    let note = if p.s.theme == ThemeMode::Light {
-        Some(t!("settings.dark_style_note"))
-    } else {
-        (p.s.dark_shade == DarkShade::Pure).then(|| t!("settings.pure_black_note"))
-    };
-    sub_row_with(
-        t!("settings.dark_style"),
+/// The cards of a palette choice under its title, with the picked one's name beside it. `apply`
+/// also shows the palette picked: from the other mode it goes to this one, as in the other Buzz
+/// apps, while System stays System.
+fn palettes<T: Copy + PartialEq + 'static>(
+    p: &Page<'_>,
+    (id, title, note): (&'static str, Cow<'static, str>, Option<Cow<'static, str>>),
+    focus: &FocusHandle,
+    options: &[(T, Cow<'static, str>)],
+    current: T,
+    look: impl Fn(T) -> theme::PaletteLook,
+    apply: fn(&mut Settings, T),
+) -> AnyElement {
+    let held = held(focus, p.window);
+    let mut picks = Vec::new();
+    let mut at = None;
+    let tiles = options
+        .iter()
+        .enumerate()
+        .map(|(ix, (value, label))| {
+            let value = *value;
+            let selected = value == current;
+            if selected {
+                at = Some(ix);
+            }
+            let pick = pick(move |st| apply(st, value), held, selected);
+            picks.push(Rc::clone(&pick.0));
+            palette_tile((id, ix), label.to_string(), selected, look(value), &pick)
+        })
+        .collect();
+    let chosen = at.map(|ix| options[ix].1.to_string());
+    sub_row_over(
+        title.clone(),
         note,
-        choice(
+        chosen,
+        radio_group(id, title, focus, picks, at, tiles).into_any_element(),
+    )
+}
+
+/// Which dark theme Dark and System use; pure black says what it leaves out.
+pub(super) fn dark_style(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    let pure = p.s.dark_shade == DarkShade::Pure && p.s.theme != ThemeMode::Light;
+    palettes(
+        p,
+        (
             "dark-style",
-            &dark_style_options(),
-            p.s.dark_shade,
-            |st, v| st.dark_shade = v,
-            p.ui,
+            t!("settings.dark_style"),
+            pure.then(|| t!("settings.pure_black_note")),
         ),
+        &p.panel.radios[2],
+        &dark_style_options(),
+        p.s.dark_shade,
+        |shade| crate::workspace::look::dark_style(shade).look(),
+        |st, shade| {
+            st.dark_shade = shade;
+            if st.theme == ThemeMode::Light {
+                st.theme = ThemeMode::Dark;
+            }
+        },
+    )
+}
+
+/// The light themes: Buzz and `BuzzAgent`'s other light palettes.
+pub(super) fn light_style_options() -> [(LightShade, Cow<'static, str>); 7] {
+    [
+        (LightShade::Buzz, Cow::Borrowed("Buzz")),
+        (LightShade::Alba, Cow::Borrowed("Alba")),
+        (LightShade::Sandstone, Cow::Borrowed("Sandstone")),
+        (LightShade::Papel, Cow::Borrowed("Papel")),
+        (LightShade::Sepia, Cow::Borrowed("Sepia")),
+        (LightShade::Glaciar, Cow::Borrowed("Glaciar")),
+        (LightShade::Contraste, Cow::Borrowed("Contraste")),
+    ]
+}
+
+/// Which light theme Light and System use.
+pub(super) fn light_style(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    palettes(
+        p,
+        ("light-style", t!("settings.light_style"), None),
+        &p.panel.radios[3],
+        &light_style_options(),
+        p.s.light_shade,
+        |shade| crate::workspace::look::light_style(shade).look(),
+        |st, shade| {
+            st.light_shade = shade;
+            if st.theme == ThemeMode::Dark {
+                st.theme = ThemeMode::Light;
+            }
+        },
     )
 }
 
 pub(super) fn file_icons_options() -> [(FileIcons, Cow<'static, str>); 2] {
     [
-        (FileIcons::Arke, Cow::Borrowed("Arke")),
+        (FileIcons::Arke, Cow::Borrowed("BuzzExplorer")),
         (FileIcons::System, t!("settings.file_icons_system")),
     ]
 }
@@ -114,85 +205,6 @@ pub(super) fn file_icons(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
             p.ui,
         ),
     )
-}
-
-/// The materials of the sidebar and the top bar (Windows 11 only).
-pub(super) fn material_options() -> [(Material, Cow<'static, str>); 4] {
-    [
-        (Material::Mica, t!("material.mica")),
-        (Material::MicaAlt, t!("material.mica_alt")),
-        (Material::Acrylic, t!("material.acrylic")),
-        (Material::Solid, t!("material.solid")),
-    ]
-}
-
-/// Whether the material is shown: on Windows 11 only. Without it the tint is the card's own row.
-pub(super) fn material_shown(_: &Page<'_>) -> bool {
-    theme::mica_available()
-}
-
-/// The window background card: the material of the sidebar and the top bar, with the tint as the
-/// line under it (`registry.rs`).
-pub(super) fn material(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
-    card(
-        Icon::Window,
-        t!("settings.backdrop"),
-        Some(t!("settings.backdrop_desc")),
-        choice(
-            "material",
-            &material_options(),
-            p.s.material,
-            |st, v| st.material = v,
-            p.ui,
-        ),
-    )
-}
-
-/// The background tint: the line under the material, or the card's own row where there is no
-/// material (Windows 10).
-pub(super) fn tint(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
-    let control = choice(
-        "tint",
-        &tint_options(p.s.tint),
-        p.s.tint,
-        |st, v| st.tint = v,
-        p.ui,
-    );
-    if material_shown(p) {
-        sub_row(t!("settings.tint"), control)
-    } else {
-        card(
-            Icon::Window,
-            t!("settings.tint"),
-            Some(t!("settings.tint_desc")),
-            control,
-        )
-    }
-}
-
-/// The tints: none, the accent's, the file list's, a white file list, and each swatch color; a color set some other
-/// way (the settings file) is listed too, so the current one always is.
-pub(super) fn tint_options(current: Tint) -> Vec<(Tint, Cow<'static, str>)> {
-    let mut options = vec![
-        (Tint::None, t!("tint.none")),
-        (Tint::Accent, t!("tint.accent")),
-        // The sidebar and top bar as the file list, for whoever reads best on it (#576).
-        (Tint::Paper, t!("tint.paper")),
-        // The files area in pure white in the light theme, for whoever finds the near-white
-        // over the material gray.
-        (Tint::White, t!("tint.white")),
-    ];
-    options.extend(
-        theme::ACCENT_PRESETS
-            .iter()
-            .map(|&(name, color)| (Tint::Color(color), accent_name(name))),
-    );
-    if let Tint::Color(color) = current
-        && !options.iter().any(|(tint, _)| *tint == current)
-    {
-        options.push((current, Cow::Owned(Accent::hex(color))));
-    }
-    options
 }
 
 /// Accent: a round swatch per color and Windows' own, as one radio group, then "Custom", which
@@ -378,16 +390,6 @@ fn color_label(color: u32) -> String {
         )
 }
 
-pub(super) fn tint_label(tint: Tint) -> String {
-    match tint {
-        Tint::None => t!("tint.none").into_owned(),
-        Tint::Accent => t!("tint.accent").into_owned(),
-        Tint::Paper => t!("tint.paper").into_owned(),
-        Tint::White => t!("tint.white").into_owned(),
-        Tint::Color(color) => color_label(color),
-    }
-}
-
 /// The accent's swatches (Arke orange, each preset, Windows' own) as one radio group, "Custom"
 /// beside them; the hue strip and code under them while "Custom" is open.
 fn accent_body(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
@@ -463,7 +465,7 @@ fn accent_body(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
         .into_any_element()
 }
 
-/// "Custom": opens and closes the hue strip and code under the swatches; ringed while the accent
+/// "Custom": opens and closes the square of colors and code under the swatches; ringed while the accent
 /// is a color of the user's own.
 fn custom_swatch(open: bool, picked: bool, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let label = t!("settings.custom").into_owned();
@@ -481,9 +483,9 @@ fn custom_swatch(open: bool, picked: bool, cx: &mut Context<SettingsPanel>) -> A
     crate::components::swatch_ring(picked, dot.into_any_element()).into_any_element()
 }
 
-/// The custom accent: the hue strip and the `#RRGGBB` code.
-fn custom_editor(input: &Entity<TextInput>, window: &Window, cx: &App) -> AnyElement {
-    // A short code beside the strip: a field at a small button's height and text size.
+/// The custom accent: the square of colors and the `#RRGGBB` code.
+fn custom_editor(input: &Entity<TextInput>, window: &Window, cx: &mut App) -> AnyElement {
+    // A short code beside the square: a field at a small button's height and text size.
     let code = crate::components::field(input, window, cx)
         .debug_selector(|| "accent-code".to_owned())
         .w(crate::theme::width_for_text(96.))
@@ -492,15 +494,9 @@ fn custom_editor(input: &Entity<TextInput>, window: &Window, cx: &App) -> AnyEle
     div()
         .flex()
         .flex_wrap()
-        .items_center()
+        .items_end()
         .gap(theme::s_12())
-        .child(
-            div()
-                .text_size(theme::fs_12())
-                .text_color(theme::text_muted())
-                .child(t!("settings.custom").into_owned()),
-        )
-        .child(hue_strip())
+        .child(accent_picker(cx))
         .child(code)
         .into_any_element()
 }
@@ -897,7 +893,7 @@ fn set_backdrop_opacity(value: u8, cx: &mut App) {
 }
 
 /// Swatch name, shown as the hover tooltip.
-fn accent_name(name: &str) -> Cow<'static, str> {
+pub(super) fn accent_name(name: &str) -> Cow<'static, str> {
     match name {
         "blue" => t!("accent.blue"),
         "indigo" => t!("accent.indigo"),
@@ -907,16 +903,52 @@ fn accent_name(name: &str) -> Cow<'static, str> {
         "amber" => t!("accent.amber"),
         "green" => t!("accent.green"),
         "teal" => t!("accent.teal"),
+        "copper" => t!("accent.copper"),
+        "cyan" => t!("accent.cyan"),
         _ => t!("accent.graphite"),
     }
 }
 
-/// Hue strip: 36 cells, click to pick that hue.
-fn hue_strip() -> impl IntoElement {
-    crate::components::hue_strip("accent-hue", theme::accent_preview, |color, _, cx| {
+/// The accent as it is seen: the palette's own when none was chosen.
+pub(super) fn accent_drawn(accent: Accent) -> u32 {
+    if let Accent::Color(color) = accent {
+        color
+    } else {
+        theme::packed(theme::signal())
+    }
+}
+
+/// Any color for the accent.
+fn accent_picker(cx: &mut App) -> impl IntoElement {
+    let now = accent_drawn(SettingsStore::global(cx).read(cx).settings.accent);
+    crate::components::ColorPicker::new("accent-picker", now, |color, _, cx| {
         set(cx, |s| s.accent = Accent::Color(color));
     })
-    .w(theme::scaled_px(288.))
+}
+
+/// The Studio, where the logo and Boberto are chosen.
+pub(super) fn studio(_: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    let open = Button::new("settings-studio", t!("studio.open").into_owned())
+        .in_row()
+        .key_stop()
+        .on_click(cx.listener(|_, _: &ClickEvent, _, cx| cx.emit(SettingsEvent::Studio)));
+    row(
+        Icon::Smile,
+        SharedString::from(t!("studio.title").into_owned()),
+        Some(super::rows::row_desc(t!("studio.desc"))),
+        open.into_any_element(),
+    )
+}
+
+pub(super) fn boberto(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    row(
+        Icon::Sidebar,
+        SharedString::from(t!("settings.boberto").into_owned()),
+        Some(super::rows::row_desc(t!("settings.boberto_desc"))),
+        super::rows::switch("boberto-shown", p.s.boberto_shown, |s| {
+            s.boberto_shown = !s.boberto_shown;
+        }),
+    )
 }
 
 impl SettingsPanel {
@@ -1023,7 +1055,7 @@ impl SettingsPanel {
         self.sync_accent_input(window, cx);
     }
 
-    /// Keeps the hex input in sync when the accent changes elsewhere (swatches, hue strip). Left
+    /// Keeps the hex input in sync when the accent changes elsewhere (swatches, the square of colors). Left
     /// alone while focused. Runs whenever the settings change.
     pub(super) fn sync_accent_input(&mut self, window: &Window, cx: &mut Context<Self>) {
         // Settings changed: the background image may be a new one.

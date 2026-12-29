@@ -1374,7 +1374,7 @@ mod tests {
     fn one_sentence_is_told_from_two() {
         for one in [
             "Drop files on a .py or .js script",
-            "Arke 0.15 is out.",
+            "BuzzExplorer 0.15 is out.",
             "Wrapped\nover two lines",
             "修好了。",
             "會先問「要取代嗎？」再繼續",
@@ -1593,8 +1593,8 @@ mod tests {
             "Never freezes. Run arke --uninstall"
         );
         assert_eq!(
-            plain("[arke.exe](https://example.com/x) · [b](u)"),
-            "arke.exe · b"
+            plain("[buzzexplorer.exe](https://example.com/x) · [b](u)"),
+            "buzzexplorer.exe · b"
         );
         assert_eq!(plain("a [bracket] stays"), "a [bracket] stays");
     }

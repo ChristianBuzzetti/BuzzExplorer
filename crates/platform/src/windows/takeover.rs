@@ -609,11 +609,15 @@ fn used_before_text(found: Option<(Option<u32>, Option<u32>)>, exe: Option<&str>
     match found {
         None => "no program in use before found".to_owned(),
         Some((theirs, ours)) if !leaves_to_explorer(theirs, ours) => {
-            "program in use before not above Arke's level".to_owned()
+            "program in use before not above BuzzExplorer's level".to_owned()
         }
-        Some((Some(_), Some(_))) => format!("program in use before{named} above Arke's level"),
+        Some((Some(_), Some(_))) => {
+            format!("program in use before{named} above BuzzExplorer's level")
+        }
         Some(_) => {
-            format!("program in use before{named} of a level Arke can't read, counted as above")
+            format!(
+                "program in use before{named} of a level BuzzExplorer can't read, counted as above"
+            )
         }
     }
 }
@@ -631,19 +635,21 @@ fn launcher_above_text(
 ) -> String {
     let level = match levels {
         (Some(theirs), Some(ours)) => {
-            format!("launcher above Arke's integrity level ({theirs:#x}, Arke {ours:#x})")
+            format!(
+                "launcher above BuzzExplorer's integrity level ({theirs:#x}, BuzzExplorer {ours:#x})"
+            )
         }
-        _ => "launcher of an integrity level Arke can't read, counted as above".to_owned(),
+        _ => "launcher of an integrity level BuzzExplorer can't read, counted as above".to_owned(),
     };
     let parent = match parent {
         Some((name, true)) => format!("started by {name} (the shell)"),
         Some((name, false)) => format!("started by {name}"),
-        None => "started by a program Arke can't name".to_owned(),
+        None => "started by a program BuzzExplorer can't name".to_owned(),
     };
     let what = if takes {
-        "Arke would have taken its folder"
+        "BuzzExplorer would have taken its folder"
     } else {
-        "a place Arke leaves to File Explorer anyway"
+        "a place BuzzExplorer leaves to File Explorer anyway"
     };
     format!("{level}, {parent}; {what}, leaving it")
 }
@@ -1068,7 +1074,7 @@ impl Watch {
                     // SAFETY: valid interface pointer; closes the Explorer window.
                     let closed = unsafe { c.browser.Quit() };
                     log::info!(
-                        "takeover: Explorer window {:x} visible {} ms before hiding, Arke opened in \
+                        "takeover: Explorer window {:x} visible {} ms before hiding, BuzzExplorer opened in \
                          {} ms, {} ms from the window appearing to closing it, {} selected ({})",
                         c.hwnd,
                         shown.as_millis(),
@@ -1081,7 +1087,7 @@ impl Watch {
                 }
                 Ok(false) | Err(flume::TryRecvError::Disconnected) => {
                     log::warn!(
-                        "takeover: Arke could not open the folder, showing Explorer's window {:x} \
+                        "takeover: BuzzExplorer could not open the folder, showing Explorer's window {:x} \
                          again",
                         c.hwnd
                     );
@@ -1095,7 +1101,7 @@ impl Watch {
                         // it instead of showing it as well (#1336).
                         kept.store(true, Ordering::SeqCst);
                         log::warn!(
-                            "takeover: no answer from Arke within {} ms, showing Explorer's \
+                            "takeover: no answer from BuzzExplorer within {} ms, showing Explorer's \
                              window {:x} again",
                             OPEN_TIMEOUT.as_millis(),
                             c.hwnd
@@ -1139,14 +1145,16 @@ impl Watch {
         }
         if above_us(hwnd) {
             log::info!(
-                "takeover: window above Arke's integrity level, leaving {parsing} to Explorer"
+                "takeover: window above BuzzExplorer's integrity level, leaving {parsing} to Explorer"
             );
             return None;
         }
         if let Target::Folder(folder) = &target
             && BYPASS.lock().take(folder, Instant::now())
         {
-            log::info!("takeover: Arke asked for this window, leaving {parsing} to Explorer");
+            log::info!(
+                "takeover: BuzzExplorer asked for this window, leaving {parsing} to Explorer"
+            );
             return None;
         }
         if let Target::Folder(folder) = &target
@@ -1625,7 +1633,11 @@ impl Early {
         if !takeover::started_after(created, self.hooked) {
             log::debug!("takeover: early: explorer.exe {pid} predates the hook, leaving it");
             if shell_pid() != Some(pid) {
-                self.leave(pid, String::new(), "it was running before Arke watched");
+                self.leave(
+                    pid,
+                    String::new(),
+                    "it was running before BuzzExplorer watched",
+                );
             }
             return (false, Some(created));
         }
@@ -1699,7 +1711,7 @@ impl Early {
                     takes,
                 )
             );
-            self.leave(pid, args.to_owned(), "above Arke's integrity level");
+            self.leave(pid, args.to_owned(), "above BuzzExplorer's integrity level");
             // Arke can't end it, so its folder reaches the shell, whose window the watcher takes
             // as usual: hide that window as it shows instead of after it was on screen (#2253).
             // Not when the watcher would leave it (Arke asked for it), which would only delay it.
@@ -1712,11 +1724,13 @@ impl Early {
             return None;
         }
         let Some(launched) = launched else {
-            log::debug!("takeover: early: leaving explorer.exe {args} (not a folder Arke takes)");
+            log::debug!(
+                "takeover: early: leaving explorer.exe {args} (not a folder BuzzExplorer takes)"
+            );
             self.leave(
                 pid,
                 args.to_owned(),
-                "not a folder Arke takes, as far as it looked",
+                "not a folder BuzzExplorer takes, as far as it looked",
             );
             return None;
         };
@@ -1726,7 +1740,9 @@ impl Early {
         let target = &launched.target;
         // Before the parent check, so Arke's own launcher uses the mark up.
         if self.given_back.take(target) {
-            log::info!("takeover: early: Arke gave {target:?} back to File Explorer, leaving it");
+            log::info!(
+                "takeover: early: BuzzExplorer gave {target:?} back to File Explorer, leaving it"
+            );
             return None;
         }
         // "Show in File Explorer": Arke started it.
@@ -1782,11 +1798,11 @@ impl Early {
         let now_ticks = ticks(unsafe { GetSystemTimePreciseAsFileTime() });
         log::info!(
             "takeover: early: ended File Explorer's launcher (explorer.exe {pid}) {} ms after it \
-             started, opening {target:?} in Arke ({} selected{})",
+             started, opening {target:?} in BuzzExplorer ({} selected{})",
             now_ticks.saturating_sub(created) / 10_000,
             select.len(),
             if unchecked {
-                ", on the network: Arke checks it first"
+                ", on the network: BuzzExplorer checks it first"
             } else {
                 ""
             }
@@ -1847,13 +1863,13 @@ impl Early {
                 let waiting = now.duration_since(p.since) <= OPEN_TIMEOUT;
                 if !waiting && p.unchecked {
                     log::info!(
-                        "takeover: early: no answer from Arke in time for network folder {:?}, \
+                        "takeover: early: no answer from BuzzExplorer in time for network folder {:?}, \
                          giving it back to File Explorer",
                         p.target
                     );
                     failed.push((p.target.clone(), p.select.clone()));
                 } else if !waiting {
-                    log::info!("takeover: early: no answer from Arke for {:?}", p.target);
+                    log::info!("takeover: early: no answer from BuzzExplorer for {:?}", p.target);
                 }
                 waiting
             }
@@ -2003,7 +2019,7 @@ unsafe extern "system" fn on_folder_window_shown(
     let _ = unsafe { ShowWindowAsync(hwnd, SW_HIDE) };
     log::info!(
         "takeover: early: hid window {:x} (CabinetWClass of explorer.exe {}) as it showed, for \
-         {target:?}, which a launcher Arke could not end asked for",
+         {target:?}, which a launcher BuzzExplorer could not end asked for",
         hwnd.0 as isize,
         window_pid(hwnd)
     );
@@ -2094,7 +2110,7 @@ fn early_left_note() -> String {
 fn left_text(left: Option<&Left>, now: Instant) -> String {
     let Some(left) = left else {
         return "no File Explorer launcher was left alone before it (it came without one, or from \
-                one Arke ended after it had handed over)"
+                one BuzzExplorer ended after it had handed over)"
             .to_owned();
     };
     let args = if left.args.is_empty() {
@@ -2236,7 +2252,9 @@ fn shell_shown_text(
 /// (`reveal_in_explorer` notes it for the watcher). A Recycle Bin window goes to the watcher, which
 /// asks Arke once more and shows the window if that fails too.
 fn reopen_in_explorer(target: &Target, select: &[String]) {
-    log::info!("takeover: early: Arke could not open {target:?}, opening it in File Explorer");
+    log::info!(
+        "takeover: early: BuzzExplorer could not open {target:?}, opening it in File Explorer"
+    );
     let (path, select) = match target {
         Target::Folder(folder) => match select.first() {
             Some(name) => (folder.join(name), true),
@@ -3031,7 +3049,10 @@ mod tests {
         assert!(early.pending.is_empty());
         assert!(!early.given_back.take(&opened));
         assert!(!early.given_back.take(&silent));
-        assert!(early.given_back.take(&gone), "Arke dropped it: given back");
+        assert!(
+            early.given_back.take(&gone),
+            "BuzzExplorer dropped it: given back"
+        );
     }
 
     /// #285: a network folder nobody looked at that Arke doesn't answer in time goes back to File
@@ -3054,7 +3075,10 @@ mod tests {
         assert!(early.pending.is_empty());
         assert!(early.given_back.take(&network), "given back");
         assert!(!early.given_back.take(&local), "only dropped");
-        assert!(network_reply.is_disconnected(), "Arke sees nobody waits");
+        assert!(
+            network_reply.is_disconnected(),
+            "BuzzExplorer sees nobody waits"
+        );
         assert!(local_reply.is_disconnected());
     }
 
@@ -3121,7 +3145,7 @@ mod tests {
         }
         assert!(
             !kept_from_arke(folder, 0b100, |_| 1, |_| panic!("no such drive")),
-            "Arke says that the drive isn't there"
+            "BuzzExplorer says that the drive isn't there"
         );
         assert!(!kept_from_arke(
             folder,
@@ -3278,19 +3302,19 @@ mod tests {
         let (medium, high) = (Some(0x2000), Some(0x3000));
         assert_eq!(
             used_before_text(Some((high, medium)), Some("Tool.exe")),
-            "program in use before (Tool.exe) above Arke's level"
+            "program in use before (Tool.exe) above BuzzExplorer's level"
         );
         assert_eq!(
             used_before_text(Some((medium, medium)), None),
-            "program in use before not above Arke's level"
+            "program in use before not above BuzzExplorer's level"
         );
         assert_eq!(
             used_before_text(Some((None, medium)), Some("Tool.exe")),
-            "program in use before (Tool.exe) of a level Arke can't read, counted as above"
+            "program in use before (Tool.exe) of a level BuzzExplorer can't read, counted as above"
         );
         assert_eq!(
             used_before_text(Some((None, medium)), None),
-            "program in use before of a level Arke can't read, counted as above"
+            "program in use before of a level BuzzExplorer can't read, counted as above"
         );
         assert_eq!(
             used_before_text(None, None),
@@ -3306,18 +3330,18 @@ mod tests {
         let (medium, high) = (Some(0x2000), Some(0x3000));
         assert_eq!(
             launcher_above_text((high, medium), Some(("Tool.exe", false)), true),
-            "launcher above Arke's integrity level (0x3000, Arke 0x2000), started by Tool.exe; \
-             Arke would have taken its folder, leaving it"
+            "launcher above BuzzExplorer's integrity level (0x3000, BuzzExplorer 0x2000), started by Tool.exe; \
+             BuzzExplorer would have taken its folder, leaving it"
         );
         assert_eq!(
             launcher_above_text((high, medium), Some(("explorer.exe", true)), false),
-            "launcher above Arke's integrity level (0x3000, Arke 0x2000), started by explorer.exe \
-             (the shell); a place Arke leaves to File Explorer anyway, leaving it"
+            "launcher above BuzzExplorer's integrity level (0x3000, BuzzExplorer 0x2000), started by explorer.exe \
+             (the shell); a place BuzzExplorer leaves to File Explorer anyway, leaving it"
         );
         assert_eq!(
             launcher_above_text((None, medium), None, true),
-            "launcher of an integrity level Arke can't read, counted as above, started by a \
-             program Arke can't name; Arke would have taken its folder, leaving it"
+            "launcher of an integrity level BuzzExplorer can't read, counted as above, started by a \
+             program BuzzExplorer can't name; BuzzExplorer would have taken its folder, leaving it"
         );
     }
 }

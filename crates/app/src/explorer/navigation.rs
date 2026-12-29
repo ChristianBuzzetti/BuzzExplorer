@@ -130,7 +130,7 @@ impl Explorer {
                 .place_name(p)
                 .unwrap_or_else(|| tab_title_for(p))
                 .into(),
-            None => "Arke".into(),
+            None => "BuzzExplorer".into(),
         }
     }
 
@@ -593,6 +593,11 @@ impl Explorer {
     /// missed. No-op for local folders.
     pub(crate) fn recheck_network(&self) {
         self.dir_service.recheck();
+    }
+
+    /// The places the sidebar lists: drives, known folders, cloud folders.
+    pub(crate) fn places(&self) -> &[crate::shell::Place] {
+        &self.places
     }
 
     /// Whether the path is inside a cloud-synced folder such as OneDrive: a sync root listed in the

@@ -659,7 +659,7 @@ fn a_folder_of_the_tree_is_renamed_in_its_row(cx: &mut TestAppContext) {
     let given = settings(cx);
     assert!(
         given.place_names.is_empty(),
-        "no name of Arke's own for it: {:?}",
+        "no name of BuzzExplorer's own for it: {:?}",
         given.place_names
     );
 }

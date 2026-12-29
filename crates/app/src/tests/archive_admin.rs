@@ -165,7 +165,10 @@ fn compressing_into_a_locked_folder_asks_first(cx: &mut TestAppContext) {
         assert_eq!(v.error, None);
         assert!(v.selection.contains("a.zip"));
     });
-    assert!(!test.made_in().exists(), "Arke's own folder is gone");
+    assert!(
+        !test.made_in().exists(),
+        "BuzzExplorer's own folder is gone"
+    );
 }
 
 /// Only files are refused at the top of the system drive: a new folder there takes everybody's.

@@ -124,7 +124,7 @@ pub enum PlayerEvent {
 #[derive(Debug, thiserror::Error)]
 pub enum VideoError {
     /// No device on Arke's adapter, or the textures can't be shared with Arke.
-    #[error("can't share frames with Arke's adapter: {0}")]
+    #[error("can't share frames with BuzzExplorer's adapter: {0}")]
     Adapter(String),
     /// The file can't be read or decoded (no codec, damaged), or took too long to open.
     #[error("can't play the file: {0}")]
@@ -444,7 +444,7 @@ impl Player {
         };
         // SAFETY: opens Arke's process (the same user's) only to duplicate handles into it.
         let arke = unsafe { OpenProcess(PROCESS_DUP_HANDLE, false, arke_pid) }
-            .map_err(adapter("Arke's process"))?;
+            .map_err(adapter("BuzzExplorer's process"))?;
         let arke = OwnedHandle(arke);
         let mut handles = Vec::with_capacity(RING);
         let made = (0..RING).try_for_each(|_| {
@@ -484,7 +484,7 @@ impl Player {
                     DUPLICATE_SAME_ACCESS,
                 )
             }
-            .map_err(adapter("handing the texture to Arke"))?;
+            .map_err(adapter("handing the texture to BuzzExplorer"))?;
             handles.push(remote.0 as usize as u64);
             self.ring.push(Slot { texture, mutex });
             Ok(())
@@ -505,7 +505,7 @@ impl Player {
                     )
                 };
                 if let Err(e) = closed {
-                    log::debug!("closing a shared texture handle in Arke: {e}");
+                    log::debug!("closing a shared texture handle in BuzzExplorer: {e}");
                 }
             }
             return Err(err);
@@ -748,7 +748,9 @@ impl Drop for OwnedHandle {
 /// the device is on, read back from it.
 fn device_on(luid: u64) -> Result<(ID3D11Device, u64), VideoError> {
     if luid == 0 {
-        return Err(VideoError::Adapter("Arke's adapter isn't known".into()));
+        return Err(VideoError::Adapter(
+            "BuzzExplorer's adapter isn't known".into(),
+        ));
     }
     // SAFETY: plain factory creation.
     let factory: IDXGIFactory4 = unsafe { CreateDXGIFactory1() }.map_err(adapter("DXGI"))?;
@@ -758,7 +760,7 @@ fn device_on(luid: u64) -> Result<(ID3D11Device, u64), VideoError> {
     };
     // SAFETY: plain lookup on the factory.
     let gpu: IDXGIAdapter =
-        unsafe { factory.EnumAdapterByLuid(luid) }.map_err(adapter("Arke's adapter"))?;
+        unsafe { factory.EnumAdapterByLuid(luid) }.map_err(adapter("BuzzExplorer's adapter"))?;
     let mut device: Option<ID3D11Device> = None;
     let mut context: Option<ID3D11DeviceContext> = None;
     // SAFETY: the adapter is valid; the out pointers are valid locals.

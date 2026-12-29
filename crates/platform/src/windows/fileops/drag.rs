@@ -476,7 +476,7 @@ fn end_line(end: End, target: Option<&str>, effect: u32) -> String {
         End::ReleasedEarly => {
             "drag out: cancelled, the button was released before the hand-over was seen".to_owned()
         }
-        End::HandedBack => "drag out: back over Arke, its own drag goes on".to_owned(),
+        End::HandedBack => "drag out: back over BuzzExplorer, its own drag goes on".to_owned(),
         End::Again => "drag out: goes on with other data".to_owned(),
         End::Open => format!(
             "drag out: ended by Windows with no drop (capture lost or another program took the \
@@ -1012,7 +1012,7 @@ mod drag_source {
             let answer = self.answer(down, || self.cursor_home());
             if !away && self.been_away.get() {
                 log::info!(
-                    "drag out: off Arke ({})",
+                    "drag out: off BuzzExplorer ({})",
                     super::cursor_window_note(self.home)
                 );
             }
@@ -1032,7 +1032,7 @@ mod drag_source {
                 }
                 Answer::Home => {
                     log::info!(
-                        "drag out: the pointer is back over Arke ({}), handing back",
+                        "drag out: the pointer is back over BuzzExplorer ({}), handing back",
                         super::cursor_window_note(self.home)
                     );
                     self.end.set(super::End::HandedBack);
@@ -1094,7 +1094,7 @@ mod drag_tests {
             "drag out: cancelled with Esc"
         );
         assert!(end_line(End::ReleasedEarly, None, 0).contains("released before"));
-        assert!(end_line(End::HandedBack, None, 0).contains("back over Arke"));
+        assert!(end_line(End::HandedBack, None, 0).contains("back over BuzzExplorer"));
         assert!(end_line(End::Open, None, 0).contains("capture lost"));
     }
 
@@ -1184,7 +1184,7 @@ mod drag_tests {
         let data = drag_data_object(std::slice::from_ref(&file)).unwrap();
         add_hdrop(&data, std::slice::from_ref(&file)).unwrap();
         drop_on(&shortcut, &data);
-        let got = wait("Arke's drag");
+        let got = wait("BuzzExplorer's drag");
         assert!(got.contains("dropped.txt"), "{got:?}");
     }
 
@@ -1488,7 +1488,11 @@ mod drag_tests {
             Answer::Cancel,
             "never seen down"
         );
-        assert_eq!(lost.answer(true, || true), Answer::Go, "over Arke: goes on");
+        assert_eq!(
+            lost.answer(true, || true),
+            Answer::Go,
+            "over BuzzExplorer: goes on"
+        );
         assert_eq!(lost.answer(false, || false), Answer::Drop);
 
         let ordinary = ReturnAware::new(HWND::default(), false, None);
@@ -1499,9 +1503,17 @@ mod drag_tests {
         // #1261: handed over with the pointer still on Arke's edge, the drag stays Windows'
         // until the pointer has been off Arke; then coming back hands it back.
         let edge = ReturnAware::new(HWND::default(), false, None);
-        assert_eq!(edge.answer(true, || true), Answer::Go, "not off Arke yet");
+        assert_eq!(
+            edge.answer(true, || true),
+            Answer::Go,
+            "not off BuzzExplorer yet"
+        );
         assert_eq!(edge.answer(true, || true), Answer::Go);
-        assert_eq!(edge.answer(true, || false), Answer::Go, "off Arke");
-        assert_eq!(edge.answer(true, || true), Answer::Home, "back over Arke");
+        assert_eq!(edge.answer(true, || false), Answer::Go, "off BuzzExplorer");
+        assert_eq!(
+            edge.answer(true, || true),
+            Answer::Home,
+            "back over BuzzExplorer"
+        );
     }
 }

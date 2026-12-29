@@ -433,7 +433,7 @@ const SURFACES: &[Surface] = &[
         sources: &["dialog-role:workspace/workspace_card.rs"],
     },
     Surface {
-        name: "remove Arke",
+        name: "remove BuzzExplorer",
         kind: Kind::Dialog,
         open: |_, cx| {
             cx.dispatch_action(crate::workspace::OpenSettings);
@@ -676,6 +676,22 @@ const SURFACES: &[Surface] = &[
         open: |_, cx| cx.dispatch_action(crate::workspace::OpenSetupGuide),
         sources: &[],
     },
+    Surface {
+        name: "studio",
+        kind: Kind::Dialog,
+        open: |ws, cx| {
+            ws.update_in(cx, |ws, window, cx| {
+                ws.open_studio(crate::workspace::StudioTab::Logo, window, cx);
+            });
+        },
+        sources: &["dialog:studio"],
+    },
+    Surface {
+        name: "Space page",
+        kind: Kind::Page,
+        open: |_, cx| cx.dispatch_action(crate::workspace::OpenSpace),
+        sources: &[],
+    },
 ];
 
 /// What makes a surface without being one the window opens by itself.
@@ -735,7 +751,7 @@ const IN_THE_FULL_SIDEBAR: &[&str] = &["sidebar menu"];
 /// Pages that are nothing but their own controls (no search box, no path bar): with the sidebar
 /// collapsed they are the window's only area and F6 rightly stays put, so the changed settings
 /// keep the sidebar for them.
-const ONE_AREA_PAGES: &[&str] = &["highlights", "welcome page"];
+const ONE_AREA_PAGES: &[&str] = &["highlights", "welcome page", "Space page"];
 
 /// Opens `surface` in a fresh window set up as `setup` says and checks its kind's rules; the
 /// problems found.
@@ -1439,7 +1455,7 @@ keyboard_reach_tests! {
     new_workspace_by_keyboard => "a new workspace",
     workspace_icon_by_keyboard => "a workspace's icon",
     #[cfg_attr(not(windows), ignore = "the uninstaller is Windows only")]
-    remove_arke_by_keyboard => "remove Arke",
+    remove_arke_by_keyboard => "remove BuzzExplorer",
     reset_settings_by_keyboard => "reset settings",
     command_palette_by_keyboard => "command palette",
     highlights_by_keyboard => "highlights",
@@ -1465,6 +1481,8 @@ keyboard_reach_tests! {
     settings_page_by_keyboard => "Settings page",
     recycle_page_by_keyboard => "Recycle Bin page",
     welcome_page_by_keyboard => "welcome page",
+    space_page_by_keyboard => "Space page",
+    studio_by_keyboard => "studio",
 }
 
 /// What in the code makes a dialog, a menu or a list: `Dialog::new("id")` gives `dialog:id`, a

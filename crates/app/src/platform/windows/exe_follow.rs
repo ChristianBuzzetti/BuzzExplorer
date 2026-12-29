@@ -88,7 +88,7 @@ fn run(fs: &dyn Fs, image: &dyn Image, mut at: PathBuf, moved: &dyn Fn(&Path)) {
         if !follows(&now, fs.stat(&at).is_ok()) {
             log::info!(
                 "own exe: the file system has it as {} now, which isn't followed (set aside by an \
-                 update, or no longer named as Arke)",
+                 update, or no longer named as BuzzExplorer)",
                 now.display()
             );
             continue;
@@ -151,7 +151,10 @@ pub(crate) fn take_name_back() {
     else {
         return;
     };
-    log::warn!("running as {}: arke.exe can't be had yet", exe.display());
+    log::warn!(
+        "running as {}: buzzexplorer.exe can't be had yet",
+        exe.display()
+    );
     crate::platform::spawn_thread("take-name-back", move || {
         let mut wait = std::time::Duration::from_secs(1);
         let back = take_back(&exe, &before, || {
@@ -161,9 +164,9 @@ pub(crate) fn take_name_back() {
         log::info!(
             "{}",
             if back {
-                "arke.exe has its name again"
+                "buzzexplorer.exe has its name again"
             } else {
-                "arke.exe is another Arke now"
+                "buzzexplorer.exe is another BuzzExplorer now"
             }
         );
     });
@@ -176,7 +179,7 @@ fn take_back(exe: &Path, before: &Path, mut wait: impl FnMut()) -> bool {
     while std::fs::File::open(before).is_err() {
         match arke_platform::windows::long_path::rename(exe, before) {
             Ok(_) => return true,
-            Err(err) => log::info!("arke.exe can't be had: {err}"),
+            Err(err) => log::info!("buzzexplorer.exe can't be had: {err}"),
         }
         wait();
     }
@@ -251,10 +254,14 @@ mod tests {
     #[test]
     fn a_program_set_aside_knows_its_name() {
         assert_eq!(
-            name_before_setup(Path::new("D:/Arke/arke.exe.kept")),
-            Some("D:/Arke/arke.exe".into())
+            name_before_setup(Path::new("D:/BuzzExplorer/buzzexplorer.exe.kept")),
+            Some("D:/BuzzExplorer/buzzexplorer.exe".into())
         );
-        for other in ["D:/Arke/arke.exe", "D:/Arke/arke.exe.old", "D:/notes.kept"] {
+        for other in [
+            "D:/BuzzExplorer/buzzexplorer.exe",
+            "D:/BuzzExplorer/buzzexplorer.exe.old",
+            "D:/notes.kept",
+        ] {
             assert_eq!(name_before_setup(Path::new(other)), None, "{other}");
         }
     }
@@ -267,8 +274,8 @@ mod tests {
         const FILE_FLAG_DELETE_ON_CLOSE: u32 = 0x0400_0000;
         let dir = tempfile::tempdir().unwrap();
         let (kept, exe) = (
-            dir.path().join("arke.exe.kept"),
-            dir.path().join("arke.exe"),
+            dir.path().join("buzzexplorer.exe.kept"),
+            dir.path().join("buzzexplorer.exe"),
         );
         std::fs::write(&kept, "old").unwrap();
         std::fs::write(&exe, "going").unwrap();
@@ -297,8 +304,8 @@ mod tests {
     fn a_name_another_arke_has_is_left_to_it() {
         let dir = tempfile::tempdir().unwrap();
         let (kept, exe) = (
-            dir.path().join("arke.exe.kept"),
-            dir.path().join("arke.exe"),
+            dir.path().join("buzzexplorer.exe.kept"),
+            dir.path().join("buzzexplorer.exe"),
         );
         std::fs::write(&kept, "old").unwrap();
         std::fs::write(&exe, "new").unwrap();
@@ -311,17 +318,17 @@ mod tests {
     /// name that isn't Arke's, nor a place where a new version took the old path.
     #[test]
     fn only_a_move_of_arkes_own_is_followed() {
-        let moved = Path::new(r"D:\Tools\arke.exe");
+        let moved = Path::new(r"D:\Tools\buzzexplorer.exe");
         assert!(follows(moved, false));
         assert!(follows(
-            Path::new(r"C:\Users\me\Desktop\arke-0.14.2.exe"),
+            Path::new(r"C:\Users\me\Desktop\buzzexplorer-0.14.2.exe"),
             false
         ));
         assert!(!follows(moved, true), "a new version is at the old path");
         for aside in [
-            r"C:\Users\me\Desktop\arke.exe.old",
-            r"C:\Users\me\Desktop\arke.exe.old3",
-            r"C:\Program Files\Arke\arke.exe.kept",
+            r"C:\Users\me\Desktop\buzzexplorer.exe.old",
+            r"C:\Users\me\Desktop\buzzexplorer.exe.old3",
+            r"C:\Program Files\BuzzExplorer\buzzexplorer.exe.kept",
             r"C:\Users\me\Desktop\files.exe",
         ] {
             assert!(!follows(Path::new(aside), false), "{aside}");
@@ -338,13 +345,13 @@ mod tests {
         let fs = FakeFs::new();
         fs.insert_dir(&desktop, Vec::new());
         fs.insert_dir(&tools, Vec::new());
-        fs.add_file(&desktop, "arke.exe", 1);
-        let image = Arc::new(FakeImage(Mutex::new(desktop.join("arke.exe"))));
+        fs.add_file(&desktop, "buzzexplorer.exe", 1);
+        let image = Arc::new(FakeImage(Mutex::new(desktop.join("buzzexplorer.exe"))));
         let (tx, moves) = flume::unbounded::<PathBuf>();
         follow(
             Arc::clone(&fs) as Arc<dyn Fs>,
             Arc::clone(&image) as Arc<dyn Image>,
-            desktop.join("arke.exe"),
+            desktop.join("buzzexplorer.exe"),
             move |path| {
                 let _ = tx.send(path.to_path_buf());
             },
@@ -360,11 +367,11 @@ mod tests {
         fs.emit_changed(&desktop, &["notes.txt"]);
 
         // Renamed in its folder.
-        fs.remove(&desktop, "arke.exe");
-        fs.add_file(&desktop, "arke-portable.exe", 1);
-        *image.0.lock() = desktop.join("arke-portable.exe");
-        fs.emit_changed(&desktop, &["arke.exe", "arke-portable.exe"]);
-        assert_eq!(next(), desktop.join("arke-portable.exe"));
+        fs.remove(&desktop, "buzzexplorer.exe");
+        fs.add_file(&desktop, "buzzexplorer-portable.exe", 1);
+        *image.0.lock() = desktop.join("buzzexplorer-portable.exe");
+        fs.emit_changed(&desktop, &["buzzexplorer.exe", "buzzexplorer-portable.exe"]);
+        assert_eq!(next(), desktop.join("buzzexplorer-portable.exe"));
         assert_eq!(
             fs.watcher_count(&desktop),
             1,
@@ -372,37 +379,43 @@ mod tests {
         );
 
         // Moved to another folder of the drive.
-        fs.remove(&desktop, "arke-portable.exe");
-        fs.add_file(&tools, "arke-portable.exe", 1);
-        *image.0.lock() = tools.join("arke-portable.exe");
-        fs.emit_changed(&desktop, &["arke-portable.exe"]);
-        assert_eq!(next(), tools.join("arke-portable.exe"));
+        fs.remove(&desktop, "buzzexplorer-portable.exe");
+        fs.add_file(&tools, "buzzexplorer-portable.exe", 1);
+        *image.0.lock() = tools.join("buzzexplorer-portable.exe");
+        fs.emit_changed(&desktop, &["buzzexplorer-portable.exe"]);
+        assert_eq!(next(), tools.join("buzzexplorer-portable.exe"));
         wait_until("the new folder is watched", || {
             fs.watcher_count(&tools) == 1 && fs.watcher_count(&desktop) == 0
         });
 
         // An update sets the running exe aside and puts the new version at its path. The look
         // asks whether something is at the old path; once it has, the look is done.
-        fs.add_file(&tools, "arke-portable.exe.old", 1);
-        *image.0.lock() = tools.join("arke-portable.exe.old");
+        fs.add_file(&tools, "buzzexplorer-portable.exe.old", 1);
+        *image.0.lock() = tools.join("buzzexplorer-portable.exe.old");
         let statted = fs.statted().len();
-        fs.emit_changed(&tools, &["arke-portable.exe", "arke-portable.exe.old"]);
+        fs.emit_changed(
+            &tools,
+            &["buzzexplorer-portable.exe", "buzzexplorer-portable.exe.old"],
+        );
         wait_until("the update's look", || fs.statted().len() > statted);
 
         // Then the new version is deleted and the running one renamed back as Arke: followed,
         // and it is the first move told since, so the update's was not.
-        fs.remove(&tools, "arke-portable.exe");
-        fs.remove(&tools, "arke-portable.exe.old");
-        fs.add_file(&tools, "arke.exe", 1);
-        *image.0.lock() = tools.join("arke.exe");
-        fs.emit_changed(&tools, &["arke-portable.exe.old", "arke.exe"]);
-        assert_eq!(next(), tools.join("arke.exe"));
+        fs.remove(&tools, "buzzexplorer-portable.exe");
+        fs.remove(&tools, "buzzexplorer-portable.exe.old");
+        fs.add_file(&tools, "buzzexplorer.exe", 1);
+        *image.0.lock() = tools.join("buzzexplorer.exe");
+        fs.emit_changed(
+            &tools,
+            &["buzzexplorer-portable.exe.old", "buzzexplorer.exe"],
+        );
+        assert_eq!(next(), tools.join("buzzexplorer.exe"));
 
         // Lost changes make it look too.
-        fs.remove(&tools, "arke.exe");
-        fs.add_file(&tools, "arke-2.exe", 1);
-        *image.0.lock() = tools.join("arke-2.exe");
+        fs.remove(&tools, "buzzexplorer.exe");
+        fs.add_file(&tools, "buzzexplorer-2.exe", 1);
+        *image.0.lock() = tools.join("buzzexplorer-2.exe");
         fs.emit(&tools, &WatchEvent::Rescan);
-        assert_eq!(next(), tools.join("arke-2.exe"));
+        assert_eq!(next(), tools.join("buzzexplorer-2.exe"));
     }
 }

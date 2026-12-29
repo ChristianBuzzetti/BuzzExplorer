@@ -2905,7 +2905,7 @@ mod tests {
         let share = PathBuf::from(std::env::var_os("ARKE_TEST_SHARE").expect("ARKE_TEST_SHARE"));
         assert!(on_share(&share), "{}", share.display());
         let sb = Scratch::new("share");
-        let line = b"Arke network fast copy test line, the same text again and again.\r\n";
+        let line = b"BuzzExplorer network fast copy test line, the same text again and again.\r\n";
         let text: Vec<u8> = line.iter().copied().cycle().take(64 << 20).collect();
         sb.file(r"net\text.txt", &text);
         let mut seed = 0x2545_f491_4f6c_dd1d_u64;

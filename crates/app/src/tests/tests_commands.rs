@@ -1503,7 +1503,7 @@ fn the_icons_commands_are_in_the_palette(cx: &mut TestAppContext) {
     assert_eq!(
         toggled(cx),
         (true, text(t!("onboarding.on").into_owned())),
-        "on, with Arke kept in the background to answer"
+        "on, with BuzzExplorer kept in the background to answer"
     );
     assert_eq!(
         toggled(cx),

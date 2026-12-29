@@ -131,7 +131,7 @@ fn remove_left_benches(parent: &Path, mine: &str, own: u32) {
         if is_folder && pid != own && !crate::platform::sys::process_running(pid) {
             match std::fs::remove_dir_all(entry.path()) {
                 Ok(()) => log::info!(
-                    "removed {}, left by an Arke that ended",
+                    "removed {}, left by an BuzzExplorer that ended",
                     entry.path().display()
                 ),
                 Err(e) => log::info!("{} is not removed: {e}", entry.path().display()),
