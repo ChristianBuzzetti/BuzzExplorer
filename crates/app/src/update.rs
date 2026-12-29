@@ -1080,6 +1080,8 @@ pub(crate) fn wait_for_previous(args: &[String]) {
 pub(crate) enum PackageManager {
     Scoop,
     Winget,
+    /// The Microsoft Store
+    Store,
     /// A `.deb` (Debian, Ubuntu)
     Apt,
     /// An `.rpm` on Fedora, AlmaLinux and their kin
@@ -1102,6 +1104,7 @@ impl PackageManager {
         match self {
             Self::Scoop => "Scoop",
             Self::Winget => "winget",
+            Self::Store => "Microsoft Store",
             Self::Apt => "APT",
             Self::Dnf => "DNF",
             Self::Zypper => "zypper",
@@ -1117,6 +1120,7 @@ impl PackageManager {
         match self {
             Self::Scoop => "scoop update buzzexplorer",
             Self::Winget => "winget upgrade ChristianBuzzetti.BuzzExplorer",
+            Self::Store => "start ms-windows-store://downloadsandupdates",
             Self::Apt => "sudo apt install --only-upgrade arke",
             Self::Dnf => "sudo dnf upgrade arke",
             Self::Zypper => "sudo zypper update arke",
@@ -1137,6 +1141,7 @@ impl PackageManager {
         match self {
             Self::Scoop => "scoop uninstall buzzexplorer",
             Self::Winget => "winget uninstall ChristianBuzzetti.BuzzExplorer",
+            Self::Store => "start ms-settings:appsfeatures",
             Self::Apt => "sudo apt remove arke",
             Self::Dnf => "sudo dnf remove arke",
             Self::Zypper => "sudo zypper remove arke",
@@ -1211,6 +1216,7 @@ fn has_repository(manager: PackageManager, root: &Path) -> bool {
         PackageManager::Pacman => names(&root.join("etc/pacman.conf")),
         PackageManager::Scoop
         | PackageManager::Winget
+        | PackageManager::Store
         | PackageManager::Nix
         | PackageManager::NixOs
         | PackageManager::Aur => true,
@@ -1298,6 +1304,8 @@ pub(crate) fn package_manager_for(exe: &Path, scoop_roots: &[PathBuf]) -> Option
         || path.contains("\\microsoft\\winget\\links\\")
     {
         Some(PackageManager::Winget)
+    } else if crate::paths::in_store_folder(exe) {
+        Some(PackageManager::Store)
     } else {
         None
     }
@@ -1479,6 +1487,25 @@ pub(crate) fn restart(exe: &Path, cx: &mut App) {
     }
     let exe = exe.to_path_buf();
     crate::update_quiet::restart_when_done(move |cx| restart_into(&exe, cx), cx);
+}
+
+/// Quits and starts this same copy again, with the tabs it has, once the running file operations
+/// are done.
+pub(crate) fn start_again(cx: &mut App) {
+    let Ok(exe) = std::env::current_exe() else {
+        return;
+    };
+    let again = move |cx: &mut App| {
+        let spawned = std::process::Command::new(&exe)
+            .arg(AFTER_UPDATE_ARG)
+            .arg(std::process::id().to_string())
+            .spawn();
+        match spawned {
+            Ok(_) => crate::update_quiet::quit(crate::update_quiet::QuitReason::Other, cx),
+            Err(e) => log::warn!("starting again: {e}"),
+        }
+    };
+    crate::update_quiet::restart_when_done(again, cx);
 }
 
 fn restart_into(exe: &Path, cx: &mut App) {

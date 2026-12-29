@@ -83,6 +83,11 @@ features = [
     "Win32_Graphics_Dxgi_Common",
     "Win32_Graphics_Gdi",
     # Video in Quick Look: Media Foundation's media engine, and the host's 1 ms timer (timeBeginPeriod)
+    # The strip in the title row: the song playing, Bluetooth and the speakers
+    "Devices_Radios",
+    "Media_Control",
+    "Win32_Media_Audio",
+    "Win32_Media_Audio_Endpoints",
     "Win32_Media",
     "Win32_Media_MediaFoundation",
     # A server's share list (NetShareEnum's buffer is freed with NetApiBufferFree)

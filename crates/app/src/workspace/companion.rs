@@ -37,6 +37,9 @@ const UNIT: f32 = 4.6;
 const SCENE: f32 = 23.4;
 /// How near the pointer has to be to be looked at, unless it is looked at everywhere.
 const NEAR: f32 = 260.;
+/// The same for a large logo (the Studio's), from its edge: it has room around it, and would
+/// otherwise follow the pointer over the settings beside it.
+const NEAR_LARGE: f32 = 130.;
 /// The pointer this far away is looked at as far as the eyes go; nearer where the window ends
 /// before that, down to `CLOSE`.
 const FAR: f32 = 220.;
@@ -119,7 +122,15 @@ impl Pointer {
     fn looked_at(self, motion: LogoMotion, side: f32) -> bool {
         match motion {
             LogoMotion::Pointer => true,
-            LogoMotion::Mixed => self.outside || self.away.0.hypot(self.away.1) <= NEAR + side / 2.,
+            LogoMotion::Mixed => {
+                let away = self.away.0.hypot(self.away.1) - side / 2.;
+                if side > LOGO {
+                    away <= NEAR_LARGE
+                } else {
+                    // The pointer out of the window is followed by the small one, wherever it is.
+                    self.outside || away <= NEAR
+                }
+            }
             LogoMotion::Own | LogoMotion::Still => false,
         }
     }
@@ -982,9 +993,10 @@ mod tests {
         assert!(at(-500., 300.).looked_at(LogoMotion::Mixed, LOGO));
         assert!(at(100., 100.).looked_at(LogoMotion::Mixed, LOGO));
         assert!(!at(900., 600.).looked_at(LogoMotion::Mixed, LOGO));
-        // From outside of a large one it is still followed.
-        assert!(!at(400., 24.).looked_at(LogoMotion::Mixed, LOGO));
-        assert!(at(400., 24.).looked_at(LogoMotion::Mixed, 330.));
+        // A large one follows from a little beyond its edge, and nothing outside the window.
+        assert!(at(300., 24.).looked_at(LogoMotion::Mixed, 330.));
+        assert!(!at(400., 24.).looked_at(LogoMotion::Mixed, 330.));
+        assert!(!at(-500., 300.).looked_at(LogoMotion::Mixed, 330.));
         assert!(!at(-500., 300.).looked_at(LogoMotion::Own, LOGO));
     }
 }

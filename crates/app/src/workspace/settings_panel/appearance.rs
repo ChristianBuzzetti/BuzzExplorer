@@ -97,7 +97,7 @@ pub(super) fn dark_style_options() -> [(DarkShade, Cow<'static, str>); 20] {
 /// apps, while System stays System.
 fn palettes<T: Copy + PartialEq + 'static>(
     p: &Page<'_>,
-    (id, title, note): (&'static str, Cow<'static, str>, Option<Cow<'static, str>>),
+    (id, title): (&'static str, Cow<'static, str>),
     focus: &FocusHandle,
     options: &[(T, Cow<'static, str>)],
     current: T,
@@ -124,22 +124,16 @@ fn palettes<T: Copy + PartialEq + 'static>(
     let chosen = at.map(|ix| options[ix].1.to_string());
     sub_row_over(
         title.clone(),
-        note,
         chosen,
         radio_group(id, title, focus, picks, at, tiles).into_any_element(),
     )
 }
 
-/// Which dark theme Dark and System use; pure black says what it leaves out.
+/// Which dark theme Dark and System use.
 pub(super) fn dark_style(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
-    let pure = p.s.dark_shade == DarkShade::Pure && p.s.theme != ThemeMode::Light;
     palettes(
         p,
-        (
-            "dark-style",
-            t!("settings.dark_style"),
-            pure.then(|| t!("settings.pure_black_note")),
-        ),
+        ("dark-style", t!("settings.dark_style")),
         &p.panel.radios[2],
         &dark_style_options(),
         p.s.dark_shade,
@@ -170,7 +164,7 @@ pub(super) fn light_style_options() -> [(LightShade, Cow<'static, str>); 7] {
 pub(super) fn light_style(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
     palettes(
         p,
-        ("light-style", t!("settings.light_style"), None),
+        ("light-style", t!("settings.light_style")),
         &p.panel.radios[3],
         &light_style_options(),
         p.s.light_shade,
@@ -947,6 +941,28 @@ pub(super) fn boberto(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElemen
         Some(super::rows::row_desc(t!("settings.boberto_desc"))),
         super::rows::switch("boberto-shown", p.s.boberto_shown, |s| {
             s.boberto_shown = !s.boberto_shown;
+        }),
+    )
+}
+
+pub(super) fn status_strip(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    row(
+        Icon::Volume,
+        SharedString::from(t!("settings.strip").into_owned()),
+        Some(super::rows::row_desc(t!("settings.strip_desc"))),
+        super::rows::switch("status-strip", p.s.status_strip, |s| {
+            s.status_strip = !s.status_strip;
+        }),
+    )
+}
+
+pub(super) fn drag_wheel(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    row(
+        Icon::Pointer,
+        SharedString::from(t!("settings.wheel").into_owned()),
+        Some(super::rows::row_desc(t!("settings.wheel_desc"))),
+        super::rows::switch("drag-wheel-on", p.s.drag_wheel, |s| {
+            s.drag_wheel = !s.drag_wheel;
         }),
     )
 }

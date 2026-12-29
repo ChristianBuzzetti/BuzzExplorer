@@ -198,3 +198,26 @@ fn the_palette_has_the_window_for_itself(cx: &mut TestAppContext) {
         assert_eq!(colors(cx), own, "{tint:?}");
     }
 }
+
+/// Settings is as wide as its place drawn anew with the window and kept from the last frame:
+/// between the two it jumped with every theme picked.
+#[gpui::test]
+fn settings_stays_as_wide_as_the_window(cx: &mut TestAppContext) {
+    let (ws, cx) = setup_workspace(cx, FakeFs::new(), r"C:\a");
+    cx.simulate_resize(size(px(2400.), px(1000.)));
+    cx.dispatch_action(crate::workspace::OpenSettings);
+    cx.run_until_parked();
+    let mut seen = Vec::new();
+    for _ in 0..2 {
+        ws.update(cx, |_, cx| cx.notify());
+        cx.run_until_parked();
+        seen.push(cx.debug_bounds("settings-page").unwrap());
+        // Only the page: the window keeps the rest.
+        let page = ws.update(cx, |ws, _| ws.settings_panel_for_test()).unwrap();
+        page.update(cx, |_, cx| cx.notify());
+        cx.run_until_parked();
+        seen.push(cx.debug_bounds("settings-page").unwrap());
+    }
+    assert!(seen.windows(2).all(|at| at[0] == at[1]), "{seen:?}");
+    assert!(seen[0].right() > px(2380.), "{:?}", seen[0]);
+}

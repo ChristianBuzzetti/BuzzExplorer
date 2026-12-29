@@ -810,6 +810,22 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["mascot", "sidebar"])
     .holds(on_off!(boberto_shown)),
+    Row::new(
+        (P::Appearance, G::Logo, 30),
+        "status-strip",
+        "settings.strip",
+        appearance::status_strip,
+    )
+    .words(&["music", "battery", "clock", "volume", "cpu", "topbar"])
+    .holds(on_off!(status_strip)),
+    Row::new(
+        (P::Appearance, G::Logo, 40),
+        "drag-wheel",
+        "settings.wheel",
+        appearance::drag_wheel,
+    )
+    .words(&["shift", "drag", "convert", "radial"])
+    .holds(on_off!(drag_wheel)),
     // Browsing.
     Row::new(
         (P::Browsing, G::Shown, 10),

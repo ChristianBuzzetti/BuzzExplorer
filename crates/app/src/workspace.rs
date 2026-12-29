@@ -72,6 +72,7 @@ pub(crate) mod sidebar_keys;
 mod sides;
 mod space_page;
 mod status_read;
+mod strip;
 mod tab_rename;
 mod tabdrag;
 mod tabghost;
@@ -97,6 +98,7 @@ pub(crate) use report_page::{ReportDraft, ReportNote};
 #[cfg(test)]
 pub(crate) use settings_panel::SettingsPanel;
 pub(crate) use settings_panel::{OpenSettings, flyout_switch};
+pub(crate) use sidebar::favorite_label;
 pub(crate) use sidebar::{
     DraggedPin, leave_drive_everywhere, place_icon, reload_places_everywhere,
     reload_remote_everywhere, root_icon,
@@ -473,6 +475,8 @@ pub(crate) struct Workspace {
     opened_on_folder: bool,
     /// Where the title row above the panes was laid out (the active pane draws it).
     title_layout: crate::explorer::TitleLayout,
+    /// The computer's state in the title row (`strip.rs`).
+    strip: Entity<strip::Strip>,
     /// Mouse buttons pressed in this window, to end presses whose release went elsewhere.
     held_buttons: crate::press_guard::HeldButtons,
     /// A finger pressed and held on a touch screen, working as the mouse (#378).
@@ -755,6 +759,7 @@ impl Workspace {
             opened_on_folder: false,
             dividers: Dividers::default(),
             title_layout: crate::explorer::TitleLayout::default(),
+            strip: cx.new(|cx| strip::Strip::new(window, cx)),
             held_buttons: crate::press_guard::HeldButtons::default(),
             touch_hold: crate::touch_hold::TouchHold::default(),
             tab_ghost: None,

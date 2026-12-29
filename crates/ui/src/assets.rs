@@ -113,6 +113,11 @@ icons![
     Pause => "pause",
     Volume => "volume",
     VolumeMuted => "volume-muted",
+    // The strip in the title row
+    SkipBack => "skip-back",
+    SkipForward => "skip-forward",
+    Wifi => "wifi",
+    Bluetooth => "bluetooth",
     Fullscreen => "fullscreen",
     FullscreenExit => "fullscreen-exit",
     TabsTop => "tabs-top",

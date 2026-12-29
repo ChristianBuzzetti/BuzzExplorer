@@ -667,7 +667,7 @@ pub(in crate::workspace) fn recycle_menu(cx: &App) -> Vec<(gpui::SharedString, S
 }
 
 /// What the favorite at `path` is called: the name the user gave it (#259), else its default.
-pub(in crate::workspace) fn favorite_label(
+pub(crate) fn favorite_label(
     settings: &crate::settings::Settings,
     places: &[Place],
     path: &Path,

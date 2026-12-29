@@ -3,6 +3,8 @@
 #include <winver.h>
 
 1 ICON "@ICON@"
+// For the taskbar: TASKBAR_ICON in app_id.rs, a new number with every new drawing.
+2 ICON "@ICON@"
 
 VS_VERSION_INFO VERSIONINFO
 FILEVERSION @FILEVERSION@

@@ -10,7 +10,7 @@
 //! or a program needs are told apart ([`Found::kept`]), so that cleaning up never offers them.
 
 use std::cmp::Reverse;
-use std::collections::BinaryHeap;
+use std::collections::{BinaryHeap, HashMap};
 use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::SystemTime;
@@ -119,6 +119,28 @@ impl Report {
         found
     }
 
+    /// The folders in the one at `ix`, in those and so on, `levels` deep: those directly in each
+    /// that take something, biggest first. One look through every folder, as [`Self::children`].
+    pub fn below(&self, ix: usize, levels: u8) -> HashMap<usize, Vec<usize>> {
+        let mut found: HashMap<usize, Vec<usize>> = HashMap::new();
+        // How many more levels are wanted in each; a folder comes after the one it is in.
+        let mut left = HashMap::from([(ix, levels)]);
+        for (at, folder) in self.folders.iter().enumerate().skip(1) {
+            let parent = folder.parent as usize;
+            let Some(more) = left.get(&parent).copied().filter(|more| *more > 0) else {
+                continue;
+            };
+            if folder.bytes > 0 {
+                left.insert(at, more - 1);
+                found.entry(parent).or_default().push(at);
+            }
+        }
+        for folders in found.values_mut() {
+            folders.sort_by_key(|&at| Reverse(self.folders[at].bytes));
+        }
+        found
+    }
+
     /// `found` is gone: it leaves the lists, and the folders it was in take that much less.
     pub fn forget(&mut self, found: &Found) {
         self.largest.retain(|f| f.path != found.path);
@@ -154,6 +176,38 @@ impl Report {
         }
     }
 
+    /// In a sketch: `found`, listed in the folder `near` tells, counts there and in those above.
+    fn count(&mut self, near: Near, found: &Folder) {
+        let mut at = near.at as usize;
+        if near.depth <= SKETCHED {
+            self.folders[at].loose += found.loose;
+        }
+        loop {
+            let folder = &mut self.folders[at];
+            folder.bytes += found.bytes;
+            folder.files += found.files;
+            folder.changed = folder.changed.max(found.changed);
+            if at == 0 {
+                return;
+            }
+            at = folder.parent as usize;
+        }
+    }
+
+    /// In a sketch: where the folder `name` in the one `near` tells is, added unless it is too
+    /// deep.
+    fn draw(&mut self, near: Near, name: &str) -> Near {
+        let depth = near.depth.saturating_add(1).min(SKETCHED + 1);
+        let at = match u32::try_from(self.folders.len()) {
+            Ok(at) if depth <= SKETCHED => {
+                self.folders.push(folder(name, near.at));
+                at
+            }
+            _ => near.at,
+        };
+        Near { at, depth }
+    }
+
     /// Adds each folder's numbers to the one it is in: a folder comes after its parent, so going
     /// backwards each is complete when its turn comes.
     fn add_up(&mut self) {
@@ -177,6 +231,27 @@ pub struct Progress {
     pub files: AtomicU64,
     /// What they take on disk.
     pub bytes: AtomicU64,
+    /// The folders down to [`SKETCHED`], with what was counted in each until now.
+    sketch: parking_lot::Mutex<Report>,
+}
+
+impl Progress {
+    /// The place scanned as far as it is known: only its first folders, their numbers growing.
+    pub fn so_far(&self) -> Report {
+        self.sketch.lock().clone()
+    }
+}
+
+/// How many folders deep [`Progress::so_far`] goes.
+const SKETCHED: u8 = 3;
+
+/// Where a folder is in the sketch.
+#[derive(Clone, Copy, Default)]
+struct Near {
+    /// Its place there, or that of the last one above it that has one.
+    at: u32,
+    /// How deep the folder itself is, [`SKETCHED`] + 1 for all below that.
+    depth: u8,
 }
 
 /// Whether `path` is in a folder of the system's or of installed programs, at the top of a drive.
@@ -277,6 +352,8 @@ struct Shared {
     /// Folders being listed right now.
     busy: usize,
     report: Report,
+    /// Each folder of the report in the sketch.
+    near: Vec<Near>,
     largest: Top,
     old: Top,
 }
@@ -325,6 +402,8 @@ pub fn scan(
     progress: &Progress,
 ) -> Option<Report> {
     crate::fs::debug_assert_not_ui_thread("space::scan", root);
+    let whole = folder(&root.to_string_lossy(), 0);
+    progress.sketch.lock().folders = vec![whole.clone()];
     let walk = Walk {
         fs,
         cluster,
@@ -335,9 +414,10 @@ pub fn scan(
             todo: vec![(root.to_path_buf(), 0)],
             busy: 0,
             report: Report {
-                folders: vec![folder(&root.to_string_lossy(), 0)],
+                folders: vec![whole],
                 ..Report::default()
             },
+            near: vec![Near::default()],
             largest: Top::default(),
             old: Top::default(),
         }),
@@ -484,14 +564,19 @@ fn walker(walk: &Walk<'_>) {
             shared.old.add(bytes, path, changed);
         }
         let mut more = false;
+        let near = shared.near[ix as usize];
+        let mut sketch = walk.progress.sketch.lock();
+        sketch.count(near, &found.folder);
         for name in found.dirs {
             let Ok(at) = u32::try_from(shared.report.folders.len()) else {
                 break;
             };
             shared.report.folders.push(folder(&name, ix));
+            shared.near.push(sketch.draw(near, &name));
             shared.todo.push((dir.join(name), at));
             more = true;
         }
+        drop(sketch);
         let here = &mut shared.report.folders[ix as usize];
         here.bytes = found.folder.bytes;
         here.loose = found.folder.loose;

@@ -135,7 +135,7 @@ pub(crate) use dnd::{
     clear_drop_hover, decide_other, drop_over, edge_scroller, end_list_drag, favorite_leaves_at,
     forget_shortcuts, hovered_at, in_drop_folder, keys_changed_mid_drag, landing, landing_on,
     list_drag_ended, new_drop_folder, places_edge_scroller, report_nothing, stop_drag,
-    told_highlight,
+    told_highlight, wheel,
 };
 #[cfg(test)]
 pub(crate) use dnd::{

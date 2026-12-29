@@ -86,9 +86,14 @@ pub fn relaunch_command(exe: &Path) -> String {
     format!("\"{}\"", exe.display())
 }
 
-/// The icon a pinned window shows: the exe's own.
+/// The number `arke.rc` gives the exe's icon for the taskbar, besides 1. Windows remembers a
+/// taskbar icon by the exe's path and this number, also once another exe is there: a new drawing
+/// needs a new number in both places, or an updated copy keeps showing the old one.
+const TASKBAR_ICON: u16 = 2;
+
+/// The icon a window's button shows, pinned or not: the exe's own.
 fn icon_resource(exe: &Path) -> String {
-    format!("{},0", exe.display())
+    format!("{},-{TASKBAR_ICON}", exe.display())
 }
 
 /// Gives this process the ID `id`, before it opens a window or writes its jump list. Logged
@@ -692,7 +697,7 @@ mod tests {
         );
         assert_eq!(
             icon_resource(exe),
-            r"C:\Program Files\BuzzExplorer\buzzexplorer.exe,0"
+            r"C:\Program Files\BuzzExplorer\buzzexplorer.exe,-2"
         );
     }
 }

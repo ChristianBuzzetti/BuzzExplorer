@@ -293,24 +293,6 @@ settings.theme_pure_black:
   uk: Чисто чорна
   sk: Čistá čierna
   cs: Čistě černá
-settings.pure_black_note:
-  en: "Leaves out the window background and tint"
-  zh-TW: "不套用背景質感與背景色調"
-  zh-CN: "不应用背景质感与背景色调"
-  de: "Ohne Fensterhintergrund und Tönung"
-  es: "Sin fondo de ventana ni tinte"
-  pt-BR: "Sem fundo da janela nem matiz"
-  ja: "ウィンドウの背景と色合いは使われません"
-  ru: "Без фона окна и оттенка"
-  fr: "Sans arrière-plan de fenêtre ni teinte"
-  ko: "창 배경과 색조는 적용되지 않습니다"
-  th: "ไม่ใช้พื้นหลังหน้าต่างและโทนสี"
-  vi: Không dùng nền cửa sổ và sắc thái nền
-  it: Senza sfondo della finestra né tonalità
-  pl: Bez tła okna i odcienia
-  uk: Без фону вікна та відтінку
-  sk: Bez pozadia okna a odtieňa
-  cs: Bez pozadí okna a odstínu
 settings.dark_style:
   en: Dark style
   zh-TW: 深色樣式
@@ -8528,3 +8510,98 @@ settings.search_default_arke:
   uk: Власні файли BuzzExplorer
   sk: Vlastné súbory BuzzExplorer
   cs: Vlastní soubory BuzzExplorer
+
+settings.strip:
+  en: "Status strip"
+  zh-TW: "狀態列條"
+  zh-CN: "状态条"
+  de: "Statusleiste oben"
+  es: "Barra de estado arriba"
+  pt-BR: "Barra de status no topo"
+  ja: "ステータスストリップ"
+  ru: "Полоса состояния"
+  fr: "Barre d'état en haut"
+  ko: "상태 스트립"
+  th: "แถบสถานะด้านบน"
+  vi: "Dải trạng thái"
+  it: "Barra di stato in alto"
+  pl: "Pasek stanu u góry"
+  uk: "Смуга стану"
+  sk: "Stavový pás hore"
+  cs: "Stavový pruh nahoře"
+
+settings.strip_desc:
+  en: "The song playing, processor and memory, network, sound, battery and the time, next to the window buttons"
+  zh-TW: "在視窗按鈕旁顯示正在播放的歌曲、處理器與記憶體、網路、音量、電池和時間"
+  zh-CN: "在窗口按钮旁显示正在播放的歌曲、处理器和内存、网络、音量、电池和时间"
+  de: "Laufender Titel, Prozessor und Speicher, Netzwerk, Ton, Akku und Uhrzeit neben den Fensterknöpfen"
+  es: "La canción que suena, procesador y memoria, red, sonido, batería y la hora, junto a los botones de la ventana"
+  pt-BR: "A música tocando, processador e memória, rede, som, bateria e a hora, ao lado dos botões da janela"
+  ja: "再生中の曲、CPU とメモリ、ネットワーク、音量、バッテリー、時刻をウィンドウボタンの横に表示します"
+  ru: "Играющая песня, процессор и память, сеть, звук, батарея и время рядом с кнопками окна"
+  fr: "Le morceau en cours, processeur et mémoire, réseau, son, batterie et heure, à côté des boutons de la fenêtre"
+  ko: "재생 중인 곡, 프로세서와 메모리, 네트워크, 소리, 배터리, 시간을 창 단추 옆에 표시"
+  th: "เพลงที่กำลังเล่น โปรเซสเซอร์และหน่วยความจำ เครือข่าย เสียง แบตเตอรี่ และเวลา ข้างปุ่มหน้าต่าง"
+  vi: "Bài đang phát, bộ xử lý và bộ nhớ, mạng, âm thanh, pin và giờ, cạnh các nút cửa sổ"
+  it: "Il brano in riproduzione, processore e memoria, rete, audio, batteria e ora, accanto ai pulsanti della finestra"
+  pl: "Odtwarzany utwór, procesor i pamięć, sieć, dźwięk, bateria i godzina obok przycisków okna"
+  uk: "Пісня, що грає, процесор і пам'ять, мережа, звук, акумулятор і час поруч із кнопками вікна"
+  sk: "Hrajúca skladba, procesor a pamäť, sieť, zvuk, batéria a čas vedľa tlačidiel okna"
+  cs: "Hrající skladba, procesor a paměť, síť, zvuk, baterie a čas vedle tlačítek okna"
+
+settings.wheel:
+  en: "Wheel while dragging"
+  zh-TW: "拖曳時的選項輪"
+  zh-CN: "拖动时的选项轮"
+  de: "Rad beim Ziehen"
+  es: "Rueda al arrastrar"
+  pt-BR: "Roda ao arrastar"
+  ja: "ドラッグ中のホイールメニュー"
+  ru: "Колесо при перетаскивании"
+  fr: "Roue pendant le glissement"
+  ko: "끌 때 나오는 원형 메뉴"
+  th: "วงล้อตัวเลือกขณะลาก"
+  vi: "Vòng tùy chọn khi kéo"
+  it: "Ruota durante il trascinamento"
+  pl: "Koło podczas przeciągania"
+  uk: "Колесо під час перетягування"
+  sk: "Koleso pri ťahaní"
+  cs: "Kolo při tažení"
+
+settings.wheel_desc:
+  en: "Press Shift while you drag files for more to do with them; press it again for other choices"
+  zh-TW: "拖曳檔案時按 Shift 可顯示更多操作；再按一次切換其他選項"
+  zh-CN: "拖动文件时按 Shift 可显示更多操作；再按一次切换其他选项"
+  de: "Umschalt beim Ziehen von Dateien zeigt mehr Möglichkeiten, nochmals drücken zeigt weitere"
+  es: "Apretá Shift mientras arrastrás archivos para ver más opciones; apretalo de nuevo para ver otras"
+  pt-BR: "Pressione Shift ao arrastar arquivos para ver mais opções; pressione de novo para ver outras"
+  ja: "ファイルのドラッグ中に Shift を押すと操作の一覧が出ます。もう一度押すとほかの選択肢に切り替わります"
+  ru: "Нажмите Shift, перетаскивая файлы, чтобы увидеть другие действия; нажмите ещё раз для следующих"
+  fr: "Appuyez sur Maj en faisant glisser des fichiers pour d'autres actions ; appuyez encore pour d'autres choix"
+  ko: "파일을 끄는 동안 Shift를 누르면 더 많은 작업이 나오고, 다시 누르면 다른 선택지가 나옵니다"
+  th: "กด Shift ขณะลากไฟล์เพื่อดูสิ่งที่ทำได้เพิ่ม กดอีกครั้งเพื่อดูตัวเลือกอื่น"
+  vi: "Nhấn Shift khi kéo tệp để có thêm thao tác; nhấn lần nữa để xem lựa chọn khác"
+  it: "Premi Maiusc mentre trascini i file per altre azioni; premilo ancora per altre scelte"
+  pl: "Naciśnij Shift podczas przeciągania plików, aby zobaczyć więcej działań; naciśnij ponownie, aby zobaczyć inne"
+  uk: "Натисніть Shift, перетягуючи файли, щоб побачити більше дій; натисніть ще раз для інших"
+  sk: "Stlačte Shift pri ťahaní súborov a zobrazia sa ďalšie možnosti; ďalším stlačením iné"
+  cs: "Stiskněte Shift při tažení souborů a zobrazí se další možnosti; dalším stiskem jiné"
+
+settings.from_store:
+  en: "Microsoft Store version: the Store keeps it up to date, and the options that would write to Windows (startup, folder handling, the search service) are off."
+  zh-TW: "Microsoft Store 版本：由 Store 負責更新，會寫入 Windows 的選項（開機啟動、資料夾接管、搜尋服務）都已關閉。"
+  zh-CN: "Microsoft Store 版本：由 Store 负责更新，会写入 Windows 的选项（开机启动、文件夹接管、搜索服务）都已关闭。"
+  de: "Version aus dem Microsoft Store: Der Store hält sie aktuell, und die Optionen, die in Windows schreiben würden (Autostart, Ordnerübernahme, Suchdienst), sind aus."
+  es: "Versión de Microsoft Store: la tienda la actualiza, y las opciones que escribirían en Windows (inicio automático, gestión de carpetas, servicio de búsqueda) están desactivadas."
+  pt-BR: "Versão da Microsoft Store: a loja a mantém atualizada, e as opções que gravariam no Windows (inicialização, tratamento de pastas, serviço de pesquisa) estão desativadas."
+  ja: "Microsoft Store 版: 更新は Store が行い、Windows に書き込む設定（自動起動、フォルダーの引き継ぎ、検索サービス）はオフです。"
+  ru: "Версия из Microsoft Store: её обновляет магазин, а параметры, которые записывали бы в Windows (автозапуск, открытие папок, служба поиска), отключены."
+  fr: "Version du Microsoft Store : le Store la met à jour, et les options qui écriraient dans Windows (démarrage, ouverture des dossiers, service de recherche) sont désactivées."
+  ko: "Microsoft Store 버전: 스토어가 업데이트하며, Windows에 기록하는 옵션(시작 프로그램, 폴더 처리, 검색 서비스)은 꺼져 있습니다."
+  th: "รุ่นจาก Microsoft Store: Store เป็นผู้อัปเดต และตัวเลือกที่ต้องเขียนลงใน Windows (เริ่มพร้อมเครื่อง การเปิดโฟลเดอร์ บริการค้นหา) ปิดอยู่"
+  vi: "Bản từ Microsoft Store: Store lo việc cập nhật, và các tùy chọn ghi vào Windows (khởi động cùng máy, mở thư mục, dịch vụ tìm kiếm) đều tắt."
+  it: "Versione del Microsoft Store: la aggiorna lo Store, e le opzioni che scriverebbero in Windows (avvio automatico, apertura delle cartelle, servizio di ricerca) sono disattivate."
+  pl: "Wersja z Microsoft Store: aktualizuje ją Sklep, a opcje, które zapisywałyby w systemie Windows (autostart, otwieranie folderów, usługa wyszukiwania), są wyłączone."
+  uk: "Версія з Microsoft Store: її оновлює магазин, а параметри, що записували б у Windows (автозапуск, відкриття папок, служба пошуку), вимкнено."
+  sk: "Verzia z Microsoft Store: aktualizuje ju obchod a voľby, ktoré by zapisovali do Windows (spúšťanie so systémom, otváranie priečinkov, služba hľadania), sú vypnuté."
+  cs: "Verze z Microsoft Store: aktualizuje ji obchod a volby, které by zapisovaly do Windows (spouštění se systémem, otevírání složek, služba hledání), jsou vypnuté."

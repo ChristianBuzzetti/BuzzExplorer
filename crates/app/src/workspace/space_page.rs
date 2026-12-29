@@ -30,7 +30,7 @@ impl Workspace {
     }
 
     /// Opens the page in a tab of its own, or goes to the tab that has it.
-    pub(super) fn open_space(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn open_space(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let existing = self.pages.space.as_ref().map(|p| p.owner.clone());
         if self.go_to_page(existing.as_ref(), window, cx) {
             self.focus_active(window, cx);

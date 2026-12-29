@@ -248,3 +248,51 @@ fn a_programs_file_stays_and_escape_closes(cx: &mut TestAppContext) {
     assert_eq!(shown_page(cx), None);
     assert!(shell.ops.lock().is_empty());
 }
+
+/// The map has a block for each folder, those in it inside; a press on one goes into it. On the
+/// files' tabs its blocks are the files, and a press picks one.
+#[gpui::test]
+fn the_map_goes_into_folders_and_picks_files(cx: &mut TestAppContext) {
+    let (_fs, _shell, cx) = space_window(cx);
+    scan_here(cx);
+    refresh(cx);
+    // Its own folder holds more loose files than AppData.
+    let loose = cx.debug_bounds("space-block-0-0").unwrap();
+    let folder = cx.debug_bounds("space-block-0-1").unwrap();
+    let map = cx.debug_bounds("space-map").unwrap();
+    assert!(map.contains(&loose.center()) && map.contains(&folder.center()));
+    let area = |b: gpui::Bounds<gpui::Pixels>| f32::from(b.size.width) * f32::from(b.size.height);
+    let ratio = area(loose) / area(folder);
+    assert!((1.1..1.4).contains(&ratio), "750 MB beside 600: {ratio}");
+    click_and_settle(cx, "space-block-0-1");
+    assert!(drawn(cx, "space-block-1-0"), "in AppData, its files");
+    click_and_settle(cx, "space-tab-1");
+    refresh(cx);
+    click_and_settle(cx, "space-file-block-0");
+    assert!(drawn(cx, "space-recycle"), "the film is picked");
+}
+
+/// What is shown while it counts has the first folders only, and ends with the same numbers.
+#[test]
+fn the_picture_so_far_ends_like_the_report() {
+    let (fs, progress) = (drive(), Progress::default());
+    fs.insert_dir(r"C:\Users\me\AppData\Local", vec![file("x", 5 * MB, 5)]);
+    let cancel = AtomicBool::new(false);
+    let report = scan(&*fs, Path::new(r"C:\"), 0, at(100), &cancel, &progress).unwrap();
+    let sketch = progress.so_far();
+    let (whole, known) = (report.folder(0).unwrap(), sketch.folder(0).unwrap());
+    assert_eq!((known.bytes, known.loose), (whole.bytes, whole.loose));
+    assert_eq!((known.files, known.changed), (whole.files, whole.changed));
+    let users = sketch.children(0)[0];
+    assert_eq!(sketch.name(users), "Users");
+    let me = sketch.children(users)[0];
+    assert_eq!(sketch.path(me), Path::new(r"C:\Users\me"));
+    assert_eq!(sketch.folder(me).unwrap().bytes, 1355 * MB + 10);
+    let data = sketch.children(me)[0];
+    assert_eq!(sketch.folder(data).unwrap().bytes, 605 * MB);
+    assert_eq!(sketch.folder(data).unwrap().loose, 600 * MB);
+    assert!(
+        sketch.children(data).is_empty(),
+        "Local is a level too deep"
+    );
+}

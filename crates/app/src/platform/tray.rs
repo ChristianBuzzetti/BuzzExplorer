@@ -45,16 +45,9 @@ pub(crate) const fn available() -> bool {
 /// thread.
 #[cfg(windows)]
 pub(crate) fn install() -> Option<flume::Receiver<TrayCommand>> {
-    super::windows::tray::install(labels, !crate::update::installed_by_setup())
+    super::windows::tray::install(crate::tray::menu, !crate::update::installed_by_setup())
 }
 
-/// The menu's words in the current language; `update` is the version of an update found.
+/// A line of the icon's menu.
 #[cfg(windows)]
-fn labels(update: Option<&str>) -> super::windows::tray::Labels {
-    super::windows::tray::Labels {
-        open: t!("tray.open").into_owned(),
-        takeover: t!("tray.takeover").into_owned(),
-        quit: t!("tray.quit").into_owned(),
-        update: update.map(|version| t!("tray.update", version = version).into_owned()),
-    }
-}
+pub(crate) use super::windows::tray::Line;

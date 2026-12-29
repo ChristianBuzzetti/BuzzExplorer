@@ -144,9 +144,26 @@ pub fn portable_dir() -> Option<&'static Path> {
         .as_deref()
 }
 
-/// Whether this copy of Arke keeps its files next to its exe.
+/// Whether this copy of Arke leaves Windows' own settings alone: it keeps its files next to its
+/// exe, or comes from the Microsoft Store ([`from_store`]).
 pub fn is_portable() -> bool {
-    portable_dir().is_some()
+    portable_dir().is_some() || from_store()
+}
+
+/// Whether this copy was installed by the Microsoft Store. Windows keeps what such a program
+/// writes to the registry to itself, so nothing it would register there has any effect, and the
+/// Store is who updates it.
+pub fn from_store() -> bool {
+    static FOUND: OnceLock<bool> = OnceLock::new();
+    *FOUND.get_or_init(|| std::env::current_exe().is_ok_and(|exe| in_store_folder(&exe)))
+}
+
+/// `exe` is where Windows installs packages.
+pub fn in_store_folder(exe: &Path) -> bool {
+    cfg!(windows)
+        && exe
+            .components()
+            .any(|part| part.as_os_str().eq_ignore_ascii_case("WindowsApps"))
 }
 
 /// `exe_dir\data` when `exe_dir` has a `data` folder or a `portable` marker file.

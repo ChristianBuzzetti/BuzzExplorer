@@ -7,7 +7,10 @@
 //! way the Delete key sends it, never for good. Opening, closing and the title row are in
 //! `workspace/space_page.rs`.
 
-use std::collections::HashSet;
+mod map;
+
+use std::cell::Cell;
+use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -20,8 +23,9 @@ use arke_core::entry::{Entry, EntryKind};
 use arke_core::format::{format_count, format_size};
 use arke_core::space::{self, Found, Progress, Report};
 use gpui::{
-    AnyElement, App, ClickEvent, Context, EventEmitter, FocusHandle, Focusable, Render,
-    ScrollHandle, SharedString, UniformListScrollHandle, Window, div, prelude::*, relative, svg,
+    AnyElement, App, ClickEvent, Context, EventEmitter, FocusHandle, Focusable, Pixels, Render,
+    ScrollHandle, SharedString, Size, UniformListScrollHandle, Window, canvas, div, prelude::*, px,
+    relative, svg,
 };
 
 use crate::a11y::A11yExt as _;
@@ -44,6 +48,13 @@ const TEMP_AGE: Duration = Duration::from_hours(2 * 24);
 /// How often what is on its way to the Recycle Bin is looked for, and for how long.
 const GONE_EVERY: Duration = Duration::from_millis(700);
 const GONE_TURNS: usize = 400;
+
+/// How many folders deep the map goes.
+const MAP_LEVELS: u8 = 3;
+/// The files the map shows at most, the biggest ones.
+const MAP_FILES: usize = 150;
+/// A block smaller than this, in square pixels, can't be told from its neighbors.
+const MAP_LEAST: f32 = 90.;
 
 const fn months(count: u32) -> Duration {
     DAY.saturating_mul(count * 30)
@@ -104,19 +115,35 @@ impl Tab {
 }
 
 /// What a scan found, and where in it the page is.
+#[derive(Default)]
 struct Scanned {
     report: Report,
     /// The folder shown, by its place in the report.
     at: usize,
     /// The folders in it, biggest first.
     folders: Vec<usize>,
+    /// The same for the levels the map shows.
+    below: HashMap<usize, Vec<usize>>,
     /// The temporary items: `None` until they were looked for.
     temporary: Option<Vec<Found>>,
 }
 
+impl Scanned {
+    fn new(report: Report) -> Self {
+        Self {
+            folders: report.children(0),
+            below: report.below(0, MAP_LEVELS),
+            report,
+            at: 0,
+            temporary: None,
+        }
+    }
+}
+
 enum Stage {
     Start,
-    Scanning(Arc<Progress>),
+    /// With what the map shows meanwhile.
+    Scanning(Arc<Progress>, Box<Scanned>),
     Done(Box<Scanned>),
 }
 
@@ -145,6 +172,8 @@ pub(crate) struct SpacePage {
     start_scroll: ScrollHandle,
     scroll: UniformListScrollHandle,
     scrollbar_drag: ScrollbarDrag,
+    /// How large the map was drawn last.
+    map: Rc<Cell<Size<Pixels>>>,
 }
 
 impl EventEmitter<SpaceEvent> for SpacePage {}
@@ -207,6 +236,7 @@ impl SpacePage {
             start_scroll: ScrollHandle::new(),
             scroll: UniformListScrollHandle::new(),
             scrollbar_drag: ScrollbarDrag::default(),
+            map: Rc::default(),
         }
     }
 
@@ -216,7 +246,7 @@ impl SpacePage {
         self.tab = Tab::Folders;
         self.recycled = false;
         let progress = Arc::new(Progress::default());
-        self.stage = Stage::Scanning(Arc::clone(&progress));
+        self.stage = Stage::Scanning(Arc::clone(&progress), Box::default());
         self.root.clone_from(&root);
         let cancel = Arc::clone(&self.cancel);
         let services = self.services.clone();
@@ -239,12 +269,7 @@ impl SpacePage {
                     return;
                 }
                 page.stage = report.map_or(Stage::Start, |report| {
-                    Stage::Done(Box::new(Scanned {
-                        folders: report.children(0),
-                        report,
-                        at: 0,
-                        temporary: None,
-                    }))
+                    Stage::Done(Box::new(Scanned::new(report)))
                 });
                 cx.notify();
             });
@@ -253,13 +278,25 @@ impl SpacePage {
         // The numbers shown meanwhile.
         let counting = Arc::clone(&self.cancel);
         cx.spawn(async move |this, cx| {
+            let mut turn = 0_u32;
             loop {
                 cx.background_executor()
                     .timer(Duration::from_millis(150))
                     .await;
+                turn += 1;
                 let on = this.update(cx, |page, cx| {
+                    if counting.load(Ordering::Relaxed) {
+                        return false;
+                    }
+                    let Stage::Scanning(progress, shown) = &mut page.stage else {
+                        return false;
+                    };
+                    // Less often than the numbers: blocks that never rest can't be read.
+                    if turn % 4 == 2 {
+                        **shown = Scanned::new(progress.so_far());
+                    }
                     cx.notify();
-                    matches!(page.stage, Stage::Scanning(_)) && !counting.load(Ordering::Relaxed)
+                    true
                 });
                 if !on.unwrap_or(false) {
                     return;
@@ -350,6 +387,7 @@ impl SpacePage {
         if let Stage::Done(scanned) = &mut self.stage {
             scanned.at = ix;
             scanned.folders = scanned.report.children(ix);
+            scanned.below = scanned.report.below(ix, MAP_LEVELS);
             self.scroll.scroll_to_item(0, gpui::ScrollStrategy::Top);
             cx.notify();
         }
@@ -471,6 +509,7 @@ impl SpacePage {
             self.picked.remove(&found.path);
         }
         scanned.folders = scanned.report.children(scanned.at);
+        scanned.below = scanned.report.below(scanned.at, MAP_LEVELS);
         self.recycled = true;
         self.list_files();
         cx.notify();
@@ -542,6 +581,62 @@ fn marked(id: (&'static str, usize), icon: Icon, tip: String) -> AnyElement {
         .tooltip(crate::workspace::tooltip(tip))
         .child(sign(icon, theme::text_subtle()))
         .into_any_element()
+}
+
+/// A block of the map at `place`, with its name and size where they fit: side by side over what
+/// is in it (`opens`), or one under the other.
+fn block(
+    id: SharedString,
+    place: map::Place,
+    tone: gpui::Rgba,
+    name: &str,
+    size: String,
+    opens: bool,
+) -> gpui::Stateful<gpui::Div> {
+    let line = f32::from(theme::s_16());
+    let named = place.w >= 44. && place.h >= line + 4.;
+    let sized = place.w >= 56. && (opens || place.h >= line * 2. + 6.);
+    let selector = id.to_string();
+    div()
+        .id(id)
+        .debug_selector(move || selector)
+        .absolute()
+        .left(px(place.x))
+        .top(px(place.y))
+        // A hair of the ground between one block and the next.
+        .w(px((place.w - 1.5).max(1.)))
+        .h(px((place.h - 1.5).max(1.)))
+        .rounded(theme::r_4())
+        .border_1()
+        .border_color(theme::line())
+        .overflow_hidden()
+        .bg(tone)
+        .when(named, |d| {
+            d.px(theme::s_6())
+                .pt(theme::s_2())
+                .text_size(theme::fs_12())
+                .child(
+                    div()
+                        .flex()
+                        .gap_x(theme::s_6())
+                        .when(!opens, gpui::Styled::flex_col)
+                        .child(
+                            div()
+                                .min_w_0()
+                                .truncate()
+                                .font_weight(theme::FW_STRONG)
+                                .child(name.to_owned()),
+                        )
+                        .when(sized, |d| {
+                            d.child(
+                                div()
+                                    .flex_none()
+                                    .text_color(theme::text_muted())
+                                    .child(size),
+                            )
+                        }),
+                )
+        })
 }
 
 /// The height of a row of the lists.
@@ -674,6 +769,7 @@ impl SpacePage {
     fn render_scanning(
         &self,
         progress: &Progress,
+        shown: &Scanned,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -687,6 +783,8 @@ impl SpacePage {
             .and_then(|p| p.space)
             .map(|(free, total)| share(bytes, total.saturating_sub(free)).min(0.99));
         let title = t!("space.scanning", place = self.root.display()).into_owned();
+        let high = window.viewport_size().height;
+        let map = self.render_map(shown, high, high * 0.6, cx);
         div()
             .size_full()
             .flex()
@@ -695,7 +793,11 @@ impl SpacePage {
             .justify_center()
             .gap(theme::s_16())
             .p(theme::s_32())
-            .child(crate::workspace::companion::busy(84., window, cx))
+            .child(crate::workspace::companion::busy(
+                if map.is_some() { 56. } else { 84. },
+                window,
+                cx,
+            ))
             .child(
                 div()
                     .id("space-scanning")
@@ -723,6 +825,7 @@ impl SpacePage {
                     .key_stop()
                     .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.back_to_start(cx))),
             )
+            .children(map)
             .into_any_element()
     }
 
@@ -967,7 +1070,13 @@ impl SpacePage {
     }
 
     /// Row `row` of the folders: one of them, or the files loose in the one shown.
-    fn folder_row(scanned: &Scanned, row: usize, cx: &mut Context<Self>) -> Option<AnyElement> {
+    #[expect(clippy::too_many_lines, reason = "one row, left to right")]
+    fn folder_row(
+        &self,
+        scanned: &Scanned,
+        row: usize,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
         let whole = scanned.report.folder(scanned.at)?;
         let ix = scanned.folders.get(row).copied();
         let (name, bytes) = match ix {
@@ -978,6 +1087,7 @@ impl SpacePage {
             None => (t!("space.loose").into_owned(), whole.loose),
         };
         let part = share(bytes, whole.bytes);
+        let changed = ix.and_then(|ix| scanned.report.folder(ix)?.changed);
         let path = ix.map(|ix| scanned.report.path(ix));
         let system = path.as_deref().is_some_and(space::is_system_place);
         let icon = match ix {
@@ -1041,6 +1151,12 @@ impl SpacePage {
                                 }),
                         )
                         .child(meter(part, theme::signal())),
+                )
+                .child(
+                    small(self.when(changed))
+                        .w(theme::width_for_text(120.))
+                        .flex_none()
+                        .text_right(),
                 )
                 .children(Self::row_end(part, bytes))
                 .child(
@@ -1215,7 +1331,7 @@ impl SpacePage {
             cx.processor(|this, range: Range<usize>, _, cx| {
                 range
                     .filter_map(|row| match (&this.stage, this.tab) {
-                        (Stage::Done(scanned), Tab::Folders) => Self::folder_row(scanned, row, cx),
+                        (Stage::Done(scanned), Tab::Folders) => this.folder_row(scanned, row, cx),
                         _ => this.file_row(row, cx),
                     })
                     .collect()
@@ -1224,6 +1340,177 @@ impl SpacePage {
         scrolled(list, &self.scroll, &self.scrollbar_drag)
             .debug_selector(|| "space-list".to_owned())
             .into_any_element()
+    }
+
+    /// What the tab shows as blocks, each as large as what it takes: the folders with those in
+    /// them, or the files. None in a low window, where the list needs the room.
+    fn render_map(
+        &self,
+        scanned: &Scanned,
+        window_high: Pixels,
+        high: Pixels,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        if window_high < theme::scaled_px(620.) {
+            return None;
+        }
+        let size = self.map.get();
+        let room = map::Place {
+            x: 0.,
+            y: 0.,
+            w: f32::from(size.width),
+            h: f32::from(size.height),
+        };
+        let mut blocks = Vec::new();
+        if self.tab == Tab::Folders {
+            self.folder_blocks(
+                scanned,
+                scanned.at,
+                room,
+                (0, theme::wash()),
+                &mut blocks,
+                cx,
+            );
+        } else {
+            self.file_blocks(room, &mut blocks, cx);
+        }
+        if blocks.is_empty() && size.width > px(0.) {
+            return None;
+        }
+        let measure = {
+            let (size, this) = (Rc::clone(&self.map), cx.entity().downgrade());
+            canvas(
+                move |bounds, _, cx| {
+                    if size.replace(bounds.size) != bounds.size {
+                        cx.defer(move |cx| {
+                            let _ = this.update(cx, |_, cx| cx.notify());
+                        });
+                    }
+                },
+                |_, (), _, _| {},
+            )
+            .absolute()
+            .inset_0()
+        };
+        Some(
+            div()
+                .id("space-map")
+                .debug_selector(|| "space-map".to_owned())
+                // The list under it says the same to a screen reader and takes the keys.
+                .a11y(gpui::Role::Image, t!("space.map"))
+                .relative()
+                .flex_none()
+                .w_full()
+                .h(high)
+                .rounded(theme::r_8())
+                .overflow_hidden()
+                .child(measure)
+                .children(blocks)
+                .into_any_element(),
+        )
+    }
+
+    /// The blocks of the folders in the one at `at` and of its loose files, in `room`; `depth`
+    /// folders into the map, over the color `tone`.
+    fn folder_blocks(
+        &self,
+        scanned: &Scanned,
+        at: usize,
+        room: map::Place,
+        (depth, tone): (u8, gpui::Rgba),
+        blocks: &mut Vec<AnyElement>,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(whole) = scanned.report.folder(at) else {
+            return;
+        };
+        let mut parts: Vec<(Option<usize>, u64)> = scanned
+            .below
+            .get(&at)
+            .into_iter()
+            .flatten()
+            .filter_map(|&ix| Some((Some(ix), scanned.report.folder(ix)?.bytes)))
+            .collect();
+        if whole.loose > 0 {
+            let place = parts.partition_point(|(_, bytes)| *bytes >= whole.loose);
+            parts.insert(place, (None, whole.loose));
+        }
+        // Still counting: the numbers are at least that, and there is nothing to go into yet.
+        let live = matches!(self.stage, Stage::Scanning(..));
+        let sizes: Vec<u64> = parts.iter().map(|(_, bytes)| *bytes).collect();
+        let places = map::places(&sizes, room, MAP_LEAST);
+        for (rank, ((ix, bytes), place)) in parts.into_iter().zip(places).enumerate() {
+            // The biggest ones stand out; what is in a folder is a little lighter than it.
+            let tone = match (ix, depth) {
+                (None, _) => theme::wash_strong(),
+                (Some(_), 0) => {
+                    let strength = [0.46, 0.36, 0.28, 0.22, 0.17];
+                    let strength = strength.get(rank).copied().unwrap_or(0.12);
+                    theme::blend(theme::paper(), theme::signal(), strength)
+                }
+                (Some(_), _) => theme::blend(tone, theme::text(), 0.06),
+            };
+            let name = ix.map_or_else(
+                || t!("space.loose").into_owned(),
+                |ix| scanned.report.name(ix).to_owned(),
+            );
+            let head = f32::from(theme::s_20());
+            let inner = place.inside(f32::from(theme::s_2()), head);
+            let opens = ix.is_some_and(|ix| scanned.below.contains_key(&ix))
+                && inner.w >= 48.
+                && inner.h >= 28.;
+            let size = format!("{}{}", format_size(bytes), if live { "+" } else { "" });
+            let tip = format!("{name} · {size} · {}", percent(share(bytes, whole.bytes)));
+            let id = SharedString::from(format!("space-block-{at}-{rank}"));
+            let block =
+                block(id, place, tone, &name, size, opens).tooltip(crate::workspace::tooltip(tip));
+            blocks.push(match ix {
+                Some(ix) if !live => block
+                    .cursor_pointer()
+                    .hover(|s| s.border_color(theme::signal()))
+                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.enter(ix, cx)))
+                    .into_any_element(),
+                _ => block.into_any_element(),
+            });
+            if let Some(ix) = ix.filter(|_| opens) {
+                self.folder_blocks(scanned, ix, inner, (depth + 1, tone), blocks, cx);
+            }
+        }
+    }
+
+    /// The blocks of the files listed, in the color of their kind; a press picks one, as in the
+    /// list.
+    fn file_blocks(&self, room: map::Place, blocks: &mut Vec<AnyElement>, cx: &mut Context<Self>) {
+        let mut files: Vec<&Found> = self.files.iter().collect();
+        files.sort_by_key(|f| std::cmp::Reverse(f.bytes));
+        files.truncate(MAP_FILES);
+        let sizes: Vec<u64> = files.iter().map(|f| f.bytes).collect();
+        let places = map::places(&sizes, room, MAP_LEAST);
+        for (rank, (found, place)) in files.into_iter().zip(places).enumerate() {
+            let name = found.path.file_name().unwrap_or_default().to_string_lossy();
+            let ext = found.path.extension().unwrap_or_default();
+            let kind = Category::of_extension(&ext.to_string_lossy().to_lowercase());
+            let picked = self.picked.contains(&found.path);
+            let strength = if picked { 0.7 } else { 0.34 };
+            let tone = theme::blend(theme::paper(), category_color(kind), strength);
+            let id = SharedString::from(format!("space-file-block-{rank}"));
+            let tip = format!("{} · {}", found.path.display(), format_size(found.bytes));
+            let block = block(id, place, tone, &name, format_size(found.bytes), false)
+                .tooltip(crate::workspace::tooltip(tip))
+                .when(picked, |d| d.border_color(theme::text()));
+            blocks.push(if found.kept {
+                block.opacity(0.6).into_any_element()
+            } else {
+                let path = found.path.clone();
+                block
+                    .cursor_pointer()
+                    .hover(|s| s.border_color(theme::signal()))
+                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        this.pick(&path, cx);
+                    }))
+                    .into_any_element()
+            });
+        }
     }
 
     /// What can be done with what is picked.
@@ -1322,8 +1609,14 @@ impl SpacePage {
             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.pick_all(cx)))
     }
 
-    fn render_scanned(&self, scanned: &Scanned, cx: &mut Context<Self>) -> AnyElement {
+    fn render_scanned(
+        &self,
+        scanned: &Scanned,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         crate::keynav::set_view(None);
+        let high = window.viewport_size().height;
         div()
             .size_full()
             .p(theme::s_20())
@@ -1336,6 +1629,7 @@ impl SpacePage {
             .when(self.tab == Tab::Folders, |d| {
                 d.child(Self::render_trail(scanned, cx))
             })
+            .children(self.render_map(scanned, high, high * 0.36, cx))
             .child(self.render_list(scanned, cx))
             .children(self.render_bar(cx))
             .into_any_element()
@@ -1347,8 +1641,8 @@ impl Render for SpacePage {
         crate::redraw::drawing(cx.entity_id());
         let body = match &self.stage {
             Stage::Start => self.render_start(cx),
-            Stage::Scanning(progress) => self.render_scanning(progress, window, cx),
-            Stage::Done(scanned) => self.render_scanned(scanned, cx),
+            Stage::Scanning(progress, shown) => self.render_scanning(progress, shown, window, cx),
+            Stage::Done(scanned) => self.render_scanned(scanned, window, cx),
         };
         div()
             .id("space")

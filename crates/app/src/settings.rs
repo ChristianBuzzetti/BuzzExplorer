@@ -1202,6 +1202,10 @@ pub(crate) struct Settings {
     pub(crate) boberto_shown: bool,
     /// Only the button that brings him back is there.
     pub(crate) boberto_folded: bool,
+    /// The computer's state is in the title row (`workspace/strip.rs`).
+    pub(crate) status_strip: bool,
+    /// Shift opens the wheel while files are dragged (`explorer/dnd/wheel.rs`).
+    pub(crate) drag_wheel: bool,
     /// What he wears and does, by the names his engine keeps it under (`boberto.rs`).
     pub(crate) boberto: std::collections::BTreeMap<String, String>,
     /// Whose icons files, folders and drives have.
@@ -1605,6 +1609,8 @@ impl Default for Settings {
             // The tests of the sidebar were written without him; his own turn him on.
             boberto_shown: !cfg!(test),
             boberto_folded: false,
+            status_strip: !cfg!(test),
+            drag_wheel: true,
             boberto: std::collections::BTreeMap::new(),
             logo_mask: None,
             logo_mouth: None,

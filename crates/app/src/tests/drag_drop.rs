@@ -1206,6 +1206,12 @@ fn shift_moves_a_file_dragged_to_another_drive(cx: &mut TestAppContext) {
     fs.insert_dir(r"C:\a", vec![]);
     let shell = Arc::new(FakeShell::default());
     let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"D:\src");
+    // With the wheel on, Shift opens it first; past its edge the keys say this too.
+    cx.update(|_, cx| {
+        crate::settings::SettingsStore::global(cx).update(cx, |s, cx| {
+            s.update(|settings| settings.drag_wheel = false, cx);
+        });
+    });
     let first = ws.update(cx, |ws, _| ws.active_view().clone());
     wait_until(cx, &first, "load", loaded(r"D:\src"));
     first.update(cx, |_, cx| {
@@ -1758,5 +1764,57 @@ fn the_drop_menu_lists_the_folders_drop_handlers(cx: &mut TestAppContext) {
     assert!(
         shell.ops().is_empty(),
         "nothing moved or copied by BuzzExplorer"
+    );
+}
+
+/// Shift during a drag opens the wheel: let go on a slice, that is done with the files; past its
+/// edge it is gone, until Shift is pressed again.
+#[gpui::test]
+#[cfg_attr(not(windows), ignore = "written with Windows paths")]
+fn shift_opens_the_wheel_during_a_drag(cx: &mut TestAppContext) {
+    use gpui::{Modifiers, MouseButton, point, px};
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\o", vec![file("a.txt", 1), file("b.txt", 1)]);
+    let shell = Arc::new(FakeShell::default());
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\o");
+    let view = ws.update(cx, |ws, _| ws.active_view().clone());
+    wait_until(cx, &view, "load", loaded(r"C:\o"));
+    cx.run_until_parked();
+    let (bounds, row) = view.update(cx, |v, _| (v.list_bounds_for_test(), v.row_height()));
+    let start = point(bounds.left() + px(60.), bounds.top() + row * 1.5);
+    let shift = Modifiers::shift();
+    let go = |cx: &mut gpui::VisualTestContext, at, keys| {
+        cx.simulate_mouse_move(at, Some(MouseButton::Left), keys);
+        cx.run_until_parked();
+    };
+    cx.simulate_mouse_down(start, MouseButton::Left, Modifiers::none());
+    let at = start + point(px(20.), px(4.));
+    go(cx, at, Modifiers::none());
+    assert!(cx.debug_bounds("drag-wheel").is_none());
+    cx.simulate_modifiers_change(shift);
+    cx.run_until_parked();
+    go(cx, at, shift);
+    assert!(cx.debug_bounds("drag-wheel").is_some(), "Shift opens it");
+    go(cx, at + point(px(600.), px(0.)), shift);
+    assert!(cx.debug_bounds("drag-wheel").is_none(), "past its edge");
+    go(cx, at, shift);
+    assert!(
+        cx.debug_bounds("drag-wheel").is_none(),
+        "Shift is still held"
+    );
+    cx.simulate_modifiers_change(Modifiers::none());
+    cx.simulate_modifiers_change(shift);
+    cx.run_until_parked();
+    go(cx, at, shift);
+    let recycle = cx.debug_bounds("wheel-slice-4").expect("its slices");
+    go(cx, recycle.center(), shift);
+    cx.simulate_mouse_up(recycle.center(), MouseButton::Left, shift);
+    cx.run_until_parked();
+    assert!(cx.debug_bounds("drag-wheel").is_none());
+    let ops = shell.ops();
+    assert!(
+        matches!(&ops[..], [crate::shell::FileOp::Delete { paths, recycle: true, .. }]
+            if paths == &[Path::new(r"C:\o\b.txt")]),
+        "{ops:?}"
     );
 }

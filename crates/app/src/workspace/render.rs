@@ -339,11 +339,13 @@ impl Render for Workspace {
             )
             // Pressing or releasing Ctrl/Shift/Alt during a drag updates the drop action shown on
             // the drag card at once (#1474).
-            .on_modifiers_changed(|_, window, cx| {
+            .on_modifiers_changed(|e, window, cx| {
+                crate::explorer::wheel::keys_changed(e.modifiers, window, cx);
                 crate::explorer::keys_changed_mid_drag(window, cx);
             })
             .child(body)
             .child(Self::watch_pointer_exit(cx))
+            .children(self.render_status_strip(window, cx))
             .children(self.render_split_drop_zone(cx))
             // Horizontal tabs: the pin zone floats under the start of the strip, where the pinned
             // tabs are, without moving the tabs.
@@ -367,6 +369,7 @@ impl Render for Workspace {
             .children(self.render_drag_out_watch(cx))
             .children(Self::render_drag_end_watch(cx))
             .children(self.render_tab_drop_watch(cx))
+            .children(crate::explorer::wheel::render(window, cx))
             .children(editor)
             .children(sidebar_menu)
             .children(place_menu)
@@ -454,6 +457,9 @@ impl Workspace {
     /// itself did: a dialog that fades in, or Boberto over the bottom row, leaves the files under
     /// them as they were painted. A screen reader's tree is made anew with every frame, so while
     /// one is attached everything is.
+    ///
+    /// `view`'s own root is `size_full`: kept, it isn't in the row it would grow in (`flex_1`),
+    /// and it would jump between two widths as it is drawn anew and kept.
     pub(super) fn kept<V: Render>(&self, view: &Entity<V>) -> AnyElement {
         if self.draws_all {
             view.clone().into_any_element()

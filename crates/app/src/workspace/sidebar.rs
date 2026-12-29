@@ -61,7 +61,8 @@ mod tiles;
 mod tree;
 mod tree_run;
 
-pub(super) use favorites::{favorite_label, home_favorites, recycle_menu};
+pub(crate) use favorites::favorite_label;
+pub(super) use favorites::{home_favorites, recycle_menu};
 pub(super) use foot::{Place as DrawnAt, Shape, noting};
 pub(super) use layout::{SectionRuns, TABS_GIVE_WAY, scrolling};
 pub(super) use menu::{MenuFor, SidebarMenu, file_menu};

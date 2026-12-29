@@ -1615,6 +1615,11 @@ const SHARED_STATE: &[(&str, &str)] = &[
         "a language's texts, unpacked once; never change",
     ),
     (
+        "tray.rs FOLDERS",
+        "the folders the notification area icon's menu offers, read as it opens; never drawn by a \
+         view",
+    ),
+    (
         "commands.rs KEPT",
         "the keys shown in menu rows, each kept once as a text; never drawn itself",
     ),
@@ -1853,6 +1858,14 @@ const NOT_DRAWN: &[(&str, &str)] = &[
     (
         "boberto.rs Shared",
         "only where the one entity is found; its views observe the entity itself",
+    ),
+    (
+        "explorer/dnd/wheel.rs Wheel",
+        "drawn by the window only; every change to what shows refreshes it",
+    ),
+    (
+        "workspace/strip.rs Feed",
+        "only where the one entity is found; the strips observe the entity itself",
     ),
     (
         "explorer/ahead.rs OpeningList",

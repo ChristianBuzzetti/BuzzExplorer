@@ -51,6 +51,7 @@ mod context_menu;
 mod exclude_box;
 mod files;
 mod general;
+pub(super) use general::portable_text;
 mod own_commands;
 mod registry;
 mod reset;
@@ -513,7 +514,7 @@ fn page_title(def: &PageDef) -> SharedString {
 }
 
 impl Workspace {
-    pub(super) fn open_settings(
+    pub(crate) fn open_settings(
         &mut self,
         _: &OpenSettings,
         window: &mut Window,
@@ -548,6 +549,11 @@ impl Workspace {
     /// Opens Settings on the context menu's page, where one's own commands are.
     pub(super) fn open_settings_for_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.open_settings_on(registry::PageId::ContextMenu, window, cx);
+    }
+
+    /// Opens Settings on the page with the update card.
+    pub(crate) fn open_update_card(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.open_settings_on(registry::PageId::About, window, cx);
     }
 
     fn open_settings_on(
@@ -1646,9 +1652,9 @@ impl Render for SettingsPanel {
             .on_action(cx.listener(Self::prev_control))
             .on_action(cx.listener(Self::other_area))
             .on_action(cx.listener(Self::focus_settings_search))
-            .flex_1()
+            .debug_selector(|| "settings-page".to_owned())
+            .size_full()
             .min_w_0()
-            .h_full()
             .flex()
             .flex_col()
             .children(top_bar)

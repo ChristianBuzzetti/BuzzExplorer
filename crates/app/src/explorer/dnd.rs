@@ -62,6 +62,7 @@ use super::{Explorer, spawn_thread, typed_icon};
 
 mod hold;
 mod shortcut;
+pub(crate) mod wheel;
 mod writable;
 use crate::recycle_bin::RecycleBin;
 use crate::shell::{DragImage, DragImageRequest, RecycledItem};
@@ -502,6 +503,7 @@ impl DragPreview {
         grab: gpui::Point<gpui::Pixels>,
         cx: &mut App,
     ) -> Self {
+        wheel::drag_began(cx);
         if dragged.recycled.is_some() {
             return Self::start_recycled(dragged, grab, cx);
         }
@@ -786,6 +788,11 @@ impl DragPreview {
     /// policy's answer for the place under it, naming its folder), and the keys that change that,
     /// where they do. Over no place that answered, it says to drag onto a folder.
     fn action_lines(window: &Window, cx: &App) -> (gpui::Div, Option<gpui::Div>) {
+        if let Some(chosen) = wheel::chosen(cx) {
+            let line = div().flex().items_center().gap(theme::s_6());
+            let line = line.text_size(theme::fs_12()).child(chosen);
+            return (line, None);
+        }
         let place = hovered_at(window.mouse_position(), cx);
         let decision = place.map(|p| p.decision);
         let dest = place.and_then(|p| p.dest.as_deref());
@@ -2008,7 +2015,7 @@ fn passed<T: 'static>(
     window: &mut Window,
     cx: &mut App,
 ) -> bool {
-    if e.bounds.contains(&e.event.position) {
+    if e.bounds.contains(&e.event.position) && !wheel::is_open(cx) {
         return false;
     }
     report(place, None, e, cx);

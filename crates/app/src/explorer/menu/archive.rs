@@ -343,7 +343,7 @@ impl Explorer {
     }
 
     /// Zips `targets` into the folder `parent`.
-    fn compress_into(
+    pub(in crate::explorer) fn compress_into(
         &mut self,
         targets: &[(PathBuf, bool)],
         parent: PathBuf,

@@ -149,6 +149,11 @@ impl Workspace {
         view.update(cx, |e, _| e.printers = Printers::HandOver);
     }
 
+    /// How many tabs the window has: the place after the last one.
+    pub(crate) const fn tabs_len(&self) -> usize {
+        self.tabs.len()
+    }
+
     /// Opens `path` in a new tab from the content of tab `opener`: it goes right after that tab,
     /// and later ones opened in the background from it go after the earlier ones, in the order
     /// they were opened. Anything not opened from a tab's content goes at the end instead.

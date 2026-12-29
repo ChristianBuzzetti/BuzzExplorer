@@ -85,6 +85,12 @@ pub(crate) use super::port::sys::{
 #[cfg(windows)]
 pub(crate) use super::windows::{system_display_locale, text_locale, ui_locale, user_locale_name};
 
+// The strip in the title row: what the computer is doing, and the date and time in a language
+#[cfg(not(windows))]
+pub(crate) use super::unported::sys::{StatusReader, status_clock};
+#[cfg(windows)]
+pub(crate) use arke_platform::windows::status::{Reader as StatusReader, clock as status_clock};
+
 // System UI preferences
 #[cfg(not(windows))]
 pub(crate) use super::port::sys::keyboard_cues_always;

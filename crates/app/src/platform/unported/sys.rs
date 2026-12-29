@@ -924,3 +924,23 @@ pub(crate) const fn runs_with_dropped_files(_ext: &str) -> bool {
 pub(crate) fn registered_type_name(_ext: &str) -> Option<String> {
     None
 }
+
+/// The computer's state isn't read here: the strip in the title row has nothing to show.
+#[derive(Default)]
+pub(crate) struct StatusReader;
+
+impl StatusReader {
+    pub(crate) const fn new() -> Self {
+        Self
+    }
+
+    pub(crate) fn read(&mut self) -> arke_platform::status::Status {
+        arke_platform::status::Status::default()
+    }
+
+    pub(crate) const fn ask(&mut self, _: arke_platform::status::Ask) {}
+}
+
+pub(crate) const fn status_clock(_: &str) -> (String, String) {
+    (String::new(), String::new())
+}

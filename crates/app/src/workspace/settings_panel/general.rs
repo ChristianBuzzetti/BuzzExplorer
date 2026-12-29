@@ -45,12 +45,21 @@ pub(super) fn language(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEleme
 
 /// A portable copy writes nothing outside its folder: this says why what would is off (#345).
 /// Only drawn in a portable copy (`registry.rs`).
+/// Why the options that would write to Windows are off in this copy.
+pub(in crate::workspace) fn portable_text() -> String {
+    if crate::paths::from_store() {
+        t!("settings.from_store").into_owned()
+    } else {
+        t!("settings.portable").into_owned()
+    }
+}
+
 pub(super) fn portable_note(_: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
     div()
         .px(theme::s_4())
         .text_size(theme::fs_12())
         .text_color(theme::text_subtle())
-        .child(readable(t!("settings.portable").into_owned()))
+        .child(readable(portable_text()))
         .into_any_element()
 }
 

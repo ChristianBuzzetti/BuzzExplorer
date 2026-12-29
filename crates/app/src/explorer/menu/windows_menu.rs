@@ -828,7 +828,11 @@ impl Explorer {
     /// isn't run in the menu's process ([`SHARE_VERB`]).
     ///
     /// [`SHARE_VERB`]: crate::shell::SHARE_VERB
-    pub(super) fn share_files(&mut self, targets: &[(PathBuf, bool)], cx: &mut Context<Self>) {
+    pub(in crate::explorer) fn share_files(
+        &mut self,
+        targets: &[(PathBuf, bool)],
+        cx: &mut Context<Self>,
+    ) {
         let files: Vec<PathBuf> = targets.iter().map(|(path, _)| path.clone()).collect();
         let title = match files.as_slice() {
             [file] => file

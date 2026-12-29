@@ -319,7 +319,6 @@ pub(super) fn row_over(
 /// [`row_over`] for a row under another card's title: the choices under the row's own title.
 pub(super) fn sub_row_over(
     title: Cow<'static, str>,
-    desc: Option<Cow<'static, str>>,
     chosen: Option<String>,
     body: AnyElement,
 ) -> AnyElement {
@@ -331,7 +330,7 @@ pub(super) fn sub_row_over(
     div()
         .flex()
         .flex_col()
-        .child(sub_row_with(title, desc, chosen))
+        .child(sub_row_with(title, None, chosen))
         .child(
             div()
                 .pl(under_title())

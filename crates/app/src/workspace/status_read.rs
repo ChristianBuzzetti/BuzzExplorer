@@ -56,7 +56,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         let text = if crate::paths::is_portable() {
-            t!("settings.portable").into_owned()
+            super::settings_panel::portable_text()
         } else {
             let state = if crate::tray::toggle_takeover(cx) {
                 t!("onboarding.on")
