@@ -130,7 +130,89 @@ pub(crate) fn windows_credentials_target_name(url: &str) -> String {
     format!("zed:url={}", url)
 }
 
+/// BuzzExplorer: a picture shown for a cursor instead of the system's.
+pub struct OwnCursor {
+    /// How many pixels it is on each side.
+    pub side: u32,
+    /// The pixel of it that points.
+    pub at: (u32, u32),
+    /// Its pixels, as `RenderImage` has them: BGRA, not premultiplied.
+    pub pixels: Vec<u8>,
+}
+
+/// The user's cursors, and the ones they took the place of: a window may still show one of those
+/// until the pointer moves, so they go with the next change.
+#[derive(Default)]
+struct OwnCursors {
+    now: Vec<(CursorStyle, SafeCursor)>,
+    before: Vec<(CursorStyle, SafeCursor)>,
+}
+
+static OWN_CURSORS: std::sync::Mutex<OwnCursors> = std::sync::Mutex::new(OwnCursors {
+    now: Vec::new(),
+    before: Vec::new(),
+});
+
+/// BuzzExplorer: these are shown for their styles from the next move of the pointer on, and the
+/// system's for the others.
+pub fn set_own_cursors(cursors: &[(CursorStyle, OwnCursor)]) {
+    let now = cursors
+        .iter()
+        .filter_map(|(style, cursor)| Some((*style, make_cursor(cursor).log_err()?.into())))
+        .collect();
+    let mut own = OWN_CURSORS.lock().unwrap_or_else(|e| e.into_inner());
+    let before = std::mem::replace(&mut own.now, now);
+    for (_, gone) in std::mem::replace(&mut own.before, before) {
+        unsafe { DestroyCursor(*gone) }.log_err();
+    }
+}
+
+fn make_cursor(cursor: &OwnCursor) -> anyhow::Result<HCURSOR> {
+    use windows::Win32::Graphics::Gdi::{
+        BI_RGB, BITMAPINFO, BITMAPINFOHEADER, CreateBitmap, CreateDIBSection, DIB_RGB_COLORS,
+        DeleteObject,
+    };
+    let side = i32::try_from(cursor.side)?;
+    let bytes = cursor.side as usize * cursor.side as usize * 4;
+    anyhow::ensure!(side > 0 && cursor.pixels.len() == bytes, "not {side} by {side} pixels");
+    let info = BITMAPINFO {
+        bmiHeader: BITMAPINFOHEADER {
+            biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
+            biWidth: side,
+            // From the top.
+            biHeight: -side,
+            biPlanes: 1,
+            biBitCount: 32,
+            biCompression: BI_RGB.0,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    unsafe {
+        let mut bits = std::ptr::null_mut();
+        let color = CreateDIBSection(None, &info, DIB_RGB_COLORS, &mut bits, None, 0)?;
+        std::ptr::copy_nonoverlapping(cursor.pixels.as_ptr(), bits.cast::<u8>(), bytes);
+        let mask = CreateBitmap(side, side, 1, 1, None);
+        let made = CreateIconIndirect(&ICONINFO {
+            fIcon: false.into(),
+            xHotspot: cursor.at.0,
+            yHotspot: cursor.at.1,
+            hbmMask: mask,
+            hbmColor: color,
+        });
+        let _ = DeleteObject(color.into());
+        let _ = DeleteObject(mask.into());
+        Ok(HCURSOR(made?.0))
+    }
+}
+
 pub(crate) fn load_cursor(style: CursorStyle) -> Option<HCURSOR> {
+    // BuzzExplorer: the user's own first.
+    if let Ok(own) = OWN_CURSORS.lock()
+        && let Some((_, cursor)) = own.now.iter().find(|(of, _)| *of == style)
+    {
+        return Some(**cursor);
+    }
     static ARROW: OnceLock<SafeCursor> = OnceLock::new();
     static IBEAM: OnceLock<SafeCursor> = OnceLock::new();
     static CROSS: OnceLock<SafeCursor> = OnceLock::new();

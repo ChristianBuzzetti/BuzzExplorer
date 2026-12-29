@@ -40,7 +40,10 @@ impl Render for Workspace {
         crate::redraw::drawing(cx.entity_id());
         crate::frame_probe::frame_started();
         crate::a11y::sync(window);
-        self.draws_all = std::mem::take(&mut self.changed) || window.is_a11y_active();
+        // The layout editor draws from where each control says it was laid out this frame
+        // (`layout/marks.rs`), which one that is kept doesn't: its handles came and went.
+        self.draws_all =
+            std::mem::take(&mut self.changed) || window.is_a11y_active() || self.edit.is_some();
         let covered = self.covered();
         self.sidebar
             .update(cx, |s, cx| s.rest_companions(covered, cx));
@@ -269,6 +272,9 @@ impl Render for Workspace {
                 this.open_home(false, window, cx);
             }))
             .on_action(cx.listener(|this, _: &OpenSpace, window, cx| this.open_space(window, cx)))
+            .on_action(cx.listener(|this, _: &super::ToggleVoice, window, cx| {
+                this.toggle_voice(window, cx);
+            }))
             // Back and forward on a page, as the mouse buttons there: the pane steps through its
             // history, pages included.
             .on_action(cx.listener(|this, a: &crate::explorer::GoBack, window, cx| {
@@ -382,6 +388,7 @@ impl Render for Workspace {
                     .children(self.render_update_notice(cx))
                     .children(self.render_updated_notice(cx)),
             })
+            .children(self.render_voice(cx))
             .children(self.render_recycle_ask())
             .children(self.dialogs.studio())
             .children(self.dialogs.net())
@@ -471,8 +478,9 @@ impl Workspace {
     }
 
     /// Something is over the whole window: what lives in the sidebar stands still behind it.
-    fn covered(&self) -> bool {
-        self.dialogs.studio().is_some()
+    pub(super) fn covered(&self) -> bool {
+        self.edit.is_some()
+            || self.dialogs.studio().is_some()
             || self.dialogs.net().is_some()
             || self.dialogs.archive_password().is_some()
             || self.saved.card().is_some()

@@ -6,8 +6,8 @@
 //!
 //! With its last window closed Arke keeps running in the background; without an icon there's no
 //! sign of it and no way to bring it back or quit.
-//! - Left click brings the window back. Right click shows a menu: the user's folders, some pages,
-//!   updates, starting again and quitting.
+//! - Left click brings the window back. Right click asks for the menu, which the app draws
+//!   (`crates/app/src/tray/menu.rs`).
 //! - The icon is the exe's own resource (id 1); no separate file.
 //! - Re-added automatically when Explorer restarts (taskbar recreated).
 //! - Windows notifications come from it ([`notify`]): unlike the toast API they need no Start menu
@@ -22,7 +22,6 @@
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU32, Ordering};
 
-use arke_core::wide;
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Shell::{
@@ -30,12 +29,10 @@ use windows::Win32::UI::Shell::{
     NIN_BALLOONHIDE, NIN_BALLOONTIMEOUT, NIN_BALLOONUSERCLICK, NOTIFYICONDATAW, Shell_NotifyIconW,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    AppendMenuW, ChangeWindowMessageFilterEx, CreatePopupMenu, CreateWindowExW, DefWindowProcW,
-    DestroyWindow, GetCursorPos, GetSystemMetrics, HICON, HMENU, IMAGE_ICON, LR_DEFAULTCOLOR,
-    LoadIconW, LoadImageW, MF_CHECKED, MF_POPUP, MF_SEPARATOR, MF_STRING, MF_UNCHECKED,
-    MSGFLT_ALLOW, RegisterClassW, RegisterWindowMessageW, SM_CXSMICON, SetForegroundWindow,
-    SetTimer, TPM_NONOTIFY, TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenu, WM_APP, WM_CLOSE,
-    WM_LBUTTONUP, WM_RBUTTONUP, WM_TIMER, WNDCLASSW, WS_EX_TOOLWINDOW, WS_POPUP,
+    ChangeWindowMessageFilterEx, CreateWindowExW, DefWindowProcW, DestroyWindow, GetCursorPos,
+    GetSystemMetrics, HICON, IMAGE_ICON, LR_DEFAULTCOLOR, LoadIconW, LoadImageW, MSGFLT_ALLOW,
+    RegisterClassW, RegisterWindowMessageW, SM_CXSMICON, SetForegroundWindow, SetTimer, WM_APP,
+    WM_CLOSE, WM_LBUTTONUP, WM_RBUTTONUP, WM_TIMER, WNDCLASSW, WS_EX_TOOLWINDOW, WS_POPUP,
 };
 use windows::core::{Owned, PCWSTR, w};
 
@@ -45,13 +42,7 @@ use crate::tray::TrayCommand;
 const WM_TRAY: u32 = WM_APP + 1;
 const ICON_ID: u32 = 1;
 
-/// Gives the menu's lines as it opens, in the user's language: with the version of the update found
-/// (if any) and whether "Open folders in Arke" is on.
-pub type MenuOf = fn(Option<&str>, bool) -> Vec<Line>;
-
 static COMMANDS: OnceLock<flume::Sender<TrayCommand>> = OnceLock::new();
-/// Gives the menu; set by [`install`].
-static MENU: OnceLock<MenuOf> = OnceLock::new();
 static WINDOW: AtomicIsize = AtomicIsize::new(0);
 /// The icon is only there for a notification: the setting has it off.
 static FOR_NOTICE: AtomicBool = AtomicBool::new(false);
@@ -60,10 +51,6 @@ static UNNAMED: AtomicBool = AtomicBool::new(false);
 /// Takes such an icon away when Windows never said that its notification is gone.
 const NOTICE_TIMER: usize = 1;
 const NOTICE_AT_MOST_MS: u32 = 60_000;
-/// Whether "Open folders in Arke" is on, for the menu's check mark.
-static TAKEOVER: AtomicBool = AtomicBool::new(false);
-/// Version of an update that was found and isn't installed, for the menu.
-static UPDATE: parking_lot::Mutex<Option<String>> = parking_lot::Mutex::new(None);
 /// Message Windows broadcasts when the taskbar is recreated (id registered at runtime)
 static TASKBAR_CREATED: AtomicU32 = AtomicU32::new(0);
 /// Who is told when the taskbar is created again ([`follow_taskbar_restarts`]).
@@ -76,15 +63,12 @@ pub fn follow_taskbar_restarts(tx: Option<flume::Sender<()>>) {
     *RESTARTS.lock() = tx;
 }
 
-/// Set up the command receiver (once); `menu` gives the menu's lines each time it opens. Show
-/// the icon separately with [`set_visible`]. `unnamed`: this copy has no shortcut of the
+/// Set up the command receiver (once). Show the icon separately with [`set_visible`]. `unnamed`: this copy has no shortcut of the
 /// installer's, which tells Windows its name for notifications. Call on the UI thread.
-pub fn install(menu: MenuOf, unnamed: bool) -> Option<flume::Receiver<TrayCommand>> {
+pub fn install(unnamed: bool) -> Option<flume::Receiver<TrayCommand>> {
     let (tx, rx) = flume::unbounded();
     COMMANDS.set(tx).ok()?;
     UNNAMED.store(unnamed, Ordering::Relaxed);
-    // Ignored: only the first install gets here (COMMANDS is set once), and it sets this.
-    let _ = MENU.set(menu);
     Some(rx)
 }
 
@@ -220,16 +204,6 @@ fn make_window() -> Option<HWND> {
     Some(hwnd)
 }
 
-/// Tells the menu whether "Open folders in Arke" is on (shown as a check mark).
-pub fn set_takeover(on: bool) {
-    TAKEOVER.store(on, Ordering::Relaxed);
-}
-
-/// Tells the menu about an update that was found (`None` once there is none to offer).
-pub fn set_update(version: Option<String>) {
-    *UPDATE.lock() = version;
-}
-
 /// Remove the icon (before quitting or when the setting is turned off). No-op if never added.
 pub fn remove() {
     let raw = WINDOW.swap(0, Ordering::Relaxed);
@@ -317,96 +291,17 @@ fn send(command: TrayCommand) {
     }
 }
 
-/// One line of the menu.
-pub enum Line {
-    /// Asks for this when chosen.
-    Entry(String, TrayCommand),
-    /// The same, with a check mark while it is on.
-    Switch(String, TrayCommand, bool),
-    /// A menu of its own.
-    Menu(String, Vec<Self>),
-    /// A line between two groups.
-    Separator,
-}
-
-/// A menu of `lines`. What each entry asks for goes to the end of `asks`, its place there and one
-/// more its number in the menu.
-fn build(lines: Vec<Line>, asks: &mut Vec<TrayCommand>) -> windows::core::Result<Owned<HMENU>> {
-    // SAFETY: a new popup menu; nothing is passed.
-    let menu = unsafe { CreatePopupMenu() }?;
-    // SAFETY: the menu was just created and only this function holds it; destroyed on drop.
-    let menu = unsafe { Owned::new(menu) };
-    for line in lines {
-        let (flags, id, text) = match line {
-            Line::Entry(text, ask) => {
-                asks.push(ask);
-                (MF_STRING, asks.len(), text)
-            }
-            Line::Switch(text, ask, on) => {
-                asks.push(ask);
-                let checked = if on { MF_CHECKED } else { MF_UNCHECKED };
-                (MF_STRING | checked, asks.len(), text)
-            }
-            Line::Menu(text, lines) => {
-                let inner = build(lines, asks)?;
-                let text = wide(&text);
-                // SAFETY: both menus are ours; the string outlives the call.
-                unsafe { AppendMenuW(*menu, MF_POPUP, inner.0 as usize, PCWSTR(text.as_ptr())) }?;
-                // It goes with the menu it is in now.
-                std::mem::forget(inner);
-                continue;
-            }
-            Line::Separator => (MF_SEPARATOR, 0, String::new()),
-        };
-        let text = wide(&text);
-        // SAFETY: the menu is ours; the string outlives the call.
-        unsafe { AppendMenuW(*menu, flags, id, PCWSTR(text.as_ptr())) }?;
-    }
-    Ok(menu)
-}
-
-/// Context menu: the system popup menu (the convention for tray icons); sends what was chosen.
-fn show_menu(hwnd: HWND) {
-    let Some(menu) = MENU.get() else {
-        return;
-    };
-    let lines = menu(UPDATE.lock().as_deref(), TAKEOVER.load(Ordering::Relaxed));
-    let mut asks = Vec::new();
-    let menu = match build(lines, &mut asks) {
-        Ok(menu) => menu,
-        Err(err) => {
-            log::warn!("notification area icon: no menu: {err}");
-            return;
-        }
-    };
+/// Asks for the menu, which the app draws, where the pointer is.
+fn ask_menu(hwnd: HWND) {
     let mut at = POINT::default();
     // Ignored: without the cursor position the menu opens at the screen's corner.
     // SAFETY: at is a valid out pointer.
     let _ = unsafe { GetCursorPos(&raw mut at) };
-    // SetForegroundWindow makes the menu close on outside clicks. Ignored: when refused, the menu
-    // still works, it only stays open until Escape or a choice.
+    // Lets the menu's window take the keyboard: only the program in front, or the one just
+    // clicked, may put a window there. Ignored: when refused, the menu still shows.
     // SAFETY: a window we created.
     let _ = unsafe { SetForegroundWindow(hwnd) };
-    // SAFETY: the menu is ours and the window is ours; the call returns once the menu closes.
-    let chosen = unsafe {
-        TrackPopupMenu(
-            *menu,
-            TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON,
-            at.x,
-            at.y,
-            None,
-            hwnd,
-            None,
-        )
-    };
-    drop(menu);
-    // 0 when nothing was chosen.
-    let ask = usize::try_from(chosen.0)
-        .ok()
-        .and_then(|id| id.checked_sub(1));
-    if let Some(ask) = ask.and_then(|ix| asks.get(ix)) {
-        send(*ask);
-    }
+    send(TrayCommand::Menu(at.x, at.y));
 }
 
 /// The notification is gone, and so is an icon that was only there for it.
@@ -426,7 +321,7 @@ unsafe extern "system" fn window_proc(
         // Low 16 bits are the mouse message, or what became of a notification.
         match (lparam.0 as u32) & 0xFFFF {
             WM_LBUTTONUP => send(TrayCommand::Open),
-            WM_RBUTTONUP => show_menu(hwnd),
+            WM_RBUTTONUP => ask_menu(hwnd),
             NIN_BALLOONUSERCLICK => {
                 send(TrayCommand::Open);
                 notice_gone();
@@ -473,8 +368,7 @@ mod tests {
         WS_EX_TOOLWINDOW,
     };
 
-    use super::{Line, build, fill, make_window, remove};
-    use crate::tray::TrayCommand;
+    use super::{fill, make_window, remove};
 
     /// #2777: Explorer broadcasts that the taskbar was created again, which only top-level windows
     /// get. The icon's window is one, and nobody sees it: hidden, not on the taskbar, not in
@@ -494,35 +388,6 @@ mod tests {
         assert_eq!(parent, desktop, "top-level, not message-only");
         assert!(!visible);
         assert_ne!(style & WS_EX_TOOLWINDOW.0, 0, "a tool window");
-    }
-
-    /// Each entry's number leads back to what it asks for, in a menu inside too.
-    #[test]
-    fn the_menu_asks_for_what_was_chosen() {
-        use windows::Win32::UI::WindowsAndMessaging::{
-            GetMenuItemCount, GetMenuItemID, GetSubMenu,
-        };
-
-        let entry = |ask| Line::Entry("x".to_owned(), ask);
-        let lines = vec![
-            entry(TrayCommand::NewWindow),
-            Line::Menu("more".to_owned(), vec![entry(TrayCommand::Folder(3))]),
-            Line::Separator,
-            entry(TrayCommand::Quit),
-        ];
-        let mut asks = Vec::new();
-        let menu = build(lines, &mut asks).expect("a menu");
-        // SAFETY: a menu made above.
-        assert_eq!(unsafe { GetMenuItemCount(Some(*menu)) }, 4);
-        // SAFETY: as above.
-        let inner = unsafe { GetSubMenu(*menu, 1) };
-        // SAFETY: as above; the inner one lives as long as it.
-        let folder = unsafe { GetMenuItemID(inner, 0) };
-        // SAFETY: as above.
-        let quit = unsafe { GetMenuItemID(*menu, 3) };
-        let ask = |id: u32| asks[id as usize - 1];
-        assert_eq!(ask(folder), TrayCommand::Folder(3));
-        assert_eq!(ask(quit), TrayCommand::Quit);
     }
 
     /// Text fits its field with a NUL after it, or is cut at a whole character.

@@ -58,6 +58,14 @@ icons![
     Hat => "hat",
     Pointer => "pointer",
     Frame => "frame",
+    // The wheel of a drag, and the orb
+    Wheel => "wheel",
+    Orb => "orb",
+    Mic => "mic",
+    Cursor => "cursor",
+    // On a color: the accent, and Windows'
+    LetterA => "letter-a",
+    LetterW => "letter-w",
     NetDrive => "net-drive",
     Close => "close",
     Plus => "plus",

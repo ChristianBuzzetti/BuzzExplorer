@@ -296,6 +296,10 @@ impl Sidebar {
                     .gap(theme::s_2())
                     .child(self.foot_settings(Shape::Row, cx))
                     .child(self.foot_space(Shape::Row, cx))
+                    // In a narrow sidebar the workspaces need its place; Ctrl+Shift+P has it too.
+                    .when(theme::sidebar_width() >= theme::scaled_px(320.), |d| {
+                        d.child(self.foot_voice(Shape::Row, cx))
+                    })
                     .child(self.foot_workspaces_row(cx))
                     .children(items.into_iter().map(|(item, hidden)| {
                         let button = match item {
@@ -384,6 +388,30 @@ impl Sidebar {
                 }),
             );
         self.foot_keys(el, shape, "space", Rc::new(toggle), None)
+    }
+
+    /// The voice panel's: opens it, and closes it while it is open.
+    pub(in crate::workspace) fn foot_voice(&self, shape: Shape, cx: &App) -> AnyElement {
+        let open = self.props.voice_open;
+        let label = t!("cmd.toggle_voice").into_owned();
+        let tip = crate::commands::with_key(&label, "toggle_voice", cx);
+        let id = match shape {
+            Shape::Row => "open-voice",
+            Shape::Rail => "rail-voice",
+        };
+        let toggle = Workspace::toggle_voice;
+        let button = Button {
+            id: id.into(),
+            selector: "open-voice".to_owned(),
+            label: label.into(),
+            lit: open,
+        };
+        let el = Self::foot_button(button, shape, glyph(Icon::Mic, open))
+            .tooltip(crate::workspace::tooltip(tip))
+            .on_click(self.on_window(move |this, _: &ClickEvent, window, cx| {
+                toggle(this, window, cx);
+            }));
+        self.foot_keys(el, shape, "voice", Rc::new(toggle), None)
     }
 
     /// Boberto over the bottom row, if he is shown and the window is high enough to spare his

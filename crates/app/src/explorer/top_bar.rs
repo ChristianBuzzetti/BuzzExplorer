@@ -443,7 +443,16 @@ impl Explorer {
         let lead = (row.size.width > px(0.) && middle.size.width > px(0.)).then(|| {
             let centered = row.left() + (row.size.width - width) / 2.;
             let last = (middle.right() - width).max(middle.left());
-            centered.clamp(middle.left(), last) - middle.left()
+            // The strip at the end of the row takes the room it needs from the empty one before
+            // the box, which stays in the middle where both fit.
+            let strip = crate::workspace::strip_wanted(cx);
+            let before = if strip > px(0.) {
+                (middle.right() - theme::h_ctl() * 2. - theme::s_12() - strip - width)
+                    .max(middle.left())
+            } else {
+                last
+            };
+            centered.min(before).clamp(middle.left(), last) - middle.left()
         });
         // Where the pages put their search box in their own title row (`title_search_place`).
         if let Some(lead) = lead {

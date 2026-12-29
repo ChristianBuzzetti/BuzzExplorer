@@ -1,0 +1,167 @@
+BuzzExplorer: pictures shown instead of the system's cursors, a cursor that changes under a held button shows at once, and a popup window without a frame stays where it is put.
+
+diff --git a/src/events.rs b/src/events.rs
+index 9c8f7690964480d755ad11a3b683bbaaced2179e..aa11bcaaf60f99186dad65364beaea4849b95c0a 100644
+--- a/src/events.rs
++++ b/src/events.rs
+@@ -2055,7 +2055,7 @@ impl WindowsWindowInner {
+         None
+     }
+ 
+-    fn handle_cursor_changed(&self, lparam: LPARAM) -> Option<isize> {
++    fn handle_cursor_changed(&self, handle: HWND, lparam: LPARAM) -> Option<isize> {
+         let had_cursor = self.state.current_cursor.get().is_some();
+ 
+         self.state.current_cursor.set(if lparam.0 == 0 {
+@@ -2064,7 +2064,10 @@ impl WindowsWindowInner {
+             Some(HCURSOR(lparam.0 as _))
+         });
+ 
+-        if had_cursor != self.state.current_cursor.get().is_some() {
++        // Arke: with the mouse captured (a button is down) no `WM_SETCURSOR` comes to ask for it.
++        let captured = unsafe { GetCapture() } == handle
++            && self.state.cursor_visible.load(Ordering::Relaxed);
++        if captured || had_cursor != self.state.current_cursor.get().is_some() {
+             unsafe { SetCursor(self.state.current_cursor.get()) };
+         }
+ 
+@@ -2199,7 +2202,7 @@ impl WindowsWindowInner {
+             return None;
+         }
+         match message {
+-            WM_GPUI_CURSOR_STYLE_CHANGED => self.handle_cursor_changed(lparam),
++            WM_GPUI_CURSOR_STYLE_CHANGED => self.handle_cursor_changed(handle, lparam),
+             WM_GPUI_FORCE_UPDATE_WINDOW => self.draw_window(handle, true),
+             WM_GPUI_GPU_DEVICE_LOST => self.handle_device_lost(lparam),
+             _ => unreachable!(),
+diff --git a/src/gpui_windows.rs b/src/gpui_windows.rs
+index fe6d7483ca023d44781d4b41aee169cf4862dccb..7779a48f19b90271ba87b093230091e9fcde681a 100644
+--- a/src/gpui_windows.rs
++++ b/src/gpui_windows.rs
+@@ -46,6 +46,8 @@ pub(crate) use touch::*;
+ // Arke: where a finger is, for a drag out to other programs (see `begin_modal_drag`).
+ pub use touch::touch_contact;
+ pub(crate) use util::*;
++// BuzzExplorer: the cursors the user picked instead of the system's.
++pub use util::{OwnCursor, set_own_cursors};
+ pub(crate) use vsync::*;
+ pub(crate) use window::*;
+ pub(crate) use wrapper::*;
+diff --git a/src/util.rs b/src/util.rs
+index 68fd7df539eb658d2b64443b1a4585ba95ca36d3..aed9e8adc91aba8941dc3e6a0f29de66c88b197e 100644
+--- a/src/util.rs
++++ b/src/util.rs
+@@ -130,7 +130,89 @@ pub(crate) fn windows_credentials_target_name(url: &str) -> String {
+     format!("zed:url={}", url)
+ }
+ 
++/// BuzzExplorer: a picture shown for a cursor instead of the system's.
++pub struct OwnCursor {
++    /// How many pixels it is on each side.
++    pub side: u32,
++    /// The pixel of it that points.
++    pub at: (u32, u32),
++    /// Its pixels, as `RenderImage` has them: BGRA, not premultiplied.
++    pub pixels: Vec<u8>,
++}
++
++/// The user's cursors, and the ones they took the place of: a window may still show one of those
++/// until the pointer moves, so they go with the next change.
++#[derive(Default)]
++struct OwnCursors {
++    now: Vec<(CursorStyle, SafeCursor)>,
++    before: Vec<(CursorStyle, SafeCursor)>,
++}
++
++static OWN_CURSORS: std::sync::Mutex<OwnCursors> = std::sync::Mutex::new(OwnCursors {
++    now: Vec::new(),
++    before: Vec::new(),
++});
++
++/// BuzzExplorer: these are shown for their styles from the next move of the pointer on, and the
++/// system's for the others.
++pub fn set_own_cursors(cursors: &[(CursorStyle, OwnCursor)]) {
++    let now = cursors
++        .iter()
++        .filter_map(|(style, cursor)| Some((*style, make_cursor(cursor).log_err()?.into())))
++        .collect();
++    let mut own = OWN_CURSORS.lock().unwrap_or_else(|e| e.into_inner());
++    let before = std::mem::replace(&mut own.now, now);
++    for (_, gone) in std::mem::replace(&mut own.before, before) {
++        unsafe { DestroyCursor(*gone) }.log_err();
++    }
++}
++
++fn make_cursor(cursor: &OwnCursor) -> anyhow::Result<HCURSOR> {
++    use windows::Win32::Graphics::Gdi::{
++        BI_RGB, BITMAPINFO, BITMAPINFOHEADER, CreateBitmap, CreateDIBSection, DIB_RGB_COLORS,
++        DeleteObject,
++    };
++    let side = i32::try_from(cursor.side)?;
++    let bytes = cursor.side as usize * cursor.side as usize * 4;
++    anyhow::ensure!(side > 0 && cursor.pixels.len() == bytes, "not {side} by {side} pixels");
++    let info = BITMAPINFO {
++        bmiHeader: BITMAPINFOHEADER {
++            biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
++            biWidth: side,
++            // From the top.
++            biHeight: -side,
++            biPlanes: 1,
++            biBitCount: 32,
++            biCompression: BI_RGB.0,
++            ..Default::default()
++        },
++        ..Default::default()
++    };
++    unsafe {
++        let mut bits = std::ptr::null_mut();
++        let color = CreateDIBSection(None, &info, DIB_RGB_COLORS, &mut bits, None, 0)?;
++        std::ptr::copy_nonoverlapping(cursor.pixels.as_ptr(), bits.cast::<u8>(), bytes);
++        let mask = CreateBitmap(side, side, 1, 1, None);
++        let made = CreateIconIndirect(&ICONINFO {
++            fIcon: false.into(),
++            xHotspot: cursor.at.0,
++            yHotspot: cursor.at.1,
++            hbmMask: mask,
++            hbmColor: color,
++        });
++        let _ = DeleteObject(color.into());
++        let _ = DeleteObject(mask.into());
++        Ok(HCURSOR(made?.0))
++    }
++}
++
+ pub(crate) fn load_cursor(style: CursorStyle) -> Option<HCURSOR> {
++    // BuzzExplorer: the user's own first.
++    if let Ok(own) = OWN_CURSORS.lock()
++        && let Some((_, cursor)) = own.now.iter().find(|(of, _)| *of == style)
++    {
++        return Some(**cursor);
++    }
+     static ARROW: OnceLock<SafeCursor> = OnceLock::new();
+     static IBEAM: OnceLock<SafeCursor> = OnceLock::new();
+     static CROSS: OnceLock<SafeCursor> = OnceLock::new();
+diff --git a/src/window.rs b/src/window.rs
+index 240e53874f1fb9b6f3a75aaa8ad0e3b9cc6a5bda..8c1f7ed3b6b33b6003cbd54c91b5acb1d5682e44 100644
+--- a/src/window.rs
++++ b/src/window.rs
+@@ -691,7 +691,8 @@ impl WindowsWindow {
+             // programs; no taskbar button or Alt+Tab entry; never activated.
+             (WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, WS_POPUP)
+         } else if params.kind == WindowKind::PopUp {
+-            (WS_EX_TOOLWINDOW | WS_EX_TOPMOST, WINDOW_STYLE(0x0))
++            // Arke: with no style the system gives it a title bar and a frame.
++            (WS_EX_TOOLWINDOW | WS_EX_TOPMOST, WS_POPUP)
+         } else {
+             let is_dialog = params.kind == WindowKind::Dialog;
+             let dwstyle = crate::system_menu::normal_window_style(
+@@ -853,7 +854,8 @@ impl WindowsWindow {
+             // ignored its focus from then on: NVDA read nothing as the keyboard moved, now and
+             // then (a race with NVDA's first look).
+             this.state.pending_show.set(Some(placement));
+-        } else {
++        } else if params.kind != WindowKind::PopUp {
++            // Arke: a `PopUp` made hidden is placed by whoever shows it, and stays there.
+             this.state.initial_placement.set(Some(WindowOpenStatus {
+                 placement,
+                 state: WindowOpenState::Windowed,

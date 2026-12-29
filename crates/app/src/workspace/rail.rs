@@ -1006,6 +1006,7 @@ impl Sidebar {
         }));
         // The first to go in a short window: Ctrl+Shift+P has the page too.
         if height >= theme::scaled_px(560.) {
+            foot.push(self.foot_voice(Shape::Rail, cx));
             foot.push(self.foot_space(Shape::Rail, cx));
         }
         foot.push(self.foot_settings(Shape::Rail, cx));

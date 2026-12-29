@@ -29,22 +29,35 @@ Cada toque de Shift pasa a la página siguiente:
 - **Copiar a** y **Mover a:** tus carpetas y tus favoritos.
 - **Convertir**, si son imágenes: PNG, JPG, WebP, BMP, o la mitad de tamaño. El original no se toca.
 
-Soltar en el centro o apretar Esc cancela.
+Soltar en el centro o apretar Esc cancela. Tiene 12 aspectos para elegir y el color que quieras.
 
 ![La rueda de opciones alrededor de un archivo que se arrastra](docs/images/rueda.png)
 
 ### La barra de estado, arriba
 
 La canción que suena, con su tapa y sus controles; procesador y memoria; red, Bluetooth, brillo, volumen, batería,
-fecha y hora. La rueda del mouse sobre el volumen o el brillo los cambia. Cuando la ventana es angosta,
-se queda con lo más importante.
+fecha y hora, en grupos y con todo el lugar libre de la barra. La rueda del mouse sobre el volumen o el brillo
+los cambia. Cuando la ventana es angosta, se queda con lo más importante.
+
+### Junto al reloj
+
+El ícono abre un menú propio: ventana nueva, búsqueda en toda la PC, tus carpetas y favoritos, lo último que
+abriste, el espacio libre de cada disco y las páginas de la app. Se recorre con las flechas.
 
 ### A tu manera
 
-En el **Estudio** se eligen la paleta y el acento (con un cuadrado de color para cualquier tono), la forma y los
-gestos del logo, y a **Boberto**: su ropa, su visor y lo que hace. Se lo puede plegar cuando molesta.
+El **Estudio** tiene seis pestañas:
 
-![El Estudio, con las formas del logo](docs/images/estudio.png)
+- **Paleta:** el tema y el acento, con un cuadrado de color para cualquier tono.
+- **Logo:** su forma, sus ojos y cómo se mueve.
+- **Boberto:** su ropa, su visor y lo que hace. Se lo puede plegar cuando molesta.
+- **Rueda:** los 12 aspectos de la rueda de Shift.
+- **Orbe:** 12 diseños, con sus colores, su fondo y su ritmo.
+- **Cursor:** la forma, el tamaño y el color del puntero dentro de la app.
+
+![La pestaña Rueda del Estudio, con sus 12 aspectos](docs/images/estudio-rueda.png)
+
+![La pestaña Orbe del Estudio](docs/images/estudio-orbe.png)
 
 ### Y lo de todos los días
 
@@ -54,11 +67,13 @@ gestos del logo, y a **Boberto**: su ropa, su visor y lo que hace. Se lo puede p
 - Etiquetas, favoritos, bandeja para juntar archivos de varios lados y búsqueda en toda la PC.
 - Menú contextual propio que se puede ordenar, y los comandos de Windows adentro.
 - Servidores SFTP y WebDAV, recursos de red y celulares.
-- Un ícono junto al reloj, con tus carpetas, los favoritos y las páginas de la app a un clic.
 - 17 idiomas, y todo se puede manejar con el teclado.
 
 La lista completa está en [docs/features.md](docs/features.md) y los atajos en [docs/keyboard.md](docs/keyboard.md)
 (en inglés).
+
+**En camino:** pedirle cosas por voz, con un modelo que corra en la PC. Hoy está solo el panel con la orbe: todavía
+no escucha ni usa el micrófono.
 
 ## Bajarlo
 

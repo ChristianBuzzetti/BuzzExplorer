@@ -330,6 +330,9 @@ const STAYS_LOCAL: &[&str] = &[
     // The layout editor's choices of the pane bar's states: one stop of its own keyboard walk
     // each (the editor takes every key), lit by its cursor, not focusable controls.
     "workspace/edit_layout.rs chip",
+    // A folder in the notification area icon's menu: an entry of its own keyboard walk, as its
+    // rows are, in a window without the app's controls.
+    "tray/menu.rs chip",
     // A pane bar button as the layout editor draws it, a picture to drag (its handle is the
     // editor's), never pressed.
     "workspace/edit_layout.rs bar_button",
@@ -1067,6 +1070,11 @@ const SHARED_STATE: &[(&str, &str)] = &[
         "what the integration API reports of each window; never drawn",
     ),
     ("brand.rs LARGE", "the logo, decoded once; never changes"),
+    ("calm.rs START", "when the app started; never changes"),
+    (
+        "calm.rs UNTIL",
+        "when work in the background goes on; never drawn",
+    ),
     (
         "caption.rs CLOSE_EDGE_HOVERED",
         "drawn by Close; a change refreshes the window (`caption.rs`)",
@@ -1860,8 +1868,16 @@ const NOT_DRAWN: &[(&str, &str)] = &[
         "only where the one entity is found; its views observe the entity itself",
     ),
     (
+        "cursor.rs Applied",
+        "what the pointer was last given; the system draws it",
+    ),
+    (
         "explorer/dnd/wheel.rs Wheel",
         "drawn by the window only; every change to what shows refreshes it",
+    ),
+    (
+        "orb.rs Shared",
+        "only where the one entity is found; its views observe the entity itself",
     ),
     (
         "workspace/strip.rs Feed",
@@ -2969,7 +2985,10 @@ const LIST_PARTS: &[(&str, &[Listed])] = &[
     ),
     (
         "CursorStyle::ResizeLeftRight",
-        &[("explorer/header.rs", 1, "the dividers between columns")],
+        &[
+            ("explorer/header.rs", 1, "the dividers between columns"),
+            ("cursor.rs", 1, "the user's own picture for it"),
+        ],
     ),
     (
         "BTreeSet<usize>",

@@ -87,9 +87,17 @@ pub(crate) use super::windows::{system_display_locale, text_locale, ui_locale, u
 
 // The strip in the title row: what the computer is doing, and the date and time in a language
 #[cfg(not(windows))]
-pub(crate) use super::unported::sys::{StatusReader, status_clock};
+pub(crate) use super::unported::sys::{OrbPainter, StatusReader, status_clock};
+#[cfg(windows)]
+pub(crate) use arke_platform::windows::orb::Painter as OrbPainter;
 #[cfg(windows)]
 pub(crate) use arke_platform::windows::status::{Reader as StatusReader, clock as status_clock};
+
+// The pictures shown for the pointer
+#[cfg(not(windows))]
+pub(crate) use super::unported::sys::{OwnCursor, set_own_cursors};
+#[cfg(windows)]
+pub(crate) use gpui_windows::{OwnCursor, set_own_cursors};
 
 // System UI preferences
 #[cfg(not(windows))]

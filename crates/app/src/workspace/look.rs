@@ -93,6 +93,7 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
     theme::set_light_style(light_style(look.light_shade));
     theme::set_sidebar_collapsed(look.sidebar_collapsed);
     theme::set_accent(accent);
+    crate::cursor::follow(look.pointer, window, cx);
     // The palette has the whole window: its frame and paper as they are, with no tint over them
     // and no Mica under them, which took its color away. What an older version or Arke saved of
     // those (`tint`, `material`) stays in the settings and changes nothing.

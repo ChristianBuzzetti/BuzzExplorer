@@ -484,7 +484,10 @@ impl SharedSizes {
             return Some(size);
         }
         under_way.reading();
+        let pace = std::cell::RefCell::new(crate::calm::Pace::new());
         let known = |sub: &Path, modified: Option<SystemTime>| {
+            // Asked for each folder on the way.
+            pace.borrow_mut().step();
             if reuse {
                 self.reusable_size(sub, modified)
             } else {

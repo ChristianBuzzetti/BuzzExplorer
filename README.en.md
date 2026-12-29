@@ -29,22 +29,35 @@ Shift turns to the next page:
 - **Copy to** and **Move to:** your folders and favorites.
 - **Convert**, for pictures: PNG, JPG, WebP, BMP, or half the size. The original is left alone.
 
-Letting go in the middle, or Esc, cancels.
+Letting go in the middle, or Esc, cancels. There are 12 skins, in any color.
 
 ![The wheel of choices around a file being dragged](docs/images/rueda.png)
 
 ### The status strip, on top
 
 The song playing, with its cover and controls; processor and memory; network, Bluetooth, brightness, volume, battery,
-date and time. The mouse wheel over the volume or the brightness changes them. In a narrow window it keeps what
-matters most.
+date and time, in groups, with all the free room of the bar. The mouse wheel over the volume or the brightness
+changes them. In a narrow window it keeps what matters most.
+
+### By the clock
+
+The icon opens a menu of its own: a new window, search across the computer, your folders and favorites, what you
+opened last, the free space on each drive and the app's pages. The arrow keys go through it.
 
 ### Yours
 
-The **Studio** has the palette and accent (with a color square for any shade), the logo's shape and gestures, and
-**Boberto**: his clothes, his visor and what he does. Fold him away when he is in the way.
+The **Studio** has six tabs:
 
-![The Studio, with the shapes of the logo](docs/images/estudio.png)
+- **Palette:** the theme and the accent, with a color square for any shade.
+- **Logo:** its shape, its eyes and how it moves.
+- **Boberto:** his clothes, his visor and what he does. Fold him away when he is in the way.
+- **Wheel:** the 12 skins of the Shift wheel.
+- **Orb:** 12 designs, with their colors, backdrop and pace.
+- **Cursor:** the shape, size and color of the pointer inside the app.
+
+![The Studio's Wheel tab, with its 12 skins](docs/images/estudio-rueda.png)
+
+![The Studio's Orb tab](docs/images/estudio-orbe.png)
 
 ### And the everyday things
 
@@ -54,10 +67,12 @@ The **Studio** has the palette and accent (with a color square for any shade), t
 - Tags, favorites, a shelf to gather files from several places, and search across the computer.
 - Its own context menu, in the order you like, with Windows' commands inside.
 - SFTP and WebDAV servers, network shares and phones.
-- An icon by the clock, with your folders, favorites and the app's pages one click away.
 - 17 languages, and everything can be done from the keyboard.
 
 The whole list is in [docs/features.md](docs/features.md), the shortcuts in [docs/keyboard.md](docs/keyboard.md).
+
+**On the way:** asking for things by voice, with a model that runs on the PC. For now there is only the panel with
+the orb: it doesn't listen or use the microphone yet.
 
 ## Download
 

@@ -1093,6 +1093,8 @@ pub(crate) struct PaintIndex {
     mouse_listeners_index: usize,
     input_handlers_index: usize,
     cursor_styles_index: usize,
+    // Arke
+    window_controls_index: usize,
     accessed_element_states_index: usize,
     tab_handle_index: usize,
     line_layout_index: LineLayoutIndex,
@@ -2188,19 +2190,47 @@ impl Window {
         platform_window.on_resize(Box::new({
             let mut cx = cx.to_async();
             move |_, _| {
-                handle
+                if handle
                     .update(&mut cx, |_, window, cx| window.bounds_changed(cx))
-                    .with_context(|| format!("handling resize for window {:?}", handle.window_id()))
-                    .log_err();
+                    .is_err()
+                {
+                    // BuzzExplorer: the app is in the middle of something that let the system's
+                    // messages through. Lost, the window would go on as if it had its old size.
+                    let mut later = cx.clone();
+                    cx.foreground_executor()
+                        .spawn(async move {
+                            handle
+                                .update(&mut later, |_, window, cx| window.bounds_changed(cx))
+                                .with_context(|| {
+                                    format!("handling resize for window {:?}", handle.window_id())
+                                })
+                                .log_err();
+                        })
+                        .detach();
+                }
             }
         }));
         platform_window.on_moved(Box::new({
             let mut cx = cx.to_async();
             move || {
-                handle
+                if handle
                     .update(&mut cx, |_, window, cx| window.bounds_changed(cx))
-                    .with_context(|| format!("handling move for window {:?}", handle.window_id()))
-                    .log_err();
+                    .is_err()
+                {
+                    // BuzzExplorer: the app is in the middle of something that let the system's
+                    // messages through. Lost, the window would go on as if it had its old size.
+                    let mut later = cx.clone();
+                    cx.foreground_executor()
+                        .spawn(async move {
+                            handle
+                                .update(&mut later, |_, window, cx| window.bounds_changed(cx))
+                                .with_context(|| {
+                                    format!("handling move for window {:?}", handle.window_id())
+                                })
+                                .log_err();
+                        })
+                        .detach();
+                }
             }
         }));
         platform_window.on_display_changed(Box::new({
@@ -2354,14 +2384,7 @@ impl Window {
             Box::new(move |position| {
                 handle
                     .update(&mut cx, |_, window, _cx| {
-                        // Arke (#658): what is at the point asked about, in the frame on screen.
-                        let hit = window.rendered_frame.hit_test(position);
-                        for (area, hitbox) in &window.rendered_frame.window_control_hitboxes {
-                            if hit.ids.contains(&hitbox.id) {
-                                return Some(*area);
-                            }
-                        }
-                        None
+                        window.window_control_at(position)
                     })
                     .with_context(|| {
                         format!(
@@ -4629,6 +4652,7 @@ impl Window {
             mouse_listeners_index: self.next_frame.mouse_listeners.len(),
             input_handlers_index: self.next_frame.input_handlers.len(),
             cursor_styles_index: self.next_frame.cursor_styles.len(),
+            window_controls_index: self.next_frame.window_control_hitboxes.len(),
             accessed_element_states_index: self.next_frame.accessed_element_states.len(),
             tab_handle_index: self.next_frame.tab_stops.paint_index(),
             line_layout_index: self.text_system.layout_index(),
@@ -4647,6 +4671,14 @@ impl Window {
         self.next_frame.cursor_styles.extend(
             self.rendered_frame.cursor_styles
                 [range.start.cursor_styles_index..range.end.cursor_styles_index]
+                .iter()
+                .cloned(),
+        );
+        // Arke: a kept view's title bar is one too. Without this, its drag area and window buttons
+        // were plain content from the first frame it was kept in.
+        self.next_frame.window_control_hitboxes.extend(
+            self.rendered_frame.window_control_hitboxes
+                [range.start.window_controls_index..range.end.window_controls_index]
                 .iter()
                 .cloned(),
         );
@@ -5989,6 +6021,16 @@ impl Window {
         };
         self.next_frame.hitboxes.push(hitbox.clone());
         hitbox
+    }
+
+    /// Arke (#658): the window control at `position`, in the frame on screen.
+    pub fn window_control_at(&self, position: Point<Pixels>) -> Option<WindowControlArea> {
+        let hit = self.rendered_frame.hit_test(position);
+        self.rendered_frame
+            .window_control_hitboxes
+            .iter()
+            .find(|(_, hitbox)| hit.ids.contains(&hitbox.id))
+            .map(|(area, _)| *area)
     }
 
     /// Set a hitbox which will act as a control area of the platform window.

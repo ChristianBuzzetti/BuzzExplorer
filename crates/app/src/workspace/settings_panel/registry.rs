@@ -781,6 +781,8 @@ pub(super) static ROWS: &[Row] = &[
         "settings.boberto_outfit",
         "icon",
         "mascot",
+        "cursor",
+        "orb",
     ])
     .holds(Holds::Value(Value {
         differs: |s, d| {
@@ -794,10 +796,16 @@ pub(super) static ROWS: &[Row] = &[
                 || s.logo_mask_color != d.logo_mask_color
                 || s.logo_mouth_color != d.logo_mouth_color
                 || s.boberto != d.boberto
+                || s.wheel_skin != d.wheel_skin
+                || s.wheel_color != d.wheel_color
+                || s.orb != d.orb
+                || s.pointer != d.pointer
         },
         copy: |to, from| {
             to.copy_logo(from);
             to.boberto.clone_from(&from.boberto);
+            (to.wheel_skin, to.wheel_color) = (from.wheel_skin, from.wheel_color);
+            (to.orb, to.pointer) = (from.orb, from.pointer);
         },
         words: |_| t!("studio.as_new"),
         report: |_| None,

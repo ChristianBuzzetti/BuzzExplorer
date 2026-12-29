@@ -960,6 +960,17 @@ Zed's Windows platform crate (Apache-2.0), unchanged except for:
   upstream answered with an empty rectangle, which Arke saved as the window's place (#1754).
   Test: `a_destroyed_window_keeps_its_last_placement`.
 
+- `src/util.rs` `set_own_cursors`: pictures shown for some cursors instead of the system's, which
+  the user picks in BuzzExplorer's Studio. `load_cursor` takes them first.
+
+- `src/window.rs`: a `WindowKind::PopUp` is a `WS_POPUP`. With no style at all the system gave it a
+  title bar and a frame. One made hidden isn't put back at its first bounds when it is activated:
+  whoever shows it places it (BuzzExplorer's menu of the notification area icon).
+
+- `src/events.rs` `handle_cursor_changed`: a cursor that changes while a mouse button is down shows
+  at once. Windows sends no `WM_SETCURSOR` while the mouse is captured, so a hand that closes on
+  the press stayed open (BuzzExplorer). Worth offering upstream.
+
 ## accesskit_windows 0.34.0
 
 AccessKit's Windows adapter (MIT OR Apache-2.0), which gpui-pre-windows uses, unchanged except
@@ -1306,6 +1317,16 @@ With them, tests read what a screen reader is given through `Window::debug_a11y_
   (nothing by default; gpui-pre-windows keeps the size in a `Cell` and answers
   `WM_GETMINMAXINFO` with it): the smallest size follows the interface's scale, which is read
   after the first window opened and can change later (#480). Worth offering upstream.
+
+- `src/window.rs`: a change of the window's size or place that arrives while the app is in the
+  middle of something is taken once that ends. Upstream logs "RefCell already borrowed" and loses
+  it, and the window went on drawn for its old size (BuzzExplorer). Worth offering upstream.
+
+- `src/window.rs`: a view drawn again from its cache keeps its window control areas
+  (`WindowControlArea`). Upstream forgets them, so from the second frame on the part of the title
+  row in a cached view no longer moved or maximized the window (BuzzExplorer).
+  `Window::window_control_at` tells the area at a point. Test:
+  `the_window_is_held_by_the_top_of_the_sidebar`. Worth offering upstream.
 
 The `examples`, `tests` and `benches` folders and their
 `Cargo.toml` entries are left out. Offered upstream; drop this copy once a gpui-pre has it.

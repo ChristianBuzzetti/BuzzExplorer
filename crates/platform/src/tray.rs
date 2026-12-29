@@ -16,18 +16,7 @@ pub enum TrayCommand {
     Quit,
     /// Show the update that was found (its notes and Download)
     Update,
-    /// Open a new window, also when there is one
-    NewWindow,
-    /// Open the folder with this number of those the menu was given
-    Folder(usize),
-    /// Show what takes up space
-    Space,
-    /// Show the Recycle Bin
-    RecycleBin,
-    /// Show the settings
-    Settings,
-    /// Look for an update now
-    CheckUpdates,
-    /// Quit Arke and start it again
-    Restart,
+    /// Show the menu for a click at this place of the screen (physical pixels). Windows only:
+    /// the others draw it themselves
+    Menu(i32, i32),
 }

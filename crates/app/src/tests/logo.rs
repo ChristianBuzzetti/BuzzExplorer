@@ -6,12 +6,14 @@
 //! palette, which has the window for itself.
 #![cfg(windows)]
 
+use std::sync::Arc;
+
 use arke_core::entry::{Entry, EntryKind};
 use arke_core::fake::FakeFs;
 use gpui::{TestAppContext, VisualTestContext, px, size};
 
 use super::kit::drawn;
-use super::{click_drawn, setup_workspace};
+use super::{FakeShell, click_drawn, setup_workspace, setup_workspace_services};
 use crate::boberto::Boberto;
 use crate::settings::{LogoColor, LogoShape, Material, Settings, SettingsStore, Tint};
 use crate::workspace::Workspace;
@@ -220,4 +222,173 @@ fn settings_stays_as_wide_as_the_window(cx: &mut TestAppContext) {
     }
     assert!(seen.windows(2).all(|at| at[0] == at[1]), "{seen:?}");
     assert!(seen[0].right() > px(2380.), "{:?}", seen[0]);
+}
+
+/// The wheel's skins and the orb: what is picked is kept, "Undo changes" goes back, and one color
+/// of the orb changed keeps the other.
+#[gpui::test]
+fn the_wheel_and_the_orb_are_kept_too(cx: &mut TestAppContext) {
+    use crate::settings::{LogoColor, Orb, OrbPalette, WheelSkin};
+
+    let cx = open(cx);
+    let kept = |cx: &mut VisualTestContext| {
+        cx.update(|_, cx| SettingsStore::global(cx).read(cx).settings.clone())
+    };
+    click_drawn(cx, "logo");
+    cx.run_until_parked();
+    click_drawn(cx, "studio-tab-3");
+    cx.run_until_parked();
+    assert!(drawn(cx, "studio-wheel") && drawn(cx, "wheel-slice-5"));
+    for ix in 0..12 {
+        let tile: &'static str = Box::leak(format!("studio-skins-{ix}").into_boxed_str());
+        click_drawn(cx, tile);
+        cx.run_until_parked();
+    }
+    assert_eq!(kept(cx).wheel_skin, WheelSkin::Rainbow);
+    click_drawn(cx, "studio-reset");
+    cx.run_until_parked();
+    assert_eq!(kept(cx).wheel_skin, WheelSkin::Classic);
+    click_drawn(cx, "studio-tab-4");
+    cx.run_until_parked();
+    assert!(drawn(cx, "studio-orb"));
+    // Glacier.
+    click_drawn(cx, "orb-mix-2");
+    cx.run_until_parked();
+    let orb = kept(cx).orb;
+    assert_eq!(
+        (orb.design, orb.palette, orb.back, orb.pointer),
+        (1, OrbPalette::Ice, 9, 1)
+    );
+    click_drawn(cx, "studio-reset");
+    cx.run_until_parked();
+    assert_eq!(kept(cx).orb, Orb::default());
+    // What the file has is what it was.
+    let own = Orb {
+        design: 3,
+        main: LogoColor::Color(0x12_3456),
+        body: LogoColor::Auto,
+        ..Orb::default()
+    };
+    change(cx, |st| st.orbs = vec![own]);
+    let text = serde_json::to_string(&kept(cx)).unwrap();
+    let read: crate::settings::Settings = serde_json::from_str(&text).unwrap();
+    assert_eq!(read.orbs, [own]);
+    let odd = text.replace("\"design\":3", "\"design\":200");
+    let read: crate::settings::Settings = serde_json::from_str(&odd).unwrap();
+    change(cx, |st| st.orb = read.orbs[0]);
+    assert!(drawn(cx, "studio-orb"), "a design there isn't is another");
+}
+
+/// The top of the sidebar moves and maximizes the window like the rest of the title row, also in
+/// the frames that keep the sidebar as it was drawn: from the first of those on, a double click
+/// there did nothing.
+#[gpui::test]
+fn the_window_is_held_by_the_top_of_the_sidebar(cx: &mut TestAppContext) {
+    let (ws, cx) = setup_workspace(cx, FakeFs::new(), r"C:\a");
+    cx.simulate_resize(size(px(1400.), px(800.)));
+    cx.run_until_parked();
+    // Between Refresh and the button that folds the sidebar.
+    let free = |cx: &mut VisualTestContext| {
+        cx.update(|window, _| {
+            (0..40)
+                .map(|x| gpui::point(px(4. * 40. + f32::from(x as u8) * 3.), px(20.)))
+                .filter(|&at| window.window_control_at(at) == Some(gpui::WindowControlArea::Drag))
+                .count()
+        })
+    };
+    let before = free(cx);
+    assert!(before > 0, "drawn for the first time");
+    for _ in 0..3 {
+        // The window is drawn, and nothing of the sidebar's changed.
+        ws.update(cx, |ws, cx| {
+            ws.active_view().clone().update(cx, |_, cx| cx.notify());
+        });
+        cx.run_until_parked();
+        assert_eq!(free(cx), before);
+    }
+}
+
+/// The pointer's tab keeps what is picked, and "Undo changes" goes back to the system's.
+#[gpui::test]
+fn the_pointer_is_kept(cx: &mut TestAppContext) {
+    use crate::settings::{PointerShape, PointerSize};
+
+    let cx = open(cx);
+    let kept = |cx: &mut VisualTestContext| {
+        cx.update(|_, cx| SettingsStore::global(cx).read(cx).settings.pointer)
+    };
+    click_drawn(cx, "logo");
+    click_drawn(cx, "studio-tab-5");
+    assert_eq!(kept(cx).shape, PointerShape::System);
+    cx.run_until_parked();
+    click_drawn(cx, "cursor-shape-2");
+    cx.run_until_parked();
+    click_drawn(cx, "cursor-size-2");
+    let now = kept(cx);
+    assert_eq!(
+        (now.shape, now.size),
+        (PointerShape::Tip, PointerSize::Large)
+    );
+}
+
+/// The voice panel: open over the files, which go on working, until Escape.
+#[gpui::test]
+fn the_voice_panel_opens_and_closes(cx: &mut TestAppContext) {
+    let cx = open(cx);
+    assert!(cx.debug_bounds("voice-panel").is_none());
+    cx.dispatch_action(crate::workspace::ToggleVoice);
+    cx.run_until_parked();
+    assert!(cx.debug_bounds("voice-panel").is_some() && cx.debug_bounds("voice-orb").is_some());
+    cx.simulate_keystrokes("escape");
+    cx.run_until_parked();
+    assert!(cx.debug_bounds("voice-panel").is_none());
+}
+
+/// The icon's menu is a window of its own: it lists what the user can go to, the arrows and Enter
+/// choose, and it goes with what was chosen, or on Escape.
+#[gpui::test]
+fn the_tray_menu_goes_where_it_is_asked(cx: &mut TestAppContext) {
+    use crate::tray::menu::{self, TrayMenu};
+
+    let services = crate::explorer::Services {
+        fs: FakeFs::new(),
+        shell: Arc::new(FakeShell::default()),
+        remotes: crate::remote_shell::test_remotes(),
+    };
+    let (ws, cx) = setup_workspace_services(cx, services.clone(), r"C:\a".into());
+    cx.run_until_parked();
+    let menus = |cx: &mut VisualTestContext| -> Vec<gpui::WindowHandle<TrayMenu>> {
+        cx.update(|_, cx| {
+            let windows = cx.windows().into_iter();
+            windows.filter_map(|w| w.downcast()).collect()
+        })
+    };
+    let open = |cx: &mut VisualTestContext| {
+        cx.update(|_, cx| {
+            let services = services.clone();
+            cx.defer(move |cx| menu::open((1800, 1060), &services, cx));
+        });
+        cx.run_until_parked();
+        let menus = menus(cx);
+        assert_eq!(menus.len(), 1, "one at a time");
+        VisualTestContext::from_window(menus[0].into(), cx)
+    };
+    open(cx);
+    let mut menu = open(cx);
+    assert!(menu.debug_bounds("tray-menu").is_some());
+    menu.simulate_keystrokes("escape");
+    assert!(menus(cx).is_empty(), "closed");
+    // Up from none is the last one, quitting; the pages are over it.
+    let mut menu = open(cx);
+    menu.simulate_keystrokes("down down up enter");
+    assert!(menus(cx).is_empty(), "gone with what was chosen");
+    cx.run_until_parked();
+    let windows = cx.update(|_, cx| {
+        let windows = cx.windows().into_iter();
+        windows
+            .filter(|w| w.downcast::<Workspace>().is_some())
+            .count()
+    });
+    assert_eq!(windows, 2, "a new window was the first");
+    drop(ws);
 }

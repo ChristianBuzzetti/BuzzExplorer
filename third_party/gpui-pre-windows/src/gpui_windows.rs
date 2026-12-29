@@ -46,6 +46,8 @@ pub(crate) use touch::*;
 // Arke: where a finger is, for a drag out to other programs (see `begin_modal_drag`).
 pub use touch::touch_contact;
 pub(crate) use util::*;
+// BuzzExplorer: the cursors the user picked instead of the system's.
+pub use util::{OwnCursor, set_own_cursors};
 pub(crate) use vsync::*;
 pub(crate) use window::*;
 pub(crate) use wrapper::*;

@@ -6,6 +6,26 @@ What Arke does, in more detail than the [README](../README.md). What changed whe
 *Experimental* features are covered by automated tests and local test servers but not yet widely
 used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
 
+## What BuzzExplorer adds
+
+- The drag wheel: Shift while files are dragged opens it around the pointer, and each further press
+  turns its page (actions, copy to, move to, and convert for pictures). Its skin, one of 12, and its
+  color are in the Studio's Wheel tab, where it can also be turned off.
+- The status strip in the title row: what is playing, processor and memory, network, Bluetooth,
+  brightness, volume, battery and the clock, in framed groups. It takes the room the search box and
+  the buttons leave, and drops the least important first in a narrow window.
+- The Space page: a map of blocks of what takes the room in a folder or on a drive, with the largest
+  files, the ones not used for long and the temporary ones beside it.
+- The Studio (a click on the logo): the palette and accent, the logo, Boberto, the drag wheel, the
+  orb (12 designs, ready mixes, and your own to keep) and the pointer (its shape, size, color and
+  outline, inside BuzzExplorer's windows only). What is picked is saved as it is picked; "Reset"
+  goes back to the defaults of the tab shown.
+- The menu of the icon by the clock: a new window, search across the computer, your folders and
+  favorites, recent folders, the drives with their free space, the app's pages, restart and quit.
+  The arrow keys, Tab, Enter and Esc work in it.
+- The voice panel (the microphone at the sidebar's foot, in a sidebar that is wide enough, or
+  Ctrl+Shift+P) is only its looks for now: no model is included, and it doesn't use the microphone.
+
 ## Browse
 
 - Details, List, icons (any size up to 256 px; Ctrl+mouse wheel or a pinch zooms through Details, List, then the icon sizes), columns and Photos views; the

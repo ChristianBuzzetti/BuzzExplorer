@@ -3,9 +3,10 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! The Studio ("Diseño Estudio"), as `BuzzAgent`'s: a dialog over the window with what is being
-//! changed on its left, alive, and its choices on the right. The palette, the logo and Boberto
-//! have a tab each. Everything is kept as it is picked; "Reset" goes back to how it was when the
-//! Studio was opened.
+//! changed on its left, alive, and its choices on the right. The palette, the logo, Boberto,
+//! the wheel of a drag (`studio/wheel.rs`), the orb (`studio/orb.rs`) and the pointer
+//! (`studio/cursor.rs`) have a tab each. Everything is kept as it is picked; "Reset" goes back to
+//! how it was when the Studio was opened.
 
 use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
@@ -41,6 +42,10 @@ use crate::text_input::{InputEvent, TextInput};
 use crate::theme;
 use crate::workspace::companion::{self, Logo, Spot};
 
+mod cursor;
+pub(in crate::workspace) mod orb;
+mod wheel;
+
 actions!(studio, [StudioClose]);
 
 const CONTEXT: &str = "Studio";
@@ -54,9 +59,19 @@ pub(crate) enum StudioTab {
     Palette,
     Logo,
     Boberto,
+    Wheel,
+    Orb,
+    Cursor,
 }
 
-const TABS: [StudioTab; 3] = [StudioTab::Palette, StudioTab::Logo, StudioTab::Boberto];
+const TABS: [StudioTab; 6] = [
+    StudioTab::Palette,
+    StudioTab::Logo,
+    StudioTab::Boberto,
+    StudioTab::Wheel,
+    StudioTab::Orb,
+    StudioTab::Cursor,
+];
 
 /// What of Boberto is being chosen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -90,6 +105,11 @@ enum Free {
     Mouth,
     Skin,
     Glass,
+    Wheel,
+    OrbMain,
+    OrbReflex,
+    OrbBody,
+    Cursor,
 }
 
 type Name = Cow<'static, str>;
@@ -113,13 +133,15 @@ enum Shown {
     /// A picture alone; its name is the tooltip.
     Bare(AnyElement),
     /// A round color, with a letter on it.
-    Color(Background, &'static str),
+    Color(Background, Option<Icon>),
     /// A tab: a sign over its name, raised while it is the open one.
     Tab(Icon),
     /// A tab of a tab: its name, underlined while it is the open one.
     Under,
     /// Its name over a line about it.
     Words,
+    /// Its name in a line, after what is before it.
+    Chip(Option<AnyElement>),
 }
 
 /// How the Studio was when it was opened.
@@ -148,6 +170,17 @@ pub(crate) struct Studio {
     bar: crate::scrollbar::ScrollbarDrag,
     logo: Entity<Logo>,
     boberto: Entity<Boberto>,
+    /// The wheel on the stage.
+    demo: Rc<RefCell<crate::explorer::wheel::Demo>>,
+    orb: Entity<crate::orb::Orb>,
+    cursors: RefCell<cursor::Pictures>,
+    /// The state of the pointer its stage shows.
+    cursor_kind: crate::cursor::Kind,
+    orbs: RefCell<orb::History>,
+    /// The orb is held, to be turned.
+    held: Rc<Cell<Option<orb::Held>>>,
+    /// The changes of the orb's stills the options were drawn with.
+    orb_changes: u64,
     /// The border under the pointer, shown instead of the chosen one.
     tried: Option<String>,
     free: Option<Free>,
@@ -308,6 +341,15 @@ impl Studio {
                 cx.notify();
             }
         }));
+        let orb = crate::orb::Orb::shared(cx);
+        watch.push(cx.observe(&orb, |this, orb, cx| {
+            let changes = orb.read(cx).changes;
+            let same = std::mem::replace(&mut this.orb_changes, changes) == changes;
+            if this.tab == StudioTab::Orb {
+                this.only_stage |= same;
+                cx.notify();
+            }
+        }));
         let options = {
             let studio = cx.entity().downgrade();
             cx.new(|_| Options { studio })
@@ -338,6 +380,13 @@ impl Studio {
                 boberto: boberto.read(cx).choices(),
             },
             boberto,
+            demo: Rc::default(),
+            orb,
+            cursors: RefCell::default(),
+            cursor_kind: crate::cursor::Kind::Normal,
+            orbs: Self::orb_history(settings(cx).orb),
+            held: Rc::default(),
+            orb_changes: 0,
             tried: None,
             free: None,
             code,
@@ -376,6 +425,12 @@ impl Studio {
         }
     }
 
+    /// Only what is on the stage changed.
+    fn redraw_stage(&mut self, cx: &mut Context<Self>) {
+        self.only_stage = true;
+        cx.notify();
+    }
+
     /// Boberto goes back to the sidebar.
     fn give_back(&mut self, cx: &mut Context<Self>) {
         if self.told.take().is_some() {
@@ -404,6 +459,12 @@ impl Studio {
             }),
             StudioTab::Logo => set(cx, |st| st.copy_logo(&to)),
             StudioTab::Boberto => self.boberto.read(cx).restart(boberto),
+            StudioTab::Wheel => set(cx, |st| {
+                (st.wheel_skin, st.wheel_color) = (to.wheel_skin, to.wheel_color);
+                st.drag_wheel = to.drag_wheel;
+            }),
+            StudioTab::Orb => set(cx, |st| st.orb = to.orb),
+            StudioTab::Cursor => set(cx, |st| st.pointer = to.pointer),
         }
     }
 
@@ -512,9 +573,9 @@ impl Studio {
                 &item.id
             };
             if hex.starts_with('#') {
-                Shown::Color(color(hex).into(), "")
+                Shown::Color(color(hex).into(), None)
             } else {
-                Shown::Color(half_and_half(), "")
+                Shown::Color(half_and_half(), None)
             }
         })
     }
@@ -609,6 +670,11 @@ impl Studio {
             Free::Mouth => of(s.logo_mouth_color),
             Free::Skin => Accent::parse_hex(&state.skin_color).unwrap_or(accent),
             Free::Glass => Accent::parse_hex(&state.visor_color).unwrap_or(accent),
+            Free::Wheel => of(s.wheel_color),
+            Free::OrbMain => orb::tones(&s.orb).0,
+            Free::OrbReflex => orb::tones(&s.orb).1,
+            Free::OrbBody => of(s.orb.body),
+            Free::Cursor => of(s.pointer.color),
         }
     }
 
@@ -651,6 +717,15 @@ impl Studio {
                 st.logo_mouth_color = own;
                 st.logo_mouth = Some(true);
             }),
+            Some(Free::Wheel) => set(cx, |st| st.wheel_color = own),
+            Some(Free::OrbMain) => {
+                set(cx, |st| orb::with_tone(&mut st.orb, Some(own), None));
+            }
+            Some(Free::OrbReflex) => {
+                set(cx, |st| orb::with_tone(&mut st.orb, None, Some(own)));
+            }
+            Some(Free::Cursor) => set(cx, |st| cursor::color(st, own)),
+            Some(Free::OrbBody) => set(cx, |st| st.orb.body = own),
             Some(Free::Skin) => self.boberto.read(cx).call("setSkinColor", json!([hex])),
             Some(Free::Glass) => {
                 self.boberto
@@ -707,14 +782,14 @@ impl Studio {
             name: t!("accent.arke").into_owned(),
             help: String::new(),
             picked: s.accent == Accent::Arke,
-            face: Shown::Color(theme::accent_default().into(), ""),
+            face: Shown::Color(theme::accent_default().into(), None),
             pick: setting(|st| st.accent = Accent::Arke),
         }];
         accents.extend(theme::ACCENT_PRESETS.iter().map(|&(name, color)| Choice {
             name: appearance::accent_name(name).into_owned(),
             help: String::new(),
             picked: s.accent == Accent::Color(color),
-            face: Shown::Color(theme::accent_preview(color).into(), ""),
+            face: Shown::Color(theme::accent_preview(color).into(), None),
             pick: setting(move |st| st.accent = Accent::Color(color)),
         }));
         if let Some(system) = crate::platform::sys::system_accent() {
@@ -722,7 +797,7 @@ impl Studio {
                 name: t!("settings.accent_windows").into_owned(),
                 help: String::new(),
                 picked: s.accent == Accent::Windows,
-                face: Shown::Color(theme::accent_preview(system).into(), "W"),
+                face: Shown::Color(theme::accent_preview(system).into(), Some(Icon::LetterW)),
                 pick: setting(|st| st.accent = Accent::Windows),
             });
         }
@@ -920,6 +995,7 @@ impl Studio {
                 name: t!("settings.logo_head"),
                 free: Free::Head,
                 own: theme::fixed(brand::HEAD).into(),
+                auto: true,
                 colors: &HEADS[1..],
                 now: s.logo_head,
                 apply: |st, v| st.logo_head = v,
@@ -933,6 +1009,7 @@ impl Studio {
                 name: t!("settings.logo_ink"),
                 free: Free::Ink,
                 own: half_and_half(),
+                auto: true,
                 colors: &INKS,
                 now: s.logo_ink,
                 apply: |st, v| st.logo_ink = v,
@@ -946,6 +1023,7 @@ impl Studio {
                 name: t!("studio.mask_color"),
                 free: Free::Mask,
                 own: half_and_half(),
+                auto: true,
                 colors: &HEADS,
                 now: s.logo_mask_color,
                 apply: |st, v| st.logo_mask_color = v,
@@ -958,6 +1036,7 @@ impl Studio {
                 name: t!("studio.mouth_color"),
                 free: Free::Mouth,
                 own: half_and_half(),
+                auto: true,
                 colors: &INKS,
                 now: s.logo_mouth_color,
                 apply: |st, v| st.logo_mouth_color = v,
@@ -1017,20 +1096,17 @@ impl Studio {
             face,
             pick: setting(move |st| apply(st, value)),
         };
-        let mut options = vec![
-            choice(
-                t!("logo.own_color"),
-                LogoColor::Auto,
-                Shown::Color(row.own, ""),
-            ),
-            choice(
-                t!("settings.accent"),
-                LogoColor::Accent,
-                Shown::Color(theme::signal().into(), "A"),
-            ),
-        ];
+        let mut options = vec![choice(
+            t!("settings.accent"),
+            LogoColor::Accent,
+            Shown::Color(theme::signal().into(), Some(Icon::LetterA)),
+        )];
+        if row.auto {
+            let own = Shown::Color(row.own, None);
+            options.insert(0, choice(t!("logo.own_color"), LogoColor::Auto, own));
+        }
         options.extend(row.colors.iter().map(|&c| {
-            let face = Shown::Color(theme::fixed(c).into(), "");
+            let face = Shown::Color(theme::fixed(c).into(), None);
             choice(Cow::Owned(Accent::hex(c)), LogoColor::Color(c), face)
         }));
         let own = matches!(row.now, LogoColor::Color(c) if !row.colors.contains(&c));
@@ -1264,9 +1340,9 @@ impl Studio {
                             help: String::new(),
                             picked: item.id.eq_ignore_ascii_case(&state.glow),
                             face: if item.id.starts_with('#') {
-                                Shown::Color(color(&item.id).into(), "")
+                                Shown::Color(color(&item.id).into(), None)
                             } else {
-                                Shown::Color(half_and_half(), "")
+                                Shown::Color(half_and_half(), None)
                             },
                             pick: engine(&self.boberto, "setGlow", json!(["body", item.id])),
                         })
@@ -1318,7 +1394,7 @@ impl Studio {
                     name: name.to_owned(),
                     help: String::new(),
                     picked: hex.eq_ignore_ascii_case(&state.visor_color),
-                    face: Shown::Color(color(hex).into(), ""),
+                    face: Shown::Color(color(hex).into(), None),
                     pick: engine(&self.boberto, "setVisor", json!([{ "color": hex }])),
                 })
                 .collect();
@@ -1544,6 +1620,9 @@ impl Studio {
         }
         match self.tab {
             StudioTab::Palette => mini_app(pane),
+            StudioTab::Wheel => self.wheel_stage(&settings(cx), cx),
+            StudioTab::Orb => self.orb_stage(&settings(cx), window, cx),
+            StudioTab::Cursor => self.cursor_stage(&settings(cx), window, cx),
             StudioTab::Logo => self.logo.clone().into_any_element(),
             StudioTab::Boberto => {
                 let high = (pane.height - theme::scaled_px(130.)).min(pane.width * 0.776);
@@ -1645,6 +1724,9 @@ impl Studio {
                     StudioTab::Palette => (Icon::Accent, t!("studio.palette")),
                     StudioTab::Logo => (Icon::Smile, t!("studio.logo")),
                     StudioTab::Boberto => (Icon::KfUser, t!("studio.boberto")),
+                    StudioTab::Wheel => (Icon::Wheel, t!("studio.wheel")),
+                    StudioTab::Orb => (Icon::Orb, t!("studio.orb")),
+                    StudioTab::Cursor => (Icon::Cursor, t!("studio.cursor")),
                 };
                 let on = self.tab == tab;
                 tab_look(div().id(("studio-tab", ix)), on)
@@ -1745,6 +1827,8 @@ struct LogoRow {
     free: Free,
     /// What "its own color" shows.
     own: Background,
+    /// It has a color of its own.
+    auto: bool,
     colors: &'static [u32],
     now: LogoColor,
     apply: fn(&mut Settings, LogoColor),
@@ -1819,7 +1903,7 @@ fn option_tile(
         face,
         pick,
     } = option;
-    let tip = if matches!(face, Shown::Words | Shown::Under) {
+    let tip = if matches!(face, Shown::Words | Shown::Under | Shown::Chip(_)) {
         String::new()
     } else if help.is_empty() {
         name.clone()
@@ -1866,10 +1950,14 @@ fn option_tile(
                 .flex()
                 .items_center()
                 .justify_center()
-                .text_size(theme::fs_12())
-                .font_weight(theme::FW_STRONG)
-                .text_color(theme::on_signal())
-                .child(letter);
+                // Drawn, not written: a letter is as far off the middle as its font leaves it.
+                .children(letter.map(|letter| {
+                    svg()
+                        .path(letter.path())
+                        .flex_none()
+                        .size(theme::scaled_px(14.))
+                        .text_color(theme::on_signal())
+                }));
             base.rounded(theme::R_FULL)
                 .child(swatch_ring(picked, dot.into_any_element()))
         }
@@ -1934,6 +2022,16 @@ fn option_tile(
                         .hover(|s| s.text_color(theme::text()))
                 }
             })
+            .child(name),
+        Shown::Chip(before) => card(base)
+            .h(theme::h_ctl())
+            .px(theme::s_12())
+            .flex()
+            .items_center()
+            .gap(theme::s_8())
+            .text_size(theme::fs_13())
+            .when(picked, |d| d.font_weight(theme::FW_STRONG))
+            .children(before)
             .child(name),
         Shown::Words => card(base)
             .p(theme::s_12())
@@ -2072,6 +2170,9 @@ impl Render for Options {
                 StudioTab::Palette => studio.palette(&s, window, cx),
                 StudioTab::Logo => studio.logo(&s, window, cx),
                 StudioTab::Boberto => studio.boberto(&s, window, cx),
+                StudioTab::Wheel => studio.wheel(&s, window, cx),
+                StudioTab::Orb => studio.orb(&s, window, cx),
+                StudioTab::Cursor => studio.cursor(&s, window, cx),
             };
             (rows, studio.scroll.clone())
         });

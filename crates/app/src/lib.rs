@@ -86,6 +86,7 @@ mod bench_list;
 mod boberto;
 mod brand;
 mod build_info;
+mod calm;
 mod caption;
 #[cfg(windows)]
 mod check_listing;
@@ -98,6 +99,7 @@ mod cli;
 mod cloud_places;
 mod commands;
 mod crashlog;
+mod cursor;
 mod custom_commands;
 #[cfg(feature = "demo-devices")]
 mod demo_phone;
@@ -143,6 +145,7 @@ mod op_center;
 mod op_news;
 mod op_queue;
 mod open_request;
+mod orb;
 mod page_filter;
 mod palette;
 #[cfg(windows)]

@@ -1253,6 +1253,20 @@ pub fn rect_to_screen(window: &Window, bounds: Bounds<Pixels>) -> ScreenRect {
     }
 }
 
+/// The monitor `(x, y)` (physical pixels) is on, or the nearest one.
+pub fn monitor_near(x: i32, y: i32) -> Monitor {
+    monitor_at(&monitors(), x, y)
+}
+
+/// Puts `window`, one of its own with no owner (the notification area icon's menu), at `frame` and
+/// shows it, once GPUI is done with what it is drawing.
+pub fn put_at(window: &Window, frame: ScreenRect, cx: &App) {
+    if let Some(hwnd) = hwnd_of(window) {
+        cx.spawn(async move |_| crate::os_popup::move_popup(hwnd, frame))
+            .detach();
+    }
+}
+
 /// Lets the mouse through popup `window` (a menu fading out): presses reach Arke's window below.
 pub fn pass_mouse_through(window: &Window) {
     if let Some(hwnd) = hwnd_of(window) {

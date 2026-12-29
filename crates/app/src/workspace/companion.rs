@@ -421,6 +421,9 @@ impl Render for Logo {
                     cx.background_executor()
                         .timer(Duration::from_secs_f32(next))
                         .await;
+                    while let Some(wait) = crate::calm::wait() {
+                        cx.background_executor().timer(wait).await;
+                    }
                     let _ = this.update(cx, |_, cx| cx.notify());
                 });
             }

@@ -1790,6 +1790,31 @@ const fn alpha(c: Rgba, a: f32) -> Rgba {
     Rgba { a, ..c }
 }
 
+/// `c`, so much of it: what a design of the user's (`explorer/dnd/wheel/skin.rs`) is made of.
+#[must_use]
+pub const fn faded(c: Rgba, a: f32) -> Rgba {
+    alpha(c, a)
+}
+
+/// `c` as `0xrrggbb`, whatever shows through it.
+#[must_use]
+pub fn hex_of(c: Rgba) -> u32 {
+    u32::from(c) >> 8
+}
+
+/// One of the colors of the rainbow, `turn` of the way round it, as light as the others.
+#[must_use]
+pub fn hue(turn: f32) -> Rgba {
+    gpui::hsla(turn.rem_euclid(1.), 0.72, 0.66, 1.).into()
+}
+
+/// What is read over `c`: nearly black or nearly white.
+#[must_use]
+pub fn ink_on(c: Rgba) -> Rgba {
+    let light = 0.299 * c.r + 0.587 * c.g + 0.114 * c.b;
+    hex(if light > 0.56 { 0x0e_1015 } else { 0xf4_f4f5 })
+}
+
 /// Interpolates between two colors including alpha, for animation frames.
 pub fn blend(from: Rgba, to: Rgba, t: f32) -> Rgba {
     let t = t.clamp(0., 1.);

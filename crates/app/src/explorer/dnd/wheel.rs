@@ -14,8 +14,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use gpui::{
-    AnyElement, App, Bounds, DragMoveEvent, Modifiers, PathBuilder, Pixels, Point, SharedString,
-    WeakEntity, Window, canvas, div, point, prelude::*, svg,
+    AnyElement, App, Bounds, DragMoveEvent, Modifiers, Pixels, Point, SharedString, WeakEntity,
+    Window, canvas, div, point, prelude::*, svg,
 };
 
 use super::{DraggedFiles, DraggingOutside, Explorer, RightDrag, clear_drop_hover, finish_drop};
@@ -23,6 +23,10 @@ use crate::assets::Icon;
 use crate::settings::SettingsStore;
 use crate::shell::{KnownFolder, PlaceKind};
 use crate::theme;
+
+pub(crate) mod skin;
+
+use skin::Look;
 
 /// The wheel's radius and its middle's, at 100%.
 const OUTER: f32 = 172.;
@@ -183,26 +187,26 @@ fn pages(source: &Explorer, items: &[(PathBuf, bool)], cx: &App) -> Vec<Page> {
         .iter()
         .all(|(path, folder)| !folder && is_picture(path))
     {
-        let slices = [
-            ("PNG", Format::Png),
-            ("JPG", Format::Jpg),
-            ("WebP", Format::Webp),
-            ("BMP", Format::Bmp),
-        ]
-        .map(|(name, kind)| slice(Icon::Image, name, Deed::Convert(kind)))
-        .into_iter()
-        .chain([slice(
-            Icon::Dimensions,
-            text(t!("wheel.half")),
-            Deed::Convert(Format::Half),
-        )])
-        .collect();
         found.push(Page {
             title: text(t!("wheel.convert")),
-            slices,
+            slices: formats(),
         });
     }
     found
+}
+
+fn formats() -> Vec<Slice> {
+    let half = SharedString::from(t!("wheel.half").into_owned());
+    [
+        ("PNG", Format::Png),
+        ("JPG", Format::Jpg),
+        ("WebP", Format::Webp),
+        ("BMP", Format::Bmp),
+    ]
+    .map(|(name, kind)| slice(Icon::Image, name, Deed::Convert(kind)))
+    .into_iter()
+    .chain([slice(Icon::Dimensions, half, Deed::Convert(Format::Half))])
+    .collect()
 }
 
 /// Where files are sent to: the user's own folders, then the favorites.
@@ -509,32 +513,6 @@ fn over_white(picture: &image::DynamicImage) -> image::DynamicImage {
     image::DynamicImage::ImageRgb8(image::DynamicImage::ImageRgba8(white).into_rgb8())
 }
 
-/// The part of the ring of slice `ix`, a little apart from those beside it.
-fn ring(middle: Point<Pixels>, ix: usize, count: usize) -> Vec<Point<Pixels>> {
-    const STEPS: u16 = 22;
-    let at = |angle: f32, radius: f32| {
-        point(
-            middle.x + theme::scaled_px(radius * angle.cos()),
-            middle.y + theme::scaled_px(radius * angle.sin()),
-        )
-    };
-    #[expect(clippy::cast_precision_loss, reason = "a few slices")]
-    let half = TAU / count as f32 / 2.;
-    let from = angle(ix, count);
-    let arc = |radius: f32| {
-        // The gap is as wide at both radiuses.
-        let half = half - 2. / radius;
-        (0..=STEPS).map(move |step| {
-            let along = f32::from(step) / f32::from(STEPS);
-            (from - half + half * 2. * along, radius)
-        })
-    };
-    arc(OUTER)
-        .chain(arc(INNER + 6.).rev())
-        .map(|(angle, radius)| at(angle, radius))
-        .collect()
-}
-
 /// Watches the drag, and draws the wheel while it is open in this window.
 pub(crate) fn render(window: &Window, cx: &App) -> Option<AnyElement> {
     // Out of the window the drag is Windows', which doesn't tell the wheel where it is.
@@ -556,60 +534,72 @@ pub(crate) fn render(window: &Window, cx: &App) -> Option<AnyElement> {
     let Some(open) = open else {
         return Some(watch.into_any_element());
     };
+    let side = Demo::side();
+    let sight = Sight {
+        page: &open.pages[open.page],
+        turn: (open.page, open.pages.len()),
+        over: open.over,
+        look: SettingsStore::try_global(cx).map_or_else(
+            || Look::of(&crate::settings::Settings::default()),
+            |s| Look::of(&s.read(cx).settings),
+        ),
+    };
     Some(
         watch
             .id("drag-wheel")
             .debug_selector(|| "drag-wheel".to_owned())
             .occlude()
             .on_drop(|_: &DraggedFiles, window, cx| let_go(window, cx))
-            .child(draw(open))
+            .child(
+                div()
+                    .absolute()
+                    .left(open.at.x - side / 2.)
+                    .top(open.at.y - side / 2.)
+                    .child(draw(&sight, side)),
+            )
             .into_any_element(),
     )
 }
 
-fn draw(open: &Open) -> impl IntoElement {
-    let page = &open.pages[open.page];
-    let (count, over) = (page.slices.len(), open.over);
-    let side = theme::scaled_px(OUTER * 2.);
+/// What of a wheel is drawn.
+struct Sight<'a> {
+    page: &'a Page,
+    /// Which page it is, of how many.
+    turn: (usize, usize),
+    over: Option<usize>,
+    look: Look,
+}
+
+/// The wheel, `side` wide and high.
+fn draw(sight: &Sight, side: Pixels) -> gpui::Div {
+    let Sight {
+        page, over, look, ..
+    } = *sight;
+    let count = page.slices.len();
+    let inks = look.inks();
+    let unit = side / (OUTER * 2.);
+    // The words are as large as the wheel is.
+    let part = unit / theme::scaled_px(1.);
     let place = |x: f32, y: f32, w: f32, h: f32| {
         div()
             .absolute()
-            .left(side / 2. + theme::scaled_px(x - w / 2.))
-            .top(side / 2. + theme::scaled_px(y - h / 2.))
-            .w(theme::scaled_px(w))
-            .h(theme::scaled_px(h))
+            .left(side / 2. + unit * (x - w / 2.))
+            .top(side / 2. + unit * (y - h / 2.))
+            .w(unit * w)
+            .h(unit * h)
             .flex()
             .flex_col()
             .items_center()
             .justify_center()
     };
-    let rings = canvas(
-        |_, _, _| (),
-        move |bounds: Bounds<Pixels>, (), window, _| {
-            for ix in 0..count {
-                let mut path = PathBuilder::fill();
-                path.add_polygon(&ring(bounds.center(), ix, count), true);
-                let color = if over == Some(ix) {
-                    theme::signal()
-                } else {
-                    theme::overlay()
-                };
-                if let Ok(path) = path.build() {
-                    window.paint_path(path, color);
-                }
-            }
-        },
-    )
-    .absolute()
-    .size_full();
     let labels = page.slices.iter().enumerate().map(|(ix, slice)| {
         let (angle, middle) = (angle(ix, count), f32::midpoint(OUTER, INNER));
         let (tone, icon_tone) = if over == Some(ix) {
-            (theme::on_signal(), theme::on_signal())
+            (inks.over, inks.over)
         } else {
-            (theme::text(), theme::text_muted())
+            (inks.text, inks.icon)
         };
-        place(middle * angle.cos(), middle * angle.sin(), 88., 60.)
+        place(middle * angle.cos(), middle * angle.sin(), 84., 60.)
             .debug_selector(move || format!("wheel-slice-{ix}"))
             .gap(theme::s_4())
             .text_color(tone)
@@ -617,79 +607,179 @@ fn draw(open: &Open) -> impl IntoElement {
                 svg()
                     .path(slice.icon.path())
                     .flex_none()
-                    .size(theme::scaled_px(20.))
+                    .size(unit * 20.)
                     .text_color(icon_tone),
             )
             .child(
                 div()
                     .w_full()
                     .text_center()
-                    .text_size(theme::fs_12())
+                    .text_size(theme::fs_12() * part)
                     .line_clamp(2)
                     .child(slice.label.clone()),
             )
     });
     div()
-        .absolute()
-        .left(open.at.x - side / 2.)
-        .top(open.at.y - side / 2.)
+        .relative()
         .size(side)
-        .child(
+        .flex_none()
+        .children(look.disc().map(|disc| {
             div()
                 .absolute()
                 .inset_0()
                 .rounded(theme::R_FULL)
-                .bg(theme::frame_solid())
-                .shadow(theme::elev_menu()),
-        )
-        .child(rings)
+                .bg(disc)
+                .shadow(theme::elev_menu())
+        }))
+        .child(slices(look, count, over))
         .children(labels)
         .child(
             place(0., 0., INNER * 2. - 6., INNER * 2. - 6.)
                 .rounded(theme::R_FULL)
-                .bg(theme::overlay())
-                .child(middle(open)),
+                .bg(inks.middle)
+                .border_1()
+                .border_color(inks.edge)
+                .child(middle(sight, &inks, part)),
         )
 }
 
+fn slices(look: Look, count: usize, over: Option<usize>) -> impl IntoElement {
+    canvas(
+        |_, _, _| (),
+        move |bounds: Bounds<Pixels>, (), window, _| look.paint(bounds, count, over, window),
+    )
+    .absolute()
+    .size_full()
+}
+
 /// The title of the page shown and, when there are more, how to reach them.
-fn middle(open: &Open) -> impl IntoElement {
-    let page = &open.pages[open.page];
-    let more = open.pages.len() > 1;
+fn middle(sight: &Sight, inks: &skin::Inks, part: f32) -> impl IntoElement {
+    let (at, pages) = sight.turn;
+    let (title, dot) = (inks.title, inks.dot);
     div()
         .flex()
         .flex_col()
         .items_center()
         .gap(theme::s_4())
         .text_center()
+        .text_color(title)
         .child(
             div()
                 .font_weight(theme::FW_STRONG)
-                .text_size(theme::fs_13())
-                .child(page.title.clone()),
+                .text_size(theme::fs_13() * part)
+                .child(sight.page.title.clone()),
         )
-        .when(more, |d| {
+        .when(pages > 1, |d| {
             d.child(
                 div()
-                    .text_size(theme::fs_12())
-                    .text_color(theme::text_subtle())
+                    .text_size(theme::fs_12() * part)
+                    .text_color(theme::faded(title, 0.72))
                     .child(t!("wheel.more").into_owned()),
             )
             .child(
                 div()
                     .flex()
                     .gap(theme::s_4())
-                    .children((0..open.pages.len()).map(|page| {
-                        div().size(theme::scaled_px(5.)).rounded(theme::R_FULL).bg(
-                            if page == open.page {
-                                theme::signal()
+                    .children((0..pages).map(|page| {
+                        div()
+                            .size(theme::scaled_px(5.))
+                            .rounded(theme::R_FULL)
+                            .bg(if page == at {
+                                dot
                             } else {
-                                theme::line_strong()
-                            },
-                        )
+                                theme::faded(title, 0.3)
+                            })
                     })),
             )
         })
+}
+
+/// `look` in small: its slices, one of them under the pointer.
+pub(crate) fn sample(look: Look, side: Pixels) -> impl IntoElement {
+    let (unit, inks) = (side / (OUTER * 2.), look.inks());
+    div()
+        .relative()
+        .size(side)
+        .flex_none()
+        .children(
+            look.disc()
+                .map(|disc| div().absolute().inset_0().rounded(theme::R_FULL).bg(disc)),
+        )
+        .child(slices(look, 6, Some(1)))
+        .child(
+            div()
+                .absolute()
+                .left(unit * (OUTER - INNER + 3.))
+                .top(unit * (OUTER - INNER + 3.))
+                .size(unit * (INNER * 2. - 6.))
+                .rounded(theme::R_FULL)
+                .bg(inks.middle)
+                .border_1()
+                .border_color(inks.edge),
+        )
+}
+
+/// A wheel to try a look on, which does nothing.
+#[derive(Default)]
+pub(crate) struct Demo {
+    page: usize,
+    over: Option<usize>,
+}
+
+impl Demo {
+    /// As wide and high as the one of a drag.
+    pub(crate) fn side() -> Pixels {
+        theme::scaled_px(OUTER * 2.)
+    }
+
+    fn pages() -> [Page; 2] {
+        let text = |key: std::borrow::Cow<'static, str>| SharedString::from(key.into_owned());
+        [
+            Page {
+                title: text(t!("wheel.actions")),
+                slices: vec![
+                    slice(Icon::Zip, text(t!("wheel.zip")), Deed::Zip),
+                    slice(Icon::Copy, text(t!("menu.copy_path")), Deed::CopyPath),
+                    slice(Icon::Shelf, text(t!("menu.add_to_shelf")), Deed::Shelf),
+                    slice(Icon::Info, text(t!("menu.properties")), Deed::Properties),
+                    slice(Icon::Trash, text(t!("recycle.title")), Deed::Recycle),
+                    slice(Icon::External, text(t!("props.share")), Deed::Share),
+                ],
+            },
+            Page {
+                title: text(t!("wheel.convert")),
+                slices: formats(),
+            },
+        ]
+    }
+
+    /// The pointer at `at` of it, `side` wide, or away from it. Whether that changes it.
+    pub(crate) fn point(&mut self, at: Option<Point<Pixels>>, side: Pixels) -> bool {
+        let unit = side / (OUTER * 2.);
+        let count = Self::pages()[self.page].slices.len();
+        let over = at.and_then(|at| {
+            let (x, y) = ((at.x - side / 2.) / unit, (at.y - side / 2.) / unit);
+            slice_at(x, y, count).filter(|_| x.hypot(y) <= OUTER)
+        });
+        std::mem::replace(&mut self.over, over) != over
+    }
+
+    pub(crate) fn turn(&mut self) {
+        (self.page, self.over) = ((self.page + 1) % 2, None);
+    }
+
+    pub(crate) fn draw(&self, look: Look, side: Pixels) -> impl IntoElement + use<> {
+        let pages = Self::pages();
+        draw(
+            &Sight {
+                page: &pages[self.page],
+                turn: (self.page, pages.len()),
+                over: self.over,
+                look,
+            },
+            side,
+        )
+    }
 }
 
 #[cfg(test)]

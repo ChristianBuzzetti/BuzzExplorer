@@ -182,7 +182,7 @@ impl StatusFeed {
     }
 }
 
-/// The parts of the strip, the first to go when there is no room last.
+/// The parts of the strip.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Part {
     Clock,
@@ -195,8 +195,11 @@ enum Part {
     Screen,
 }
 
-/// The most room a song takes, at 100%.
+/// The most room a song takes, and what it takes with its title, at 100%.
 const SONG: f32 = 236.;
+const TITLED: f32 = 140.;
+/// The room between two groups of the strip.
+const GAP: f32 = 8.;
 
 impl Part {
     /// By how much each is needed.
@@ -210,16 +213,34 @@ impl Part {
         Self::Bluetooth,
         Self::Screen,
     ];
+    /// Which of them grow first where there is room.
+    const GROW: [Self; 4] = [Self::Song, Self::Battery, Self::Load, Self::Clock];
 
-    /// How wide it is at 100%, with the gap after it. The song takes more where there is room
-    /// ([`SONG`]).
-    const fn width(self) -> f32 {
+    /// How wide it is at 100%: whole, or with only what is needed of it.
+    const fn width(self, whole: bool) -> f32 {
+        match (self, whole) {
+            // With the date, or the time alone.
+            (Self::Clock, true) => 122.,
+            (Self::Clock, false) => 44.,
+            // With its title, or its cover and bars.
+            (Self::Song, true) => TITLED,
+            (Self::Song, false) => 58.,
+            // With its percent, or the picture of it alone.
+            (Self::Battery, true) => 72.,
+            // In figures, or as two small bars.
+            (Self::Load, true) => 142.,
+            (Self::Battery | Self::Load, false) => 34.,
+            (Self::Sound | Self::Network | Self::Bluetooth | Self::Screen, _) => 26.,
+        }
+    }
+
+    /// What it is drawn in one frame with.
+    const fn group(self) -> u8 {
         match self {
-            Self::Clock => 124.,
-            Self::Song => 132.,
-            Self::Battery => 62.,
-            Self::Load => 128.,
-            Self::Sound | Self::Network | Self::Bluetooth | Self::Screen => 30.,
+            Self::Song => 0,
+            Self::Load => 1,
+            Self::Network | Self::Bluetooth | Self::Screen | Self::Sound | Self::Battery => 2,
+            Self::Clock => 3,
         }
     }
 
@@ -236,18 +257,67 @@ impl Part {
     }
 }
 
-/// The parts of `status` that fit in `room` (at 100%), the most needed first, and how wide the
-/// song is among them.
-fn fitting(status: &Status, room: f32) -> (Vec<Part>, f32) {
-    let mut left = room;
-    let mut parts = Vec::new();
-    for part in Part::ALL.into_iter().filter(|part| part.there(status)) {
-        if part.width() <= left {
-            left -= part.width();
-            parts.push(part);
-        }
+/// The parts shown, each whole or not, and how wide the song is among them.
+#[derive(Clone, Debug, Default, PartialEq)]
+struct Fit {
+    parts: Vec<(Part, bool)>,
+    song: f32,
+}
+
+impl Fit {
+    fn width(&self) -> f32 {
+        let mut groups: Vec<u8> = self.parts.iter().map(|(part, _)| part.group()).collect();
+        groups.sort_unstable();
+        groups.dedup();
+        #[expect(clippy::cast_precision_loss, reason = "a few groups")]
+        let gaps = groups.len().saturating_sub(1) as f32 * GAP;
+        // The frame of the group of icons.
+        let frame = if groups.contains(&2) { 8. } else { 0. };
+        let parts: f32 = self.parts.iter().map(|(p, whole)| p.width(*whole)).sum();
+        parts + gaps + frame
     }
-    (parts, (Part::Song.width() + left).min(SONG))
+
+    fn whole(&self, part: Part) -> Option<bool> {
+        self.parts
+            .iter()
+            .find_map(|&(p, whole)| (p == part).then_some(whole))
+    }
+
+    /// The parts of `status` in `room` (at 100%). All of them small rather than some of them
+    /// whole; the least needed go when even so there is no room.
+    fn new(status: &Status, room: f32) -> Self {
+        let mut fit = Self::default();
+        for part in Part::ALL.into_iter().filter(|part| part.there(status)) {
+            fit.parts.push((part, false));
+            if fit.width() > room {
+                fit.parts.pop();
+            }
+        }
+        for part in Part::GROW {
+            let Some(ix) = fit.parts.iter().position(|&(p, _)| p == part) else {
+                continue;
+            };
+            fit.parts[ix].1 = true;
+            if fit.width() > room {
+                fit.parts[ix].1 = false;
+            }
+        }
+        fit.song = match fit.whole(Part::Song) {
+            Some(true) => (TITLED + room - fit.width()).min(SONG),
+            _ => Part::Song.width(false),
+        };
+        fit
+    }
+}
+
+/// How wide the strip is with all it has to say, for the title row to leave it that room.
+pub(crate) fn wanted(cx: &App) -> Pixels {
+    let shown = SettingsStore::try_global(cx).is_some_and(|s| s.read(cx).settings.status_strip);
+    let Some(feed) = cx.try_global::<Feed>().filter(|_| shown) else {
+        return px(0.);
+    };
+    let all = Fit::new(&feed.0.read(cx).status, f32::MAX);
+    theme::scaled_px(all.width() + SONG - TITLED) + theme::s_16()
 }
 
 /// The strip of one window.
@@ -255,8 +325,8 @@ pub(crate) struct Strip {
     feed: Entity<StatusFeed>,
     /// How much room the title row has for it, at 100%.
     room: f32,
-    /// How wide the song is.
-    song: f32,
+    /// What fits in it.
+    fit: Fit,
     hovered: bool,
     beat: u32,
     next: Option<Task<()>>,
@@ -272,7 +342,7 @@ impl Strip {
         Self {
             feed,
             room: 0.,
-            song: SONG,
+            fit: Fit::default(),
             hovered: false,
             beat: 0,
             next: None,
@@ -281,11 +351,16 @@ impl Strip {
     }
 
     /// The window has `room` for it, at 100%.
-    pub(super) fn fit(&mut self, room: f32) {
+    pub(super) fn set_room(&mut self, room: f32) {
         self.room = room;
     }
 
-    fn part(&self, part: Part, window: &Window, cx: &mut Context<Self>) -> Option<AnyElement> {
+    fn part(
+        &self,
+        (part, whole): (Part, bool),
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
         let feed = self.feed.read(cx);
         let status = feed.status.clone();
         Some(match part {
@@ -294,17 +369,23 @@ impl Strip {
                 .debug_selector(|| "strip-clock".to_owned())
                 .flex()
                 .flex_none()
+                .justify_end()
+                .w(theme::scaled_px(Part::Clock.width(whole)))
                 .gap(theme::s_6())
-                .pl(theme::s_4())
                 .whitespace_nowrap()
-                .child(
-                    div()
-                        .text_color(theme::text_muted())
-                        .child(feed.date.clone()),
-                )
+                .when(whole, |d| {
+                    d.child(
+                        div()
+                            .text_color(theme::text_muted())
+                            .child(feed.date.clone()),
+                    )
+                })
+                .when(!whole, |d| {
+                    d.tooltip_below(SharedString::from(feed.date.clone()))
+                })
                 .child(div().font_weight(theme::FW_STRONG).child(feed.time.clone()))
                 .into_any_element(),
-            Part::Song => self.song(status.playing.as_ref()?, window, cx),
+            Part::Song => self.song(status.playing.as_ref()?, whole, window, cx),
             Part::Battery => {
                 let battery = status.battery?;
                 let low = battery.percent <= 15 && !battery.plugged;
@@ -321,22 +402,31 @@ impl Strip {
                     tip.into_owned(),
                     cx,
                 )
-                .gap(theme::s_4())
+                .w(theme::scaled_px(Part::Battery.width(whole)))
+                .gap(theme::s_6())
                 .child(cell(battery.percent, battery.plugged, tone))
-                .child(div().text_color(tone).child(text))
+                .when(whole, |d| d.child(div().text_color(tone).child(text)))
                 .into_any_element()
             }
             Part::Load => {
                 let (processor, memory) = (status.processor?, status.memory?);
-                div()
-                    .id("strip-load")
-                    .debug_selector(|| "strip-load".to_owned())
-                    .flex()
-                    .flex_none()
-                    .gap(theme::s_8())
+                let tip = format!("CPU {processor} % · RAM {memory} %");
+                framed("strip-load")
+                    .w(theme::scaled_px(Part::Load.width(whole)))
+                    .justify_center()
+                    .gap(if whole { theme::s_12() } else { theme::s_4() })
                     .whitespace_nowrap()
-                    .child(load("CPU", processor))
-                    .child(load("RAM", memory))
+                    .a11y(gpui::Role::Group, tip.clone())
+                    .tooltip_below(SharedString::from(tip))
+                    .children(
+                        [("CPU", processor), ("RAM", memory)].map(|(name, percent)| {
+                            if whole {
+                                load(name, percent).into_any_element()
+                            } else {
+                                level(percent).into_any_element()
+                            }
+                        }),
+                    )
                     .into_any_element()
             }
             Part::Network => Self::network(&status.network, cx),
@@ -427,7 +517,13 @@ impl Strip {
 
     /// The song: its cover, title and artist, and bars that move with it; under the pointer, the
     /// buttons instead of the bars.
-    fn song(&self, song: &Playing, window: &Window, cx: &Context<Self>) -> AnyElement {
+    fn song(
+        &self,
+        song: &Playing,
+        titled: bool,
+        window: &Window,
+        cx: &Context<Self>,
+    ) -> AnyElement {
         let cover = self
             .feed
             .read(cx)
@@ -447,27 +543,28 @@ impl Strip {
                 }))
                 .child(glyph(icon, true))
         };
+        let play = || {
+            let (icon, name) = if song.on {
+                (Icon::Pause, t!("strip.pause"))
+            } else {
+                (Icon::PlayBadge, t!("strip.play"))
+            };
+            button("strip-play", icon, name.into_owned(), Ask::PlayPause)
+        };
         let moves = song.on && crate::motion::enabled() && window.is_window_active();
-        div()
-            .id("strip-song")
-            .debug_selector(|| "strip-song".to_owned())
+        framed("strip-song")
             .a11y(gpui::Role::Group, text.clone())
+            .when(!titled, |d| {
+                d.tooltip_below(SharedString::from(text.clone()))
+            })
             .on_hover(cx.listener(|this, on: &bool, _, cx| {
                 this.hovered = *on;
                 cx.notify();
             }))
-            .flex()
-            .flex_none()
-            .items_center()
-            .w(theme::scaled_px(self.song - 8.))
-            .h(theme::scaled_px(26.))
+            .w(theme::scaled_px(self.fit.song))
             .pl(theme::scaled_px(3.))
-            .pr(theme::s_6())
-            .gap(theme::s_6())
-            .rounded(theme::r_8())
-            .bg(theme::wash())
-            .border_1()
-            .border_color(theme::line())
+            .pr(theme::s_8())
+            .gap(theme::s_8())
             .child(
                 div()
                     .size(side)
@@ -488,29 +585,20 @@ impl Strip {
                         None => d.child(glyph(Icon::PlayBadge, true)),
                     }),
             )
-            .child(div().flex_1().min_w_0().truncate().child(text))
+            .when(titled, |d| {
+                d.child(div().flex_1().min_w_0().truncate().child(text))
+            })
             .map(|d| {
-                if self.hovered {
+                if self.hovered && !titled {
+                    d.child(play())
+                } else if self.hovered {
                     d.child(button(
                         "strip-previous",
                         Icon::SkipBack,
                         t!("strip.previous").into_owned(),
                         Ask::Previous,
                     ))
-                    .child(button(
-                        "strip-play",
-                        if song.on {
-                            Icon::Pause
-                        } else {
-                            Icon::PlayBadge
-                        },
-                        if song.on {
-                            t!("strip.pause").into_owned()
-                        } else {
-                            t!("strip.play").into_owned()
-                        },
-                        Ask::PlayPause,
-                    ))
+                    .child(play())
                     .child(button(
                         "strip-next",
                         Icon::SkipForward,
@@ -581,6 +669,7 @@ fn cell(percent: u8, plugged: bool, tone: gpui::Rgba) -> impl IntoElement {
         )
 }
 
+/// `name` and its percent, as wide for 9 as for 100.
 fn load(name: &'static str, percent: u8) -> impl IntoElement {
     let tone = if percent >= 90 {
         theme::danger()
@@ -589,9 +678,63 @@ fn load(name: &'static str, percent: u8) -> impl IntoElement {
     };
     div()
         .flex()
+        .flex_none()
+        .items_center()
         .gap(theme::s_4())
-        .child(div().text_color(theme::text_subtle()).child(name))
-        .child(div().text_color(tone).child(format!("{percent} %")))
+        .child(
+            div()
+                .text_size(theme::fs_11())
+                .text_color(theme::text_subtle())
+                .child(name),
+        )
+        .child(
+            div()
+                .w(theme::scaled_px(29.))
+                .flex()
+                .justify_end()
+                .text_color(tone)
+                .child(format!("{percent}%")),
+        )
+}
+
+/// `percent` as a small upright bar.
+fn level(percent: u8) -> impl IntoElement {
+    let tone = if percent >= 90 {
+        theme::danger()
+    } else {
+        theme::signal()
+    };
+    div()
+        .w(theme::scaled_px(5.))
+        .h(theme::scaled_px(14.))
+        .flex()
+        .flex_col()
+        .justify_end()
+        .rounded(theme::R_FULL)
+        .overflow_hidden()
+        .bg(theme::wash_strong())
+        .child(
+            div()
+                .w_full()
+                .h(relative(f32::from(percent.min(100)) / 100.))
+                .rounded(theme::R_FULL)
+                .bg(tone),
+        )
+}
+
+/// The frame of a group of the strip.
+fn framed(id: &'static str) -> gpui::Stateful<gpui::Div> {
+    div()
+        .id(id)
+        .debug_selector(move || id.to_owned())
+        .flex()
+        .flex_none()
+        .items_center()
+        .h(theme::scaled_px(28.))
+        .rounded(theme::r_8())
+        .bg(theme::wash())
+        .border_1()
+        .border_color(theme::line())
 }
 
 fn glyph(icon: Icon, on: bool) -> impl IntoElement {
@@ -617,9 +760,8 @@ fn pressable(id: &'static str, name: String) -> gpui::Stateful<gpui::Div> {
         .flex_none()
         .items_center()
         .justify_center()
-        .h(theme::scaled_px(24.))
-        .min_w(theme::scaled_px(24.))
-        .px(theme::s_4())
+        .h(theme::scaled_px(22.))
+        .w(theme::scaled_px(26.))
         .rounded(theme::r_4())
         .cursor_pointer()
         .whitespace_nowrap()
@@ -635,18 +777,20 @@ impl Render for Strip {
             self.feed.update(cx, |feed, cx| feed.run(front, cx));
         }
         let status = self.feed.read(cx).status.clone();
-        let (fits, song) = fitting(&status, self.room);
-        self.song = song;
+        self.fit = Fit::new(&status, self.room);
         let plays = status.playing.as_ref().is_some_and(|p| p.on);
         if front
             && plays
             && !self.hovered
-            && fits.contains(&Part::Song)
+            && self.fit.whole(Part::Song).is_some()
             && crate::motion::enabled()
             && !cfg!(test)
         {
             let next = cx.spawn(async move |this, cx| {
                 cx.background_executor().timer(BEAT).await;
+                while let Some(wait) = crate::calm::wait() {
+                    cx.background_executor().timer(wait).await;
+                }
                 let _ = this.update(cx, |this, cx| {
                     this.beat = this.beat.wrapping_add(1);
                     cx.notify();
@@ -654,22 +798,30 @@ impl Render for Strip {
             });
             drop(self.next.replace(next));
         }
-        // As on Nock: the song first, the clock last.
-        let order = [
-            Part::Song,
-            Part::Load,
+        // As on Nock: the song first, the clock last, and what belongs together in one frame.
+        let mut shown = |part: Part| {
+            let whole = self.fit.whole(part)?;
+            self.part((part, whole), window, cx)
+        };
+        let song = shown(Part::Song);
+        let load = shown(Part::Load);
+        let icons: Vec<AnyElement> = [
             Part::Network,
             Part::Bluetooth,
             Part::Screen,
             Part::Sound,
             Part::Battery,
-            Part::Clock,
-        ];
-        let parts: Vec<AnyElement> = order
-            .into_iter()
-            .filter(|part| fits.contains(part))
-            .filter_map(|part| self.part(part, window, cx))
-            .collect();
+        ]
+        .into_iter()
+        .filter_map(&mut shown)
+        .collect();
+        let clock = shown(Part::Clock);
+        let icons = (!icons.is_empty()).then(|| {
+            framed("strip-icons")
+                .px(theme::scaled_px(3.))
+                .children(icons)
+                .into_any_element()
+        });
         div()
             .id("status-strip")
             .debug_selector(|| "status-strip".to_owned())
@@ -677,10 +829,13 @@ impl Render for Strip {
             .flex_none()
             .items_center()
             .h_full()
-            .gap(theme::s_6())
+            .gap(theme::scaled_px(GAP))
             .text_size(theme::fs_12())
             .text_color(theme::text())
-            .children(parts)
+            .children(song)
+            .children(load)
+            .children(icons)
+            .children(clock)
     }
 }
 
@@ -711,9 +866,9 @@ impl Workspace {
         };
         // The operations button comes and goes there.
         let ops = theme::h_ctl() * 2.;
-        let room = (width - caption - taken - ops) / theme::scaled_px(1.);
-        self.strip.update(cx, |strip, _| strip.fit(room));
-        (room > Part::Clock.width()).then(|| {
+        let room = (width - caption - taken - ops - theme::s_12()) / theme::scaled_px(1.);
+        self.strip.update(cx, |strip, _| strip.set_room(room));
+        (room > Part::Clock.width(false)).then(|| {
             div()
                 .absolute()
                 .top_0()
@@ -730,7 +885,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_least_needed_go_first() {
+    fn all_of_it_small_rather_than_some_of_it_whole() {
         let status = Status {
             processor: Some(10),
             memory: Some(50),
@@ -741,14 +896,36 @@ mod tests {
             playing: Some(Playing::default()),
             ..Status::default()
         };
-        let narrow = Part::Song.width();
-        let small = [Part::Clock, Part::Song, Part::Sound, Part::Network];
-        assert_eq!(fitting(&status, 100.).0, [Part::Sound, Part::Network]);
-        assert_eq!(fitting(&status, 124.), (vec![Part::Clock], narrow));
-        assert_eq!(fitting(&status, 316.), (small.to_vec(), narrow));
-        assert_eq!(fitting(&status, 336.), (small.to_vec(), narrow + 20.));
-        let (all, song) = fitting(&status, 2000.);
-        assert_eq!(all, [&small[..], &[Part::Load]].concat());
-        assert_eq!(song.to_bits(), SONG.to_bits());
+        let small = |room| Fit::new(&status, room);
+        let names = |fit: &Fit| fit.parts.iter().map(|p| p.0).collect::<Vec<_>>();
+        let every = [
+            Part::Clock,
+            Part::Song,
+            Part::Sound,
+            Part::Network,
+            Part::Load,
+        ];
+        assert_eq!(names(&small(44.)), [Part::Clock]);
+        assert_eq!(names(&small(110.)), [Part::Clock, Part::Song]);
+        // 44 + 58 + 26 + 26 + 34, three gaps and the icons' frame.
+        let tight = small(220.);
+        assert_eq!(names(&tight), every);
+        assert!(tight.parts.iter().all(|p| !p.1));
+        assert_eq!(names(&small(219.)), every[..4]);
+        // The title comes back first, and takes what is left over.
+        let more = small(320.);
+        assert_eq!(more.whole(Part::Song), Some(true));
+        assert_eq!(more.whole(Part::Load), Some(false));
+        assert!((more.song - (TITLED + 18.)).abs() < 0.01);
+        let all = small(2000.);
+        assert!(
+            all.parts
+                .iter()
+                .all(|p| p.1 || Part::GROW.iter().all(|g| *g != p.0))
+        );
+        assert_eq!(all.song.to_bits(), SONG.to_bits());
+        for room in 44_u16..700 {
+            assert!(small(f32::from(room)).width() <= f32::from(room), "{room}");
+        }
     }
 }

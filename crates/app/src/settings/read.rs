@@ -235,6 +235,7 @@ settings! {
         tab_layout tab_strip_place new_tab last_tab density search_default theme dark_shade light_shade file_icons accent
         logo_shape logo_eyes logo_head logo_ink logo_motion
         logo_mask logo_mouth logo_mask_color logo_mouth_color boberto
+        wheel_skin wheel_color pointer orb
         tint material copy_path_style start_location sort_by folders default_view nav_scope
         language drag_default update_channel_choice group_by;
     lists:
@@ -242,7 +243,7 @@ settings! {
         search_skipped_drives search_excluded search_defaults_added_back net_places_removed
         remote_places insecure_http hidden_places place_order tags column_order
         sidebar_order pane_bar_order pane_bar_hidden nav_hidden nav_sidebar_top nav_pane_bar
-        home_hidden home_folded
+        home_hidden home_folded orbs
         menu_hidden menu_order menu_layout menu_pinned recent_commands open_with_extra;
     unset_or_lists:
         favorites quick_access_seen sidebar_foot;

@@ -184,6 +184,9 @@ impl Host {
 
     /// One turn of the engine: how long until the next one, if nothing is asked before.
     fn turn(&mut self, now: f64) -> Option<Duration> {
+        if let Some(wait) = crate::calm::wait() {
+            return Some(wait);
+        }
         let began = Instant::now();
         let tick = match self.engine.tick(now) {
             Ok(tick) => tick,

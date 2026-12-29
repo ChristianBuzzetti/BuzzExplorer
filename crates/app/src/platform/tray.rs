@@ -12,7 +12,14 @@ pub(crate) use arke_platform::tray::TrayCommand;
 #[cfg(not(windows))]
 pub(crate) use super::port::tray::{remove, set_takeover, set_update, set_visible};
 #[cfg(windows)]
-pub(crate) use super::windows::tray::{remove, set_takeover, set_update, set_visible};
+pub(crate) use super::windows::tray::{remove, set_visible};
+
+/// The menu's "Open folders in Arke": here the menu reads it as it opens (`tray/menu.rs`).
+#[cfg(windows)]
+pub(crate) const fn set_takeover(_on: bool) {}
+/// The menu's update: as above.
+#[cfg(windows)]
+pub(crate) fn set_update(_version: Option<String>) {}
 
 // A notification of the system's (a title and a line of text), shown from the icon
 #[cfg(not(windows))]
@@ -45,9 +52,5 @@ pub(crate) const fn available() -> bool {
 /// thread.
 #[cfg(windows)]
 pub(crate) fn install() -> Option<flume::Receiver<TrayCommand>> {
-    super::windows::tray::install(crate::tray::menu, !crate::update::installed_by_setup())
+    super::windows::tray::install(!crate::update::installed_by_setup())
 }
-
-/// A line of the icon's menu.
-#[cfg(windows)]
-pub(crate) use super::windows::tray::Line;

@@ -34,7 +34,10 @@ mod groups;
 mod migrate;
 mod read;
 
-pub(crate) use brand::{LogoColor, LogoEyes, LogoMotion, LogoShape};
+pub(crate) use brand::{
+    LogoColor, LogoEyes, LogoMotion, LogoShape, Orb, OrbPace, OrbPalette, Pointer, PointerShape,
+    PointerSize, WheelSkin,
+};
 use export::EXPORT_MARK;
 pub(crate) use export::{BackupError, Programs, export_json, parse_export};
 use file::{LoadedFiles, Written, read_files_at_start, save_change};
@@ -1206,6 +1209,14 @@ pub(crate) struct Settings {
     pub(crate) status_strip: bool,
     /// Shift opens the wheel while files are dragged (`explorer/dnd/wheel.rs`).
     pub(crate) drag_wheel: bool,
+    /// How it looks, and its color.
+    pub(crate) wheel_skin: WheelSkin,
+    pub(crate) wheel_color: LogoColor,
+    /// The pointer in the app's windows.
+    pub(crate) pointer: Pointer,
+    /// The orb, and the ones the user keeps.
+    pub(crate) orb: Orb,
+    pub(crate) orbs: Vec<Orb>,
     /// What he wears and does, by the names his engine keeps it under (`boberto.rs`).
     pub(crate) boberto: std::collections::BTreeMap<String, String>,
     /// Whose icons files, folders and drives have.
@@ -1611,6 +1622,11 @@ impl Default for Settings {
             boberto_folded: false,
             status_strip: !cfg!(test),
             drag_wheel: true,
+            wheel_skin: WheelSkin::default(),
+            wheel_color: LogoColor::Accent,
+            pointer: Pointer::default(),
+            orb: Orb::default(),
+            orbs: Vec::new(),
             boberto: std::collections::BTreeMap::new(),
             logo_mask: None,
             logo_mouth: None,

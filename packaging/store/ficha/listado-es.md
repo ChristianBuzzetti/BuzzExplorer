@@ -14,7 +14,7 @@ Arrastrá con Shift y elegí. Una rueda se abre alrededor del puntero para compr
 
 Todo a la vista. Una barra arriba muestra lo que está sonando, el uso del equipo, la red, el volumen, la batería y la hora.
 
-A tu manera. Temas, colores de acento, un logo que te sigue con la mirada y Boberto, la mascota que te acompaña en la barra lateral.
+A tu manera. Temas, colores de acento, 12 aspectos para la rueda, tu propio cursor, un logo que te sigue con la mirada y Boberto, la mascota que te acompaña en la barra lateral.
 
 Además: pestañas, doble panel, vista previa, búsqueda y archivos comprimidos.
 

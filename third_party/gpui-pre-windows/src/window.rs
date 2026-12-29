@@ -691,7 +691,8 @@ impl WindowsWindow {
             // programs; no taskbar button or Alt+Tab entry; never activated.
             (WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, WS_POPUP)
         } else if params.kind == WindowKind::PopUp {
-            (WS_EX_TOOLWINDOW | WS_EX_TOPMOST, WINDOW_STYLE(0x0))
+            // Arke: with no style the system gives it a title bar and a frame.
+            (WS_EX_TOOLWINDOW | WS_EX_TOPMOST, WS_POPUP)
         } else {
             let is_dialog = params.kind == WindowKind::Dialog;
             let dwstyle = crate::system_menu::normal_window_style(
@@ -853,7 +854,8 @@ impl WindowsWindow {
             // ignored its focus from then on: NVDA read nothing as the keyboard moved, now and
             // then (a race with NVDA's first look).
             this.state.pending_show.set(Some(placement));
-        } else {
+        } else if params.kind != WindowKind::PopUp {
+            // Arke: a `PopUp` made hidden is placed by whoever shows it, and stays there.
             this.state.initial_placement.set(Some(WindowOpenStatus {
                 placement,
                 state: WindowOpenState::Windowed,

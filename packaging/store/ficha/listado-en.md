@@ -14,7 +14,7 @@ Drag with Shift and choose. A wheel opens around the pointer to compress, copy o
 
 Everything in sight. A strip at the top shows what is playing, how busy the PC is, the network, volume, battery and time.
 
-Make it yours. Themes, accent colors, a logo whose eyes follow you, and Boberto, the mascot in the sidebar.
+Make it yours. Themes, accent colors, 12 skins for the wheel, your own pointer, a logo whose eyes follow you, and Boberto, the mascot in the sidebar.
 
 Also: tabs, dual pane, preview, search and archives.
 

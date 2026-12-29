@@ -36,6 +36,7 @@ pub mod locale;
 pub mod memory;
 pub mod menu_handler;
 pub mod op_summary;
+pub mod orb;
 pub mod paths;
 pub mod shell_new;
 pub mod status;

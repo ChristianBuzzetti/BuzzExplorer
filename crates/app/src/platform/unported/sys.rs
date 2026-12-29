@@ -941,6 +941,40 @@ impl StatusReader {
     pub(crate) const fn ask(&mut self, _: arke_platform::status::Ask) {}
 }
 
+/// The pointer is always the system's here.
+pub(crate) struct OwnCursor {
+    pub(crate) side: u32,
+    pub(crate) at: (u32, u32),
+    pub(crate) pixels: Vec<u8>,
+}
+
+pub(crate) const fn set_own_cursors(_: &[(gpui::CursorStyle, OwnCursor)]) {}
+
+/// The orb is drawn with Direct3D: here there is none.
+pub(crate) struct OrbPainter;
+
+impl OrbPainter {
+    pub(crate) const fn new() -> Result<Self, &'static str> {
+        Err("it isn't ported")
+    }
+
+    pub(crate) const fn orb(
+        &mut self,
+        _: u32,
+        _: &arke_platform::orb::Look,
+        _: &arke_platform::orb::Moment,
+    ) -> Result<Vec<u8>, &'static str> {
+        Err("it isn't ported")
+    }
+
+    pub(crate) const fn backdrop(
+        &mut self,
+        _: &arke_platform::orb::Backdrop,
+    ) -> Result<Vec<u8>, &'static str> {
+        Err("it isn't ported")
+    }
+}
+
 pub(crate) const fn status_clock(_: &str) -> (String, String) {
     (String::new(), String::new())
 }

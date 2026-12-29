@@ -63,6 +63,7 @@ mod saved;
 mod session_save;
 mod settings_panel;
 pub(crate) use settings_panel::studio::StudioTab;
+pub(crate) use strip::wanted as strip_wanted;
 mod shelf_hint;
 mod shelf_tab;
 mod shelf_view;
@@ -85,6 +86,7 @@ mod tooltips;
 #[cfg(windows)]
 mod uninstall_page;
 pub(crate) mod update_page;
+mod voice;
 mod welcome;
 pub(crate) mod whats_new_page;
 mod workspace_card;
@@ -161,6 +163,8 @@ actions!(
         GoHome,
         /// The Space page: what takes up a drive or folder.
         OpenSpace,
+        /// Shows and hides the voice panel.
+        ToggleVoice,
         /// Reads the active pane's status line out to a screen reader (#2206; no key by default).
         ReadStatusLine,
         /// Opens the shelf in the sidebar, with the keyboard on it (#2203).
@@ -182,6 +186,8 @@ pub(crate) fn bind_keys(cx: &mut App) {
     workspace_card::bind_keys(cx);
     crate::archive_password::bind_keys(cx);
     settings_panel::studio::bind_keys(cx);
+    voice::bind_keys(cx);
+    crate::tray::menu::bind_keys(cx);
     crate::recycle_bin::bind_keys(cx);
     crate::home::bind_keys(cx);
     crate::page_filter::bind_keys(cx);
@@ -459,6 +465,8 @@ pub(crate) struct Workspace {
     pub(crate) palette: PaletteOverlay,
     /// The network sign-in dialog and the archive password dialog (`dialogs.rs` keeps them).
     dialogs: dialogs::Dialogs,
+    /// The voice panel, while it is open.
+    voice: Option<voice::Shown>,
     /// The card of a workspace and the saved one this window shows (`saved.rs` keeps it).
     saved: saved::Saved,
     /// The pages open in this window's tabs: Home, Settings, Recycle Bin, What's new
@@ -722,6 +730,10 @@ impl Workspace {
                 this.focus_active(window, cx);
             }
             Self::remember_bounds(window, cx);
+            crate::calm::window_changed();
+            // Another screen may be sharper.
+            let pointer = SettingsStore::global(cx).read(cx).settings.pointer;
+            crate::cursor::follow(pointer, window, cx);
         });
         // The sidebar's state is its own; what it asks of the window comes as events.
         let this_ws = cx.entity().downgrade();
@@ -747,6 +759,7 @@ impl Workspace {
             opener_run: None,
             palette: PaletteOverlay::default(),
             dialogs: dialogs::Dialogs::default(),
+            voice: None,
             saved: saved::Saved::new(),
             pages: pages::Pages::default(),
             startup: if start_default {

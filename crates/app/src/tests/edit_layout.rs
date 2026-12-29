@@ -893,3 +893,22 @@ fn the_region_names_stay_apart_and_in_the_window(cx: &mut TestAppContext) {
     settle(cx);
     check(cx, "short window");
 }
+
+/// Boberto, the logo and the clock draw the window again by themselves, with the sidebar kept as
+/// it was painted; the editor's handles stay where they are through that.
+#[gpui::test]
+fn its_handles_stay_when_only_a_part_is_drawn_again(cx: &mut TestAppContext) {
+    let (ws, _view, cx) = open(cx);
+    edit(cx);
+    let at = bounds(cx, "layout-piece-network");
+    for frame in 0..4 {
+        ws.update(cx, |_, cx| cx.notify());
+        cx.run_until_parked();
+        assert_eq!(
+            cx.debug_bounds("layout-piece-network"),
+            Some(at),
+            "gone in frame {frame}"
+        );
+        assert!(over(cx, "layout-piece-network", "network-header"));
+    }
+}

@@ -357,6 +357,8 @@ pub(super) struct SidebarProps {
     pub(super) welcome_open: bool,
     /// The Space page is showing in the active tab: its button is marked, and closes it.
     pub(super) space_open: bool,
+    /// The voice panel is open: its button is marked, and closes it.
+    pub(super) voice_open: bool,
     /// The window's active pane, whose places the sidebar lists and whose icons it draws.
     pub(super) view: Option<Entity<Explorer>>,
     /// Back's and Forward's tooltips, naming the folders they go to (`Workspace::nav_tip`).
@@ -1370,6 +1372,7 @@ impl Workspace {
             whats_new_open: self.whats_new_open(),
             welcome_open: self.welcome_open(),
             space_open: self.space_open(),
+            voice_open: self.voice.is_some(),
             view: Some(self.active_view().clone()),
             nav_tips: (self.nav_tip(true, cx), self.nav_tip(false, cx)),
             workspace_name: self.shown_workspace_name(cx),
