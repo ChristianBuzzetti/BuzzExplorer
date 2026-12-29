@@ -12,7 +12,7 @@ use arke_core::entry::{Entry, EntryKind};
 use arke_core::fake::FakeFs;
 use gpui::{TestAppContext, VisualTestContext, px, size};
 
-use super::kit::drawn;
+use super::kit::{drawn, refresh};
 use super::{FakeShell, click_drawn, setup_workspace, setup_workspace_services};
 use crate::boberto::Boberto;
 use crate::settings::{LogoColor, LogoShape, Material, Settings, SettingsStore, Tint};
@@ -239,12 +239,13 @@ fn the_wheel_and_the_orb_are_kept_too(cx: &mut TestAppContext) {
     click_drawn(cx, "studio-tab-3");
     cx.run_until_parked();
     assert!(drawn(cx, "studio-wheel") && drawn(cx, "wheel-slice-5"));
-    for ix in 0..12 {
+    // Those in sight: the last ones are further down.
+    for ix in 0..16 {
         let tile: &'static str = Box::leak(format!("studio-skins-{ix}").into_boxed_str());
         click_drawn(cx, tile);
         cx.run_until_parked();
     }
-    assert_eq!(kept(cx).wheel_skin, WheelSkin::Rainbow);
+    assert_eq!(kept(cx).wheel_skin, WheelSkin::Gem);
     click_drawn(cx, "studio-reset");
     cx.run_until_parked();
     assert_eq!(kept(cx).wheel_skin, WheelSkin::Classic);
@@ -306,6 +307,83 @@ fn the_window_is_held_by_the_top_of_the_sidebar(cx: &mut TestAppContext) {
         cx.run_until_parked();
         assert_eq!(free(cx), before);
     }
+}
+
+/// The parts of the strip that can be pressed are no part of the title row that drags the window,
+/// or Windows keeps the press and they never get a click; what is around them still drags it.
+#[gpui::test]
+fn the_strip_takes_its_clicks(cx: &mut TestAppContext) {
+    use arke_platform::status::{Playing, Status, Volume};
+    use gpui::WindowControlArea::Drag;
+
+    let (_ws, cx) = setup_workspace(cx, FakeFs::new(), r"C:\a");
+    cx.simulate_resize(size(px(1600.), px(800.)));
+    change(cx, |st| st.status_strip = true);
+    cx.run_until_parked();
+    let status = Status {
+        processor: Some(10),
+        memory: Some(50),
+        volume: Some(Volume {
+            percent: 40,
+            muted: false,
+        }),
+        playing: Some(Playing {
+            title: "Song".into(),
+            ..Playing::default()
+        }),
+        ..Status::default()
+    };
+    let status_now = status.clone();
+    cx.update(|_, cx| {
+        let feed = crate::workspace::strip::StatusFeed::shared(cx);
+        feed.update(cx, |feed, cx| drop(feed.take(status, cx)));
+    });
+    refresh(cx);
+    let area = |cx: &mut VisualTestContext, id: &'static str| {
+        let at = cx.debug_bounds(id).expect(id).center();
+        cx.update(|window, _| window.window_control_at(at))
+    };
+    assert_eq!(area(cx, "strip-sound"), None);
+    // Louder: how loud shows for a moment, with the picture where it was.
+    assert!(cx.debug_bounds("strip-loudness").is_none());
+    let right = cx.debug_bounds("strip-sound").expect("the volume").right();
+    cx.update(|_, cx| {
+        let feed = crate::workspace::strip::StatusFeed::shared(cx);
+        feed.update(cx, |feed, cx| {
+            let mut louder = status_now.clone();
+            louder.volume = Some(Volume {
+                percent: 44,
+                muted: false,
+            });
+            drop(feed.take(louder, cx));
+        });
+    });
+    refresh(cx);
+    assert!(cx.debug_bounds("strip-loudness").is_some());
+    let now = cx.debug_bounds("strip-sound").expect("the volume").right();
+    assert!((now - right).abs() < px(1.));
+    cx.executor()
+        .advance_clock(std::time::Duration::from_secs(2));
+    cx.run_until_parked();
+    refresh(cx);
+    assert!(cx.debug_bounds("strip-loudness").is_none());
+    assert_eq!(area(cx, "strip-network"), None);
+    assert_eq!(area(cx, "strip-load"), Some(Drag));
+    // Over the song its buttons come, and stay with the pointer on them.
+    let song = cx.debug_bounds("strip-song").expect("the song").center();
+    cx.simulate_mouse_move(song, None, gpui::Modifiers::none());
+    refresh(cx);
+    let play = cx.debug_bounds("strip-play").expect("its buttons").center();
+    cx.simulate_mouse_move(play, None, gpui::Modifiers::none());
+    refresh(cx);
+    assert_eq!(area(cx, "strip-play"), None);
+    cx.simulate_mouse_move(
+        gpui::point(px(300.), px(400.)),
+        None,
+        gpui::Modifiers::none(),
+    );
+    refresh(cx);
+    assert!(cx.debug_bounds("strip-play").is_none());
 }
 
 /// The pointer's tab keeps what is picked, and "Undo changes" goes back to the system's.

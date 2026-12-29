@@ -939,6 +939,13 @@ impl StatusReader {
     }
 
     pub(crate) const fn ask(&mut self, _: arke_platform::status::Ask) {}
+
+    pub(crate) const fn read_after(
+        &mut self,
+        _: arke_platform::status::Ask,
+        _: &mut arke_platform::status::Status,
+    ) {
+    }
 }
 
 /// The pointer is always the system's here.

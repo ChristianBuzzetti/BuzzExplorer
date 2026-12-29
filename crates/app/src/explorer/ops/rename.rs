@@ -752,6 +752,54 @@ impl Explorer {
         self.run_op(FileOp::RenameMany { items }, follow, cx);
     }
 
+    /// The selected items, in the order shown, for the page that renames many.
+    pub(crate) fn items_to_rename(&self) -> Vec<arke_core::rename_rules::Item> {
+        let item = |path: PathBuf, entry: &arke_core::Entry| arke_core::rename_rules::Item {
+            path,
+            is_dir: entry.is_dir_like(),
+            changed: entry.modified,
+        };
+        if self.search.mode {
+            let hits = self.selected_hits().into_iter();
+            return hits.map(|(path, hit)| item(path, &hit.entry)).collect();
+        }
+        let (Some(model), Some(view)) = (self.model.as_ref(), self.view()) else {
+            return Vec::new();
+        };
+        view.iter()
+            .filter(|e| self.selection.contains(&e.name))
+            .map(|e| item(model.path.join(&*e.name), e))
+            .collect()
+    }
+
+    /// Says `text` in the pane's notice.
+    pub(crate) fn tell(&mut self, text: String, cx: &mut Context<Self>) {
+        self.notice.text = Some(text);
+        cx.notify();
+    }
+
+    /// Gives each of `items` its new name, as one operation with one undo, and selects them.
+    pub(crate) fn rename_planned(&mut self, items: Vec<(PathBuf, String)>, cx: &mut Context<Self>) {
+        if items
+            .iter()
+            .any(|(path, _)| self.refused_in_archive(path, cx))
+        {
+            return;
+        }
+        let dest = self.current_path().map(PathBuf::from);
+        let select = items
+            .iter()
+            .filter(|(path, _)| path.parent() == dest.as_deref())
+            .map(|(_, name)| Arc::from(name.as_str()))
+            .collect();
+        let follow = OpFollowUp {
+            dest,
+            select,
+            ..OpFollowUp::default()
+        };
+        self.run_op(FileOp::RenameMany { items }, follow, cx);
+    }
+
     /// Starts renaming the new folder once it appears. Checked during render because moving focus
     /// needs a Window.
     pub(in crate::explorer) fn poll_pending_rename(

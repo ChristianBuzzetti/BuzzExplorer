@@ -1100,6 +1100,7 @@ impl Explorer {
             .min_h_0()
             .min_w_0()
             .child(strip)
+            .child(crate::pan::area(self.column_view.strip.clone()))
             .child(crate::scrollbar::hscrollbar(
                 self.column_view.strip.clone(),
                 Rc::clone(&self.column_view.strip_bar),

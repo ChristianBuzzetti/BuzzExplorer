@@ -15,7 +15,8 @@ Rápido, con pestañas, y con todo a mano: el espacio del disco, la música, y l
 
 El botón **Espacio** mide una carpeta o un disco entero y lo dibuja como un mapa de bloques: cuanto más
 grande el bloque, más ocupa. El mapa crece mientras cuenta. Un clic entra en la carpeta. Al lado, los archivos
-más grandes, los que no tocás hace meses y los temporales, para elegir y mandar a la Papelera. Lo que es
+más grandes, los que no tocás hace meses, los repetidos y los temporales, para elegir y mandar a la Papelera.
+De los repetidos siempre queda uno. Lo que es
 de Windows o de un programa se muestra, pero no se puede elegir.
 
 ![El mapa de bloques de la página Espacio](docs/images/espacio.png)
@@ -29,7 +30,7 @@ Cada toque de Shift pasa a la página siguiente:
 - **Copiar a** y **Mover a:** tus carpetas y tus favoritos.
 - **Convertir**, si son imágenes: PNG, JPG, WebP, BMP, o la mitad de tamaño. El original no se toca.
 
-Soltar en el centro o apretar Esc cancela. Tiene 12 aspectos para elegir y el color que quieras.
+Soltar en el centro o apretar Esc cancela. Tiene 18 aspectos para elegir y el color que quieras.
 
 ![La rueda de opciones alrededor de un archivo que se arrastra](docs/images/rueda.png)
 
@@ -44,6 +45,23 @@ los cambia. Cuando la ventana es angosta, se queda con lo más importante.
 El ícono abre un menú propio: ventana nueva, búsqueda en toda la PC, tus carpetas y favoritos, lo último que
 abriste, el espacio libre de cada disco y las páginas de la app. Se recorre con las flechas.
 
+### Ordenar sin vueltas
+
+- **Descargas, con tus reglas:** cada carpeta recibe los tipos y las extensiones que le digas (`.json, .xml, .csv`), y
+  lo que no tiene regla aparece aparte para asignarlo con un clic. Primero ves qué se movería; después lo movés vos o
+  dejás que lo haga solo cada dos minutos. No borra ni pisa nada, y cada archivo se puede devolver.
+- **Extraer texto:** copia todo el texto de un archivo: Word, Excel, PowerPoint, PDF, HTML, código y también fotos,
+  capturas y PDF escaneados, leídos por Windows en tu PC. Está en el clic derecho y en la rueda.
+- **Renombrar varios:** un nombre para todos, buscar y reemplazar, números, fecha o mayúsculas, con el resultado a la
+  vista mientras escribís. Ctrl+Z lo deshace.
+
+### Decile qué hacer
+
+El panel del micrófono, con tu orbe, entiende frases como *abrir descargas*, *buscar fotos*, *vista previa*,
+*siguiente*, *volver* o el nombre de un archivo que estés viendo. Por ahora solo mira: nada de lo que digas cambia un
+archivo. No usa un modelo de voz ni internet: las frases las reconoce Windows en tu PC, y el micrófono se abre solo
+cuando apretás el botón.
+
 ### A tu manera
 
 El **Estudio** tiene seis pestañas:
@@ -51,18 +69,20 @@ El **Estudio** tiene seis pestañas:
 - **Paleta:** el tema y el acento, con un cuadrado de color para cualquier tono.
 - **Logo:** su forma, sus ojos y cómo se mueve.
 - **Boberto:** su ropa, su visor y lo que hace. Se lo puede plegar cuando molesta.
-- **Rueda:** los 12 aspectos de la rueda de Shift.
+- **Rueda:** los 18 aspectos de la rueda de Shift.
 - **Orbe:** 12 diseños, con sus colores, su fondo y su ritmo.
 - **Cursor:** la forma, el tamaño y el color del puntero dentro de la app.
 
-![La pestaña Rueda del Estudio, con sus 12 aspectos](docs/images/estudio-rueda.png)
+![La pestaña Rueda del Estudio, con sus 18 aspectos](docs/images/estudio-rueda.png)
 
 ![La pestaña Orbe del Estudio](docs/images/estudio-orbe.png)
 
 ### Y lo de todos los días
 
 - Pestañas, dos paneles lado a lado y grupos de pestañas guardados.
-- Vista previa y vistazo rápido con la barra espaciadora: imágenes, video, PDF, código y Markdown.
+- Vista previa y vistazo rápido con la barra espaciadora: imágenes, video, PDF, código, Markdown y páginas HTML
+  (la página o su código, sin salir a internet y sin ejecutar los scripts de lo descargado), con zoom y a toda la ventana.
+- El botón de la ruedita, apretado, para recorrer rápido una carpeta larga.
 - Comprimidos que se abren como carpetas.
 - Etiquetas, favoritos, bandeja para juntar archivos de varios lados y búsqueda en toda la PC.
 - Menú contextual propio que se puede ordenar, y los comandos de Windows adentro.
@@ -71,9 +91,6 @@ El **Estudio** tiene seis pestañas:
 
 La lista completa está en [docs/features.md](docs/features.md) y los atajos en [docs/keyboard.md](docs/keyboard.md)
 (en inglés).
-
-**En camino:** pedirle cosas por voz, con un modelo que corra en la PC. Hoy está solo el panel con la orbe: todavía
-no escucha ni usa el micrófono.
 
 ## Bajarlo
 

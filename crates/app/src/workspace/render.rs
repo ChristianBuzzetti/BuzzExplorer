@@ -99,6 +99,7 @@ impl Render for Workspace {
         self.whats_new_follow_navigation(cx);
         self.welcome_follow_navigation(cx);
         self.space_follow_navigation(cx);
+        self.tools_follow_navigation(cx);
         // Once the pages followed the navigation: what the tab shows now is settled.
         self.keys_follow_content(window, cx);
         self.run_kept_searches(cx);
@@ -272,6 +273,15 @@ impl Render for Workspace {
                 this.open_home(false, window, cx);
             }))
             .on_action(cx.listener(|this, _: &OpenSpace, window, cx| this.open_space(window, cx)))
+            .on_action(cx.listener(|this, _: &super::RenameMany, window, cx| {
+                this.open_rename_many(window, cx);
+            }))
+            .on_action(cx.listener(|this, _: &super::FindDuplicates, window, cx| {
+                this.find_duplicates(window, cx);
+            }))
+            .on_action(cx.listener(|this, _: &super::OpenTidy, window, cx| {
+                this.open_tidy(window, cx);
+            }))
             .on_action(cx.listener(|this, _: &super::ToggleVoice, window, cx| {
                 this.toggle_voice(window, cx);
             }))
@@ -521,6 +531,8 @@ impl Workspace {
                         } else if let Some(page) = self.render_welcome_page(window, cx) {
                             self.over_covered_pane(page, cx)
                         } else if let Some(page) = self.render_space_page(window, cx) {
+                            self.over_covered_pane(page, cx)
+                        } else if let Some(page) = self.render_tool_page(window, cx) {
                             self.over_covered_pane(page, cx)
                         } else {
                             self.hand_start_clock(start_clock, cx);

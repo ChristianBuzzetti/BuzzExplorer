@@ -227,6 +227,7 @@ impl Explorer {
             C::ExpandAllGroups => self.expand_all_groups(cx),
             C::CopyPath => self.copy_paths(&targets, cx),
             C::CopyRelativePath => self.copy_relative_paths(&targets),
+            C::ExtractText => self.extract_text(targets, cx),
             C::CopyAddress => self.copy_address(&targets),
             C::EditAddress => self.start_edit_path(window, cx),
             C::ClearHistory => crate::session_state::clear_recent_folders(cx),
@@ -255,6 +256,7 @@ impl Explorer {
             C::OpenTerminal => self.open_terminal(&targets),
             C::Compress => self.start_compress(&targets, cx),
             C::MoveToNewFolder => self.move_into_new_folder(cx),
+            C::RenameMany => window.dispatch_action(Box::new(crate::workspace::RenameMany), cx),
             C::CopyToPeer | C::MoveToPeer => self.transfer_to_peer(command == C::MoveToPeer, cx),
             C::OpenInNewWindow => {
                 // Several folders: as many windows as "Open in new tab" opens tabs.

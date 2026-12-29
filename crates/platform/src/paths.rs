@@ -281,6 +281,12 @@ pub fn thumbs_dir() -> Option<PathBuf> {
     cache_file("thumbs")
 }
 
+/// `web` in the cache folder: what the web engine that draws HTML previews needs to run.
+#[cfg(windows)]
+pub(crate) fn web_engine_dir() -> Option<PathBuf> {
+    cache_file("web")
+}
+
 /// `updates` in the cache folder: downloaded updates.
 pub fn updates_dir() -> Option<PathBuf> {
     cache_file("updates")

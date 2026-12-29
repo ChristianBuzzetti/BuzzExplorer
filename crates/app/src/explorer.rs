@@ -53,6 +53,7 @@ pub(crate) mod drop_policy;
 pub(crate) mod elevate;
 pub(crate) mod enter;
 mod events;
+pub(crate) mod extract;
 mod extract_undo;
 mod facts;
 mod favorite_ops;
@@ -128,6 +129,7 @@ pub(crate) use typing::{ListTyping, TypedList, typed_text};
 mod version_marks;
 mod view;
 mod viewopts;
+mod voice;
 
 pub(crate) use dnd::{
     Added, DragPreview, DraggedFiles, DraggingOutside, DropPlace, Edges, FileDrag, Look,
@@ -222,6 +224,7 @@ pub(crate) use view::shells::{
     tile_visual,
 };
 pub(crate) use view::toasts::{error_toast_keyed, toast_width};
+pub(crate) use voice::Order;
 
 use crate::bench::Bench;
 use crate::media::MediaStore;
@@ -301,6 +304,8 @@ actions!(
         /// Ctrl+Shift+C: quoted paths of the selection, one per line, or the current folder if
         /// nothing is selected.
         CopyAsPath,
+        /// Copies all the text of the files selected (no key by default).
+        ExtractText,
         MoveLeft,
         MoveRight,
         ViewDetails,
@@ -568,6 +573,8 @@ pub(crate) enum AppEvent {
     },
     /// A page rendered for the preview pane's page list
     PanePdfPage(preview::RenderedPage),
+    /// A previewed HTML file drawn as a page
+    PreviewHtml(preview::HtmlDrawn),
     /// More of a previewed text file: its index, or lines read as they come into view.
     PreviewText {
         generation: u64,

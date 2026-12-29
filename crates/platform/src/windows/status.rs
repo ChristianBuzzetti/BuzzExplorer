@@ -113,6 +113,17 @@ impl Reader {
         }
     }
 
+    /// `status` with only what `ask` changed read again. All the rest waits for its turn: how busy
+    /// the processor is says nothing over the few milliseconds since the last step of a wheel (it
+    /// came out near 100 %), and the rest is many times the work.
+    pub fn read_after(&mut self, ask: Ask, status: &mut Status) {
+        match ask {
+            Ask::Volume(_) | Ask::Mute => status.volume = volume(),
+            Ask::Brightness(_) => status.brightness = brightness().map(|now| now[1]),
+            Ask::PlayPause | Ask::Next | Ask::Previous => status.playing = self.playing(),
+        }
+    }
+
     /// Does what the strip was told to; what can't be done is logged.
     pub fn ask(&mut self, ask: Ask) {
         let done = match ask {

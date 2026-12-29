@@ -110,7 +110,9 @@ pub mod compare;
 pub mod content;
 pub mod dirsize;
 pub mod droppable;
+pub mod duplicates;
 pub mod entry;
+pub mod extract;
 pub mod failure;
 #[cfg(any(test, feature = "test-support"))]
 pub mod fake;
@@ -148,6 +150,7 @@ mod pinyin;
 pub mod rank;
 pub mod recent;
 pub mod remote;
+pub mod rename_rules;
 pub mod scrub;
 pub mod search;
 pub mod selection;
@@ -159,6 +162,7 @@ pub mod tags;
 pub mod takeover;
 pub mod thumb_cache;
 pub mod thumbs;
+pub mod tidy;
 pub mod time;
 pub mod timeline;
 #[cfg(target_family = "wasm")]
@@ -170,6 +174,7 @@ pub mod typeahead;
 pub mod url_shortcut;
 pub mod vcs;
 pub mod verify;
+pub mod voice;
 pub mod watches;
 #[cfg(windows)]
 mod wide;

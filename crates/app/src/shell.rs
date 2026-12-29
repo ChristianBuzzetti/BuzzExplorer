@@ -39,10 +39,11 @@ pub(crate) use crate::platform::types::AssocApp;
 pub(crate) use crate::platform::types::Holder;
 pub(crate) use crate::platform::types::{
     Access, BinAnswer, BinQuestion, ClipboardData, ClipboardFiles, CloudScan, CloudThumb,
-    DragImage, DragImageRequest, DragOffers, FileDetails, FileOp, FolderVisit, Found, ItemFailure,
-    Landing, NetConnect, OpOutcome, OpProgress, OsError, PdfRender, PickRequest, Placed,
-    ProgramVersion, PutBack, RecycleIds, RecycledItem, Seen, SettledOp, ShellMenu, ShellMenuEntry,
-    TypeApp, Undo, VolumeInfo, WindowRef, tidy_separators,
+    DragImage, DragImageRequest, DragOffers, FileDetails, FileOp, FolderVisit, Found, Heard,
+    HeardSink, HtmlRender, ItemFailure, Landing, Listening, NetConnect, OpOutcome, OpProgress,
+    OsError, PdfRender, PickRequest, Placed, ProgramVersion, PutBack, RecycleIds, RecycledItem,
+    Seen, SettledOp, ShellMenu, ShellMenuEntry, SpeechEnd, TypeApp, Undo, VolumeInfo, WindowRef,
+    tidy_separators,
 };
 
 /// The system window GPUI draws `window` in, where the platform has one.
@@ -2345,6 +2346,50 @@ pub(crate) trait Shell: Send + Sync + 'static {
     /// the file. Background thread.
     fn render_pdf(&self, path: &Path, page: u32, max: (u32, u32)) -> Result<PdfRender, ShellError> {
         let _ = (path, page, max);
+        Err(ShellError::Unsupported)
+    }
+    /// The text in the picture file `path`, as the system reads it: empty when there is none,
+    /// [`ShellError::Unsupported`] where it reads none. Background thread.
+    fn read_picture_file(&self, path: &Path) -> Result<String, ShellError> {
+        let _ = path;
+        Err(ShellError::Unsupported)
+    }
+    /// [`Self::read_picture_file`] for a picture in memory.
+    fn read_picture(&self, picture: &arke_core::thumbs::Thumbnail) -> Result<String, ShellError> {
+        let _ = picture;
+        Err(ShellError::Unsupported)
+    }
+    /// The languages the system hears phrases in ("es-MX"). Background thread.
+    fn speech_languages(&self) -> Vec<String> {
+        Vec::new()
+    }
+    /// Opens the microphone and tells `heard` which of `phrases` is said, in `language`. Returns
+    /// at once.
+    fn listen(&self, language: String, phrases: Vec<String>, heard: HeardSink) -> Listening {
+        let _ = (language, phrases, heard);
+        Listening::new().0
+    }
+    /// Whether [`Self::render_html`] draws anything here.
+    fn draws_html(&self) -> bool {
+        false
+    }
+    /// Draws the HTML file `path` as a page for a `room` as wide and high in logical pixels, `scale`
+    /// device pixels each and `zoom` times as large, without the network, nor its scripts if it came from it.
+    /// Background thread.
+    fn render_html(
+        &self,
+        path: &Path,
+        room: (f32, f32),
+        scale: f32,
+        zoom: f32,
+    ) -> Result<HtmlRender, ShellError> {
+        let _ = (path, room, scale, zoom);
+        Err(ShellError::Unsupported)
+    }
+    /// The text of the HTML file `path` as its scripts leave it, drawn as [`Self::render_html`]
+    /// does; empty when they don't run. Background thread.
+    fn html_text(&self, path: &Path) -> Result<String, ShellError> {
+        let _ = path;
         Err(ShellError::Unsupported)
     }
     /// The first page of a PDF as a thumbnail fitted within `max_side`, for file lists. Where

@@ -100,6 +100,7 @@ impl Explorer {
             .min_w_0()
             .child(area)
             .child(self.flow_watch(flow.view, asked))
+            .child(crate::pan::area(handle.clone()))
             .child(crate::scrollbar::hscrollbar(
                 handle,
                 Rc::clone(&self.hscrollbar_drag),

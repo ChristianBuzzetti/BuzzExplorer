@@ -238,7 +238,7 @@ mod access_tests {
 
     /// No key for these: every letter of their words was taken by something they share a menu
     /// with.
-    const NO_KEY: [(&str, &str); 18] = [
+    const NO_KEY: [(&str, &str); 25] = [
         ("en", "tags"),
         ("de", "tags"),
         ("ru", "tags"),
@@ -257,6 +257,13 @@ mod access_tests {
         ("fr", "move_group"),
         ("it", "move_group"),
         ("vi", "move_group"),
+        ("en", "extract_text"),
+        ("de", "extract_text"),
+        ("es", "extract_text"),
+        ("pt-BR", "extract_text"),
+        ("fr", "extract_text"),
+        ("it", "extract_text"),
+        ("vi", "extract_text"),
     ];
 
     /// The own items each menu can show at once, by their `access.*` key. An item that never shows
@@ -279,37 +286,37 @@ mod access_tests {
         ),
         (
             "file_archive",
-            "open compress move_new choose_app fav_file_add tags shelf copy_path reveal props more cut \
+            "open compress move_new choose_app fav_file_add tags shelf copy_path extract_text reveal props more cut \
          copy rename delete extract_to extract_here copy_rel link keep free",
         ),
         (
             "file_archive_rm",
-            "open compress move_new choose_app fav_file_remove tags shelf copy_path reveal props more \
+            "open compress move_new choose_app fav_file_remove tags shelf copy_path extract_text reveal props more \
          cut copy rename delete extract_to extract_here copy_rel link keep free",
         ),
         (
             "files_archives",
-            "open compress move_new tags shelf copy_path reveal props more cut copy rename delete \
+            "open compress move_new rename_many tags shelf copy_path extract_text reveal props more cut copy rename delete \
          extract_each extract_here copy_rel keep free",
         ),
         (
             "file_image",
-            "open compress move_new choose_app fav_file_add tags shelf copy_path reveal props more cut \
+            "open compress move_new choose_app fav_file_add tags shelf copy_path extract_text reveal props more cut \
          copy rename delete set_bg copy_rel link keep free",
         ),
         (
             "file_image_rm",
-            "open compress move_new choose_app fav_file_remove tags shelf copy_path reveal props more \
+            "open compress move_new choose_app fav_file_remove tags shelf copy_path extract_text reveal props more \
          cut copy rename delete set_bg copy_rel link keep free",
         ),
         (
             "file_json",
-            "open compress move_new choose_app fav_file_add tags shelf copy_path reveal props more cut \
+            "open compress move_new choose_app fav_file_add tags shelf copy_path extract_text reveal props more cut \
          copy rename delete import copy_rel link keep free",
         ),
         (
             "file_lnk",
-            "open compress move_new choose_app fav_file_add tags shelf copy_path reveal props more cut \
+            "open compress move_new choose_app fav_file_add tags shelf copy_path extract_text reveal props more cut \
          copy rename delete file_location copy_rel link keep free",
         ),
         (

@@ -692,6 +692,12 @@ const SURFACES: &[Surface] = &[
         open: |_, cx| cx.dispatch_action(crate::workspace::OpenSpace),
         sources: &[],
     },
+    Surface {
+        name: "tidy page",
+        kind: Kind::Page,
+        open: |_, cx| cx.dispatch_action(crate::workspace::OpenTidy),
+        sources: &[],
+    },
 ];
 
 /// What makes a surface without being one the window opens by itself.
@@ -751,7 +757,7 @@ const IN_THE_FULL_SIDEBAR: &[&str] = &["sidebar menu"];
 /// Pages that are nothing but their own controls (no search box, no path bar): with the sidebar
 /// collapsed they are the window's only area and F6 rightly stays put, so the changed settings
 /// keep the sidebar for them.
-const ONE_AREA_PAGES: &[&str] = &["highlights", "welcome page", "Space page"];
+const ONE_AREA_PAGES: &[&str] = &["highlights", "welcome page", "Space page", "tidy page"];
 
 /// Opens `surface` in a fresh window set up as `setup` says and checks its kind's rules; the
 /// problems found.
@@ -1193,7 +1199,8 @@ fn check_menu(
         };
         // A menu with access keys (a Windows menu's underlined letters) has one on every item,
         // but for one whose every letter another row has (`NO_KEY` in `explorer/menu/access.rs`).
-        let keyless = |n: &Node<'_>| n.label() == t!("tag.list");
+        let keyless =
+            |n: &Node<'_>| [t!("tag.list"), t!("menu.extract_text")].contains(&n.label().into());
         if all.iter().any(|n| access(n).is_some()) {
             for item in all.iter().filter(|n| access(n).is_none() && !keyless(n)) {
                 problems.push(format!("{} tells no access key", desc(item)));
@@ -1482,6 +1489,7 @@ keyboard_reach_tests! {
     recycle_page_by_keyboard => "Recycle Bin page",
     welcome_page_by_keyboard => "welcome page",
     space_page_by_keyboard => "Space page",
+    tidy_page_by_keyboard => "tidy page",
     studio_by_keyboard => "studio",
 }
 

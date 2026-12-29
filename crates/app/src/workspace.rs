@@ -73,7 +73,7 @@ pub(crate) mod sidebar_keys;
 mod sides;
 mod space_page;
 mod status_read;
-mod strip;
+pub(crate) mod strip;
 mod tab_rename;
 mod tabdrag;
 mod tabghost;
@@ -81,6 +81,7 @@ mod tabmove;
 mod tabs;
 mod tabstrip;
 mod title_bar;
+mod tool_pages;
 mod tooltips;
 // The uninstaller is Windows-only (`crate::uninstall`).
 #[cfg(windows)]
@@ -163,6 +164,11 @@ actions!(
         GoHome,
         /// The Space page: what takes up a drive or folder.
         OpenSpace,
+        FindDuplicates,
+        /// The page that renames the selected items by rules.
+        RenameMany,
+        /// The page of the rules that keep Downloads tidy.
+        OpenTidy,
         /// Shows and hides the voice panel.
         ToggleVoice,
         /// Reads the active pane's status line out to a screen reader (#2206; no key by default).
@@ -907,7 +913,7 @@ impl Workspace {
     }
 }
 
-fn home() -> PathBuf {
+pub(crate) fn home() -> PathBuf {
     crate::platform::paths::home()
 }
 

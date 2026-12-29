@@ -10,9 +10,11 @@ param(
     [string]$Publisher = 'CN=C05D5263-64BD-4C16-8076-636025C1D4E3',
     [string]$PublisherDisplay = 'ChristianBuzzetti',
     [string]$Display = 'BuzzExplorer',
-    [string]$Out = "$PSScriptRoot\..\..\target\store"
+    [string]$Out
 )
 $ErrorActionPreference = 'Stop'
+# Not as the parameter's default: there Windows PowerShell doesn't know the script's folder yet.
+if (-not $Out) { $Out = "$PSScriptRoot\..\..\target\store" }
 
 $kits = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
 $sdk = Get-ChildItem $kits -Directory | Where-Object { Test-Path "$($_.FullName)\x64\makeappx.exe" } |

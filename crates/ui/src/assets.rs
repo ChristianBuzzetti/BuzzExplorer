@@ -69,6 +69,12 @@ icons![
     NetDrive => "net-drive",
     Close => "close",
     Plus => "plus",
+    Minus => "minus",
+    // The preview over the whole window, and back
+    Expand => "expand",
+    Shrink => "shrink",
+    // The text in a file, to copy
+    TextCopy => "text-copy",
     Search => "search",
     Subfolders => "subfolders",
     FolderPlus => "folder-plus",

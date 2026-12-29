@@ -298,6 +298,30 @@ impl Explorer {
         Some(button.into_any_element())
     }
 
+    /// In Downloads, the way to the rules that keep it tidy.
+    fn tidy_button(&self, compact: bool, cx: &mut Context<Self>) -> Option<AnyElement> {
+        use crate::shell::{KnownFolder, PlaceKind};
+        let here = self.display_path()?;
+        let downloads = self.places().iter().any(|place| {
+            place.kind == PlaceKind::Folder(KnownFolder::Downloads)
+                && arke_core::path::same(&place.path, here)
+        });
+        if !downloads || self.search.mode {
+            return None;
+        }
+        let button = action_button(
+            "tidy-downloads",
+            Icon::KfDownload,
+            t!("ctx.tidy"),
+            Tone::Normal,
+            compact,
+            cx.listener(|_, _: &ClickEvent, window, cx| {
+                window.dispatch_action(Box::new(crate::workspace::OpenTidy), cx);
+            }),
+        );
+        Some(button.into_any_element())
+    }
+
     /// Whether Paste has something for this folder: files, or a picture or text to make a file of
     /// (#675), which a remote folder can't take. An archive that can't be changed takes neither.
     pub(in crate::explorer) fn can_paste_here(&self) -> bool {
@@ -364,6 +388,7 @@ impl Explorer {
             .gap(theme::s_4())
             .children(self.render_compare_chip(cx))
             .children(self.extract_button(compact, cx))
+            .children(self.tidy_button(compact, cx))
             .children(buttons)
     }
 

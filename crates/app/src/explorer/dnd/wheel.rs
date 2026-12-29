@@ -43,6 +43,7 @@ const MOST: usize = 8;
 enum Deed {
     Zip,
     CopyPath,
+    ExtractText,
     Shelf,
     Share,
     Properties,
@@ -160,6 +161,11 @@ fn pages(source: &Explorer, items: &[(PathBuf, bool)], cx: &App) -> Vec<Page> {
             Deed::Terminal,
         );
         actions.push(terminal);
+    }
+    if crate::explorer::extract::has_text(items) {
+        // Beside the path, the other thing to copy.
+        let label = text(t!("menu.extract_text"));
+        actions.insert(2, slice(Icon::TextCopy, label, Deed::ExtractText));
     }
     if cfg!(windows) && items.iter().all(|(_, folder)| !folder) {
         actions.push(slice(Icon::External, text(t!("props.share")), Deed::Share));
@@ -419,6 +425,7 @@ impl Explorer {
                 }
             }
             Deed::CopyPath => self.copy_paths(&items, cx),
+            Deed::ExtractText => self.extract_text(items, cx),
             Deed::Shelf => self.add_paths_to_shelf(items, cx),
             Deed::Share => self.share_files(&items, cx),
             Deed::Properties => self.open_properties(items, cx),
@@ -740,6 +747,11 @@ impl Demo {
                 slices: vec![
                     slice(Icon::Zip, text(t!("wheel.zip")), Deed::Zip),
                     slice(Icon::Copy, text(t!("menu.copy_path")), Deed::CopyPath),
+                    slice(
+                        Icon::TextCopy,
+                        text(t!("menu.extract_text")),
+                        Deed::ExtractText,
+                    ),
                     slice(Icon::Shelf, text(t!("menu.add_to_shelf")), Deed::Shelf),
                     slice(Icon::Info, text(t!("menu.properties")), Deed::Properties),
                     slice(Icon::Trash, text(t!("recycle.title")), Deed::Recycle),

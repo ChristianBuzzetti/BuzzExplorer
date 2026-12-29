@@ -131,6 +131,8 @@ pub(crate) enum PreviewEvent {
     EnterSelecting { dir: PathBuf, name: Arc<str> },
     /// Quick Look's previous or next button: the item before or after the cursor.
     Step { forward: bool },
+    /// The item over the whole window, in Quick Look.
+    Expand,
     /// Quick Look's Close, or a click on the veil around it.
     CloseLook,
     /// A press on the boundary under the preview's frame, which goes no further: what a press
@@ -297,8 +299,12 @@ pub(crate) struct Previewer {
     pub(super) unpacked: Option<(PathBuf, PathBuf)>,
     /// Quick Look actual-size mode.
     pub(super) zoom: Zoom,
+    /// The zoom of what the pane itself shows.
+    pub(super) pane_zoom: super::tools::PaneZoom,
     /// Recently rendered PDF pages, so paging back and moving between files is instant.
     pub(super) pdf_cache: PdfCache,
+    /// The page of the HTML file on screen.
+    pub(super) html: Option<super::html_page::HtmlPage>,
     /// The previewed video's or audio file's details, and the read they came from.
     pub(super) media: Option<(u64, arke_core::media_info::MediaDetails)>,
     /// The previewed program's version, and the read it came from.
@@ -349,7 +355,9 @@ impl Previewer {
             unpacking: Arc::default(),
             unpacked: None,
             zoom: Zoom::default(),
+            pane_zoom: super::tools::PaneZoom::default(),
             pdf_cache: PdfCache,
+            html: None,
             media: None,
             program: None,
             video: None,
@@ -480,6 +488,16 @@ impl PreviewPane {
     /// Height of the pane's frame for a PDF: page-shaped, but leaving room for the details below.
     pub(super) fn pdf_frame_h(&self, width: Pixels) -> Pixels {
         (width * PDF_FRAME_RATIO).min(self.props.screen.0.height * 0.55)
+    }
+
+    /// The automatic height for what is shaped like a page; a web page is read right here, so it
+    /// gets more.
+    fn page_frame_h(&self, width: Pixels) -> Pixels {
+        if self.shows_html() {
+            (width * PDF_FRAME_RATIO).min(self.props.screen.0.height * 0.7)
+        } else {
+            self.pdf_frame_h(width)
+        }
     }
 
     /// The tallest the frame gets for a PDF at `width`, as the layout will give it: the dragged
@@ -619,6 +637,15 @@ impl PreviewPane {
             .flex_none()
             .items_center()
             .gap(theme::s_2())
+            .when(!is_dir, |d| {
+                d.child(quiet_button(
+                    "pane-expand",
+                    crate::assets::Icon::Expand,
+                    true,
+                    t!("preview.expand"),
+                    cx.listener(|_, _: &ClickEvent, _, cx| cx.emit(PreviewEvent::Expand)),
+                ))
+            })
             .child(quiet_button(
                 "pane-open",
                 crate::assets::Icon::External,
@@ -1033,6 +1060,7 @@ impl PreviewPane {
             .relative()
             .size_full()
             .child(body)
+            .child(crate::pan::area(scroll.clone()))
             .child(crate::scrollbar::scrollbar(scroll.clone(), Rc::clone(drag)))
             .when_some(hdrag, |d, hdrag| {
                 d.child(crate::scrollbar::hscrollbar(
@@ -1658,10 +1686,11 @@ impl PreviewPane {
         let frame_w = self.pane_frame_w();
         // PDFs get a page-shaped frame from the start, so the layout doesn't jump once it renders.
         let paged = known_kind(&preview.path, &preview.entry) == FileKind::Pdf
-            || super::office::page_shaped(&preview.entry);
+            || super::office::page_shaped(&preview.entry)
+            || self.shows_html();
         let blank = matches!(preview.body, PreviewBody::Cloud | PreviewBody::Locked);
         let auto_h = if paged && !blank {
-            self.pdf_frame_h(frame_w)
+            self.page_frame_h(frame_w)
         } else {
             self.image_frame_h(frame_w)
         };
@@ -1780,17 +1809,24 @@ impl PreviewPane {
                             icon
                         } else if matches!(preview.body, PreviewBody::Locked) {
                             Self::locked_body(cx)
+                        } else if self.shows_html() {
+                            self.with_html_switch(self.html_body(false, frame_w), cx)
                         } else {
-                            let body = Self::preview_body(
-                                preview,
-                                &self.previewer.scroll,
-                                (
-                                    Rc::clone(&self.previewer.scrollbar),
-                                    Rc::clone(&self.previewer.hscrollbar),
-                                ),
-                                (shown, window.scale_factor()),
-                                &self.previewer.pane_select,
-                            );
+                            let zoomed = self.zoomed_body(preview, shown, window);
+                            let spills = zoomed.is_some()
+                                && matches!(preview.body, PreviewBody::Image { .. });
+                            let body = zoomed.unwrap_or_else(|| {
+                                Self::preview_body(
+                                    preview,
+                                    &self.previewer.scroll,
+                                    (
+                                        Rc::clone(&self.previewer.scrollbar),
+                                        Rc::clone(&self.previewer.hscrollbar),
+                                    ),
+                                    (shown, window.scale_factor()),
+                                    &self.previewer.pane_select,
+                                )
+                            });
                             // A single slide with a thumbnail shows the picture.
                             let picture = matches!(
                                 &preview.body,
@@ -1801,20 +1837,22 @@ impl PreviewPane {
                             } else {
                                 body
                             };
-                            if Self::scrolls(&preview.body) {
-                                // A table reaches past the frame sideways: its own bar.
-                                Self::with_preview_scrollbars(
+                            if Self::scrolls(&preview.body) || spills {
+                                // A table, or a picture zoomed, reaches past the frame sideways: its own bar.
+                                let body = Self::with_preview_scrollbars(
                                     body,
                                     &self.previewer.scroll,
                                     &self.previewer.scrollbar,
-                                    Self::is_table_text(preview)
+                                    (spills || Self::is_table_text(preview))
                                         .then_some(&self.previewer.hscrollbar),
-                                )
+                                );
+                                self.with_html_switch(body, cx)
                             } else {
                                 body
                             }
                         }
-                    }),
+                    })
+                    .children(self.pane_zoom_bar(preview, cx)),
             )
             .children((!info_hidden).then(|| self.preview_split_handle(cx)))
             .child(div().flex_none().child(self.pane_title(preview, cx)))
@@ -1923,6 +1961,7 @@ pub(in crate::explorer) fn toggle_info(cx: &mut gpui::App) {
 impl Render for PreviewPane {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         crate::redraw::drawing(cx.entity_id());
+        self.sync_html(cx);
         let frame = preview_frame(self.props.width).when(self.props.bordered, |frame| {
             frame.border_l_1().border_color(theme::line())
         });

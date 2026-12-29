@@ -50,6 +50,16 @@ impl Workspace {
         cx.notify();
     }
 
+    /// The page, going through the user's folder for the files that are there more than once.
+    pub(crate) fn find_duplicates(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.open_space(window, cx);
+        if let Some(page) = &self.pages.space {
+            page.view
+                .clone()
+                .update(cx, |page, cx| page.scan_for_copies(super::home(), cx));
+        }
+    }
+
     /// What the page offers to look at: the local drives, the user's folder and the folder shown;
     /// and the folders kept in the cloud.
     fn space_places(&self, cx: &App) -> (Vec<Place>, Vec<std::path::PathBuf>) {

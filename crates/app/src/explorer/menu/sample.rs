@@ -651,13 +651,23 @@ fn moving_rows() -> [MenuEntry; 7] {
 
 /// The rows every menu of items ends with: the shelf, the paths, File Explorer, Properties, "More
 /// options" and the icon row.
-fn closing_rows(rows: &mut Vec<MenuEntry>, rename: bool) {
+fn closing_rows(rows: &mut Vec<MenuEntry>, rename: bool, files: bool) {
     use MenuCommand as C;
     rows.extend([
         tags_submenu(Vec::new(), true),
         row(C::AddToShelf),
         row(C::CopyPath),
         row(C::CopyRelativePath),
+    ]);
+    // A folder has no text.
+    if files {
+        rows.push(item(
+            lab("extract_text", t!("menu.extract_text")),
+            None,
+            C::ExtractText,
+        ));
+    }
+    rows.extend([
         row(C::RevealInExplorer),
         row(C::Properties),
         MenuEntry::Separator,
@@ -699,7 +709,7 @@ fn file(search: bool) -> Vec<MenuEntry> {
     }
     rows.push(open_with_submenu(&[]));
     rows.push(item(file_pin_label(false), None, C::TogglePin));
-    closing_rows(&mut rows, !search);
+    closing_rows(&mut rows, !search, true);
     rows
 }
 
@@ -727,7 +737,7 @@ fn folder() -> Vec<MenuEntry> {
         row(C::PasteInto),
         row(C::GoToLinkTarget),
     ]);
-    closing_rows(&mut rows, true);
+    closing_rows(&mut rows, true, false);
     rows
 }
 
@@ -747,8 +757,14 @@ fn several() -> Vec<MenuEntry> {
         MenuEntry::Separator,
     ];
     rows.extend(moving_rows());
+    // Under "Move to new folder"; one item has no such row.
+    let moves = rows
+        .iter()
+        .position(|r| matches!(r, MenuEntry::Item(i) if i.command == C::MoveToNewFolder))
+        .map_or(rows.len(), |ix| ix + 1);
+    rows.insert(moves, row(C::RenameMany));
     rows.extend([MenuEntry::Separator, row(C::OpenInNewWindow)]);
-    closing_rows(&mut rows, true);
+    closing_rows(&mut rows, true, true);
     rows
 }
 

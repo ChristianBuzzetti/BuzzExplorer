@@ -342,6 +342,22 @@ const STAYS_LOCAL: &[&str] = &[
     // A row of the network dialog's chips read as one radio group, one Tab stop whose arrows
     // pick (#795): the chips are the dialog's own, and the settings' radio group draws tiles.
     "net_dialog.rs chip_group",
+    // The preview's zoom in one group, less, how much and more, as Quick Look has it for a picture:
+    // the middle one tells the amount and goes back to normal.
+    "explorer/preview/tools.rs zoom_buttons",
+    "explorer/preview/tools.rs look_zoom_buttons",
+    // The whole window or not: the title bar's quiet button, as those beside it.
+    "explorer/preview/quick_look.rs look_full_button",
+    // "Tidy" beside the path of Downloads: the bar's own quiet button, as its neighbours.
+    "explorer/view/context_bar.rs tidy_button",
+    // The Space page's way to the duplicates: one of its large rows (`space.rs card`).
+    "space.rs copies_card",
+    // The kinds and endings of a rule for Downloads: several can be on at once, wrapped on as many
+    // lines as they need, which the segmented control and the radio group don't do.
+    "tidy_page.rs chip",
+    // The Space page's first choices, large rows with an icon that are one button each (as Home's
+    // place cards are), not a settings card.
+    "space.rs card",
     // The Shelf over the sidebar's bottom row: a panel of rows with the paper's fill, not a
     // settings card.
     "workspace/shelf_view/card.rs shelf_card",
@@ -1443,6 +1459,10 @@ const SHARED_STATE: &[(&str, &str)] = &[
         "display preference: set only through its setter, which bumps prefs::Revision",
     ),
     (
+        "prefs.rs PREVIEW_HTML_CODE",
+        "display preference: set only by its setter and prefs::apply, which bump prefs::Revision",
+    ),
+    (
         "prefs.rs PREVIEW_INFO_HIDDEN",
         "display preference: set only by its setter and prefs::apply, which bump prefs::Revision",
     ),
@@ -2078,6 +2098,10 @@ const NOT_DRAWN: &[(&str, &str)] = &[
     (
         "shelf.rs GlobalShelf",
         "holds the ShelfStore entity, which views follow",
+    ),
+    (
+        "tidy.rs GlobalTidy",
+        "holds the TidyStore entity, which its page follows",
     ),
     (
         "spring.rs SpringState",

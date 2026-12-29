@@ -374,6 +374,14 @@ pub(crate) static COMMANDS: &[Command] = &[
     // does Arke; it is in the palette and can be given one in Settings.
     command!("go_home", WORKSPACE, [], crate::workspace::GoHome),
     command!("open_space", WORKSPACE, [], crate::workspace::OpenSpace),
+    command!("rename_many", WORKSPACE, [], crate::workspace::RenameMany),
+    command!(
+        "find_duplicates",
+        WORKSPACE,
+        [],
+        crate::workspace::FindDuplicates
+    ),
+    command!("open_tidy", WORKSPACE, [], crate::workspace::OpenTidy),
     command!("toggle_voice", WORKSPACE, [], crate::workspace::ToggleVoice),
     command!(
         "go_back",
@@ -478,6 +486,7 @@ pub(crate) static COMMANDS: &[Command] = &[
         ["ctrl-shift-c"],
         crate::explorer::CopyAsPath
     ),
+    command!("extract_text", EXPLORER, [], crate::explorer::ExtractText),
     command!(
         "add_to_shelf",
         EXPLORER,

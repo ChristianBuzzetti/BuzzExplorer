@@ -323,6 +323,9 @@ menu_entries! {
         entry("move_new_folder", Icon::FolderPlus, &["menu.move_to_new_folder"]) => {
             C::MoveToNewFolder => row("move_new").puts_in().takes_away(),
         }
+        entry("rename_many", Icon::Rename, &["menu.rename_many"]) => {
+            C::RenameMany => row("rename_many").keyed("rename_many"),
+        }
         entry("panes", Icon::Copy, &["menu.copy_to_other_pane", "menu.move_to_other_pane"])
             .row_only() => {
             C::CopyToPeer => plain().keyed("copy_to_peer"),
@@ -377,6 +380,9 @@ menu_entries! {
         }
         entry("relative_path", Icon::CopyPath, &["menu.copy_relative_path"]) => {
             C::CopyRelativePath => row("copy_rel"),
+        }
+        entry("extract_text", Icon::TextCopy, &["menu.extract_text"]) => {
+            C::ExtractText => row("extract_text").keyed("extract_text").local(),
         }
         entry("reveal", Icon::Explorer, &[REVEAL]) => {
             C::RevealInExplorer => row("reveal").local(),

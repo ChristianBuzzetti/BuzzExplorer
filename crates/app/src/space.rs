@@ -3,8 +3,9 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! The Space page: what takes up a drive or folder, and what could go. It scans only when asked
-//! to ([`arke_core::space`]), opens no file, and what is picked in it goes to the Recycle Bin the
-//! way the Delete key sends it, never for good. Opening, closing and the title row are in
+//! to ([`arke_core::space`]), opens files only to tell which are the same
+//! ([`arke_core::duplicates`]), and what is picked in it goes to the Recycle Bin the way the
+//! Delete key sends it, never for good. Opening, closing and the title row are in
 //! `workspace/space_page.rs`.
 
 mod map;
@@ -19,6 +20,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, SystemTime};
 
 use arke_core::dirsize::Category;
+use arke_core::duplicates;
 use arke_core::entry::{Entry, EntryKind};
 use arke_core::format::{format_count, format_size};
 use arke_core::space::{self, Found, Progress, Report};
@@ -47,7 +49,8 @@ const MONTHS: [u32; 3] = [3, 6, 12];
 const TEMP_AGE: Duration = Duration::from_hours(2 * 24);
 /// How often what is on its way to the Recycle Bin is looked for, and for how long.
 const GONE_EVERY: Duration = Duration::from_millis(700);
-const GONE_TURNS: usize = 400;
+/// Turns without any of them gone, after which the rest is taken to stay.
+const GONE_TURNS: usize = 130;
 
 /// How many folders deep the map goes.
 const MAP_LEVELS: u8 = 3;
@@ -87,17 +90,25 @@ enum Tab {
     Folders,
     Large,
     Old,
+    Duplicates,
     Temporary,
 }
 
 impl Tab {
-    const ALL: [Self; 4] = [Self::Folders, Self::Large, Self::Old, Self::Temporary];
+    const ALL: [Self; 5] = [
+        Self::Folders,
+        Self::Large,
+        Self::Old,
+        Self::Duplicates,
+        Self::Temporary,
+    ];
 
     fn label(self) -> String {
         match self {
             Self::Folders => t!("space.tab_folders"),
             Self::Large => t!("space.tab_large"),
             Self::Old => t!("space.tab_old"),
+            Self::Duplicates => t!("space.tab_copies"),
             Self::Temporary => t!("space.tab_temp"),
         }
         .into_owned()
@@ -108,10 +119,22 @@ impl Tab {
             Self::Folders => return None,
             Self::Large => t!("space.large_note"),
             Self::Old => t!("space.old_note"),
+            Self::Duplicates => t!("space.copies_note"),
             Self::Temporary => t!("space.temp_note"),
         };
         Some(note.into_owned())
     }
+}
+
+/// The files that have others the same.
+#[derive(Default)]
+enum Copies {
+    /// Not looked for yet.
+    #[default]
+    Unknown,
+    Looking(Arc<duplicates::Progress>),
+    /// Each group with the one to keep first.
+    Found(Vec<Vec<Found>>),
 }
 
 /// What a scan found, and where in it the page is.
@@ -126,6 +149,7 @@ struct Scanned {
     below: HashMap<usize, Vec<usize>>,
     /// The temporary items: `None` until they were looked for.
     temporary: Option<Vec<Found>>,
+    copies: Copies,
 }
 
 impl Scanned {
@@ -136,8 +160,16 @@ impl Scanned {
             report,
             at: 0,
             temporary: None,
+            copies: Copies::Unknown,
         }
     }
+}
+
+/// Files on their way to the Recycle Bin.
+#[derive(Clone, Copy)]
+struct Moving {
+    count: usize,
+    done: usize,
 }
 
 enum Stage {
@@ -150,6 +182,8 @@ enum Stage {
 pub(crate) struct SpacePage {
     services: Services,
     places: Vec<Place>,
+    /// The user's folder, gone through for duplicates.
+    home: PathBuf,
     /// Folders kept in the cloud: what is deleted there goes from the other devices too.
     cloud: Vec<PathBuf>,
     /// The folder for temporary files.
@@ -158,13 +192,21 @@ pub(crate) struct SpacePage {
     /// What is or was scanned.
     root: PathBuf,
     tab: Tab,
+    /// The files there twice are what the user is after: they show once the scan is done.
+    after_copies: bool,
     /// The choice of [`MONTHS`].
     months: u32,
     /// The files listed by the tab shown (all but [`Tab::Folders`]).
     files: Rc<Vec<Found>>,
+    /// On [`Tab::Duplicates`], the group each of the files is in: its place among them.
+    groups: Rc<Vec<Range<usize>>>,
     picked: HashSet<PathBuf>,
     /// Asking whether to send what is picked to the Recycle Bin.
     asking: bool,
+    /// What is on its way there; meanwhile nothing else is picked or sent.
+    moving: Option<Moving>,
+    /// How the last time ended: how many went, and how many stayed.
+    moved: Option<(usize, usize)>,
     /// Something was sent there: the note that space comes free once it is emptied.
     recycled: bool,
     cancel: Arc<AtomicBool>,
@@ -220,16 +262,21 @@ impl SpacePage {
     ) -> Self {
         Self {
             services,
+            home: crate::workspace::home(),
             places,
             cloud,
             temp,
             stage: Stage::Start,
             root: PathBuf::new(),
             tab: Tab::Folders,
+            after_copies: false,
             months: 6,
             files: Rc::default(),
+            groups: Rc::default(),
             picked: HashSet::new(),
             asking: false,
+            moving: None,
+            moved: None,
             recycled: false,
             cancel: Arc::default(),
             focus: cx.focus_handle(),
@@ -244,6 +291,7 @@ impl SpacePage {
     pub(crate) fn scan(&mut self, root: PathBuf, cx: &mut Context<Self>) {
         self.stop();
         self.tab = Tab::Folders;
+        self.after_copies = false;
         self.recycled = false;
         let progress = Arc::new(Progress::default());
         self.stage = Stage::Scanning(Arc::clone(&progress), Box::default());
@@ -271,6 +319,9 @@ impl SpacePage {
                 page.stage = report.map_or(Stage::Start, |report| {
                     Stage::Done(Box::new(Scanned::new(report)))
                 });
+                if page.after_copies && matches!(page.stage, Stage::Done(_)) {
+                    page.show_tab(Tab::Duplicates, cx);
+                }
                 cx.notify();
             });
         })
@@ -307,6 +358,12 @@ impl SpacePage {
         cx.notify();
     }
 
+    /// Goes through `root` for the files that are there more than once.
+    pub(crate) fn scan_for_copies(&mut self, root: PathBuf, cx: &mut Context<Self>) {
+        self.scan(root, cx);
+        self.after_copies = true;
+    }
+
     /// Ends what runs, and forgets what is picked.
     fn stop(&mut self) {
         self.cancel.store(true, Ordering::Relaxed);
@@ -330,6 +387,9 @@ impl SpacePage {
         let missing = matches!(&self.stage, Stage::Done(s) if s.temporary.is_none());
         if tab == Tab::Temporary && missing {
             self.look_for_temporary(cx);
+        }
+        if tab == Tab::Duplicates {
+            self.look_for_copies(cx);
         }
         cx.notify();
     }
@@ -361,6 +421,74 @@ impl SpacePage {
         .detach();
     }
 
+    /// Looks for the files that are the same, once for each scan.
+    fn look_for_copies(&mut self, cx: &mut Context<Self>) {
+        let Stage::Done(scanned) = &mut self.stage else {
+            return;
+        };
+        if !matches!(scanned.copies, Copies::Unknown) {
+            return;
+        }
+        let progress = Arc::new(duplicates::Progress::default());
+        scanned.copies = Copies::Looking(Arc::clone(&progress));
+        let (fs, root) = (Arc::clone(&self.services.fs), self.root.clone());
+        let (cancel, stopped) = (Arc::clone(&self.cancel), Arc::clone(&self.cancel));
+        let found = crate::ask::on_thread("space-copies", move || {
+            duplicates::find(&*fs, &root, &cancel, &progress)
+        });
+        cx.spawn(async move |this, cx| {
+            let found = found.await.flatten().unwrap_or_default();
+            let _ = this.update(cx, |page, cx| {
+                if stopped.load(Ordering::Relaxed) {
+                    return;
+                }
+                if let Stage::Done(scanned) = &mut page.stage {
+                    scanned.copies = Copies::Found(found);
+                }
+                page.list_files();
+                cx.notify();
+            });
+        })
+        .detach();
+        // How far it is, shown meanwhile.
+        let counting = Arc::clone(&self.cancel);
+        cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor()
+                    .timer(Duration::from_millis(250))
+                    .await;
+                let on = this.update(cx, |page, cx| {
+                    let looking = matches!(&page.stage, Stage::Done(s)
+                        if matches!(s.copies, Copies::Looking(_)));
+                    if looking && page.tab == Tab::Duplicates {
+                        cx.notify();
+                    }
+                    looking && !counting.load(Ordering::Relaxed)
+                });
+                if !on.unwrap_or(false) {
+                    return;
+                }
+            }
+        })
+        .detach();
+    }
+
+    /// The files the same as the one at `ix`, itself among them; none on the other tabs.
+    fn group(&self, ix: usize) -> &[Found] {
+        self.groups
+            .get(ix)
+            .and_then(|group| self.files.get(group.clone()))
+            .unwrap_or_default()
+    }
+
+    /// Whether the file at `ix` is the only one of its group not picked: it stays.
+    fn stays(&self, ix: usize) -> bool {
+        let group = self.group(ix);
+        let mut left = group.iter().filter(|f| !self.picked.contains(&f.path));
+        let first = left.next();
+        first.is_some_and(|f| f.path == self.files[ix].path) && left.next().is_none()
+    }
+
     /// The files of the tab shown.
     fn list_files(&mut self) {
         let Stage::Done(scanned) = &self.stage else {
@@ -369,6 +497,17 @@ impl SpacePage {
         let before = SystemTime::now()
             .checked_sub(months(self.months))
             .unwrap_or(SystemTime::UNIX_EPOCH);
+        let copies: &[Vec<Found>] = match &scanned.copies {
+            Copies::Found(groups) if self.tab == Tab::Duplicates => groups,
+            _ => &[],
+        };
+        let mut at = 0;
+        let mut groups = Vec::new();
+        for group in copies {
+            groups.extend(std::iter::repeat_n(at..at + group.len(), group.len()));
+            at += group.len();
+        }
+        self.groups = Rc::new(groups);
         self.files = Rc::new(match self.tab {
             Tab::Folders => Vec::new(),
             Tab::Large => scanned.report.largest.clone(),
@@ -379,6 +518,7 @@ impl SpacePage {
                 .filter(|f| f.changed.is_some_and(|at| at < before))
                 .cloned()
                 .collect(),
+            Tab::Duplicates => copies.concat(),
             Tab::Temporary => scanned.temporary.clone().unwrap_or_default(),
         });
     }
@@ -405,6 +545,14 @@ impl SpacePage {
     }
 
     fn pick(&mut self, path: &Path, cx: &mut Context<Self>) {
+        if self.moving.is_some() {
+            return;
+        }
+        // Of files that are the same one always stays.
+        let at = self.files.iter().position(|f| f.path == path);
+        if at.is_some_and(|ix| self.stays(ix)) {
+            return;
+        }
         if !self.picked.remove(path) {
             self.picked.insert(path.to_path_buf());
         }
@@ -412,13 +560,15 @@ impl SpacePage {
         cx.notify();
     }
 
-    /// Picks every file that may go, or none when they all are.
+    /// Picks every file that may go, or none when they all are: of those that are the same, all
+    /// but the first.
     fn pick_all(&mut self, cx: &mut Context<Self>) {
         let all: HashSet<PathBuf> = self
             .files
             .iter()
-            .filter(|f| !f.kept)
-            .map(|f| f.path.clone())
+            .enumerate()
+            .filter(|(ix, f)| !f.kept && self.groups.get(*ix).is_none_or(|g| g.start != *ix))
+            .map(|(_, f)| f.path.clone())
             .collect();
         self.picked = if self.picked == all {
             HashSet::new()
@@ -448,13 +598,25 @@ impl SpacePage {
             return;
         }
         self.asking = false;
+        self.moved = None;
         let going: Vec<Found> = self
             .files
             .iter()
             .filter(|f| !f.kept && self.picked.contains(&f.path))
             .cloned()
             .collect();
-        if going.is_empty() {
+        if going.is_empty() || self.moving.is_some() {
+            return;
+        }
+        // Not yet when the window still asks: the answer may be no.
+        if !window_asks {
+            self.moving = Some(Moving {
+                count: going.len(),
+                done: 0,
+            });
+        }
+        if self.tab == Tab::Duplicates {
+            self.recycle_copies(going, cx);
             return;
         }
         cx.emit(SpaceEvent::Recycle(
@@ -464,15 +626,74 @@ impl SpacePage {
         cx.notify();
     }
 
+    /// Sends the copies `going` there, but for those that changed since they were compared, or
+    /// whose others did.
+    fn recycle_copies(&self, going: Vec<Found>, cx: &mut Context<Self>) {
+        let mut groups: Vec<Vec<Found>> = Vec::new();
+        for (ix, group) in self.groups.iter().enumerate() {
+            if group.start == ix {
+                groups.push(self.files[group.clone()].to_vec());
+            }
+        }
+        let fs = Arc::clone(&self.services.fs);
+        let stopped = Arc::clone(&self.cancel);
+        let paths: Vec<PathBuf> = going.iter().map(|f| f.path.clone()).collect();
+        let sure = crate::ask::on_thread("space-copies-check", move || {
+            let sure = groups.iter().flat_map(|group| {
+                let here: Vec<PathBuf> = group
+                    .iter()
+                    .filter(|f| paths.contains(&f.path))
+                    .map(|f| f.path.clone())
+                    .collect();
+                if here.is_empty() {
+                    return Vec::new();
+                }
+                duplicates::still_spare(&*fs, group, &here)
+            });
+            sure.collect::<HashSet<PathBuf>>()
+        });
+        cx.spawn(async move |this, cx| {
+            let sure = sure.await.unwrap_or_default();
+            let _ = this.update(cx, |page, cx| {
+                if stopped.load(Ordering::Relaxed) {
+                    return;
+                }
+                let (going, changed): (Vec<_>, Vec<_>) =
+                    going.into_iter().partition(|f| sure.contains(&f.path));
+                if !changed.is_empty() {
+                    log::info!("{} copies changed since and stay", changed.len());
+                    // What is the same now has to be looked for again.
+                    if going.is_empty() {
+                        if let Stage::Done(scanned) = &mut page.stage {
+                            scanned.copies = Copies::Unknown;
+                        }
+                        page.moving = None;
+                        page.show_tab(Tab::Duplicates, cx);
+                        return;
+                    }
+                }
+                cx.emit(SpaceEvent::Recycle(
+                    going.iter().map(|f| f.path.clone()).collect(),
+                ));
+                page.follow(going, cx);
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
     /// Takes each of `going` off the lists once it is gone: the window may still ask about them,
     /// and one in use stays.
     fn follow(&self, mut going: Vec<Found>, cx: &mut Context<Self>) {
         let fs = Arc::clone(&self.services.fs);
         let stopped = Arc::clone(&self.cancel);
         cx.spawn(async move |this, cx| {
-            for _ in 0..GONE_TURNS {
+            let (count, mut still) = (going.len(), 0);
+            while still < GONE_TURNS {
+                still += 1;
                 cx.background_executor().timer(GONE_EVERY).await;
-                if stopped.load(Ordering::Relaxed) || going.is_empty() {
+                if stopped.load(Ordering::Relaxed) {
                     return;
                 }
                 let fs = Arc::clone(&fs);
@@ -489,10 +710,26 @@ impl SpacePage {
                 if gone.is_empty() {
                     continue;
                 }
-                if this.update(cx, |page, cx| page.forget(&gone, cx)).is_err() {
+                still = 0;
+                let done = count - going.len();
+                let told = this.update(cx, |page, cx| {
+                    page.moving = Some(Moving { count, done });
+                    page.forget(&gone, cx);
+                });
+                if told.is_err() {
                     return;
                 }
+                if going.is_empty() {
+                    break;
+                }
             }
+            let _ = this.update(cx, |page, cx| {
+                // Never begun: the answer was no.
+                if page.moving.take().is_some() {
+                    page.moved = Some((count - going.len(), going.len()));
+                }
+                cx.notify();
+            });
         })
         .detach();
     }
@@ -506,6 +743,12 @@ impl SpacePage {
             if let Some(temporary) = &mut scanned.temporary {
                 temporary.retain(|f| f.path != found.path);
             }
+            if let Copies::Found(groups) = &mut scanned.copies {
+                for group in groups.iter_mut() {
+                    group.retain(|f| f.path != found.path);
+                }
+                groups.retain(|group| group.len() > 1);
+            }
             self.picked.remove(&found.path);
         }
         scanned.folders = scanned.report.children(scanned.at);
@@ -518,6 +761,21 @@ impl SpacePage {
     fn when(&self, at: Option<SystemTime>) -> String {
         at.map_or_else(String::new, |at| self.services.shell.format_time_short(at))
     }
+}
+
+/// The frame of what can be done with the files listed.
+fn action_bar() -> gpui::Div {
+    div()
+        .flex()
+        .flex_none()
+        .flex_wrap()
+        .items_center()
+        .gap(theme::s_12())
+        .p(theme::s_12())
+        .rounded(theme::r_8())
+        .bg(theme::wash())
+        .border_1()
+        .border_color(theme::line())
 }
 
 /// A bar `share` full of `color`.
@@ -645,10 +903,57 @@ fn row_height() -> gpui::Pixels {
 }
 
 impl SpacePage {
-    #[expect(
-        clippy::too_many_lines,
-        reason = "one element tree: the places offered, in order"
-    )]
+    /// The way straight to the files that are there more than once.
+    fn copies_card(&self, cx: &Context<Self>) -> AnyElement {
+        let title = t!("space.find_copies").into_owned();
+        let root = self.home.clone();
+        div()
+            .id("space-copies")
+            .debug_selector(|| "space-copies".to_owned())
+            .a11y_button(SharedString::from(title.clone()))
+            .key_stop()
+            .map(|d| Self::card(d, Icon::Copy))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .flex()
+                    .flex_col()
+                    .gap(theme::s_2())
+                    .child(div().font_weight(theme::FW_STRONG).child(title))
+                    .child(small(t!("space.find_copies_note").into_owned())),
+            )
+            .child(sign(Icon::ChevronRight, theme::text_subtle()))
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                this.scan_for_copies(root.clone(), cx);
+            }))
+            .into_any_element()
+    }
+
+    /// The look of a card of the first page, with its icon.
+    fn card(card: gpui::Stateful<gpui::Div>, icon: Icon) -> gpui::Stateful<gpui::Div> {
+        card.w_full()
+            .p(theme::s_16())
+            .flex()
+            .items_center()
+            .gap(theme::s_16())
+            .rounded(theme::r_12())
+            .border_1()
+            .border_color(theme::line_strong())
+            .cursor_pointer()
+            .hover(|s| {
+                s.border_color(theme::signal_line())
+                    .bg(theme::signal_tint())
+            })
+            .child(
+                svg()
+                    .path(icon.path())
+                    .flex_none()
+                    .size(theme::icon_lg())
+                    .text_color(theme::signal()),
+            )
+    }
+
     fn render_start(&self, cx: &mut Context<Self>) -> AnyElement {
         let places = self.places.iter().enumerate().map(|(ix, place)| {
             let path = place.path.clone();
@@ -674,26 +979,7 @@ impl SpacePage {
                 .debug_selector(move || format!("space-place-{ix}"))
                 .a11y_button(label)
                 .key_stop()
-                .w_full()
-                .p(theme::s_16())
-                .flex()
-                .items_center()
-                .gap(theme::s_16())
-                .rounded(theme::r_12())
-                .border_1()
-                .border_color(theme::line_strong())
-                .cursor_pointer()
-                .hover(|s| {
-                    s.border_color(theme::signal_line())
-                        .bg(theme::signal_tint())
-                })
-                .child(
-                    svg()
-                        .path(place.icon.path())
-                        .flex_none()
-                        .size(theme::icon_lg())
-                        .text_color(theme::signal()),
-                )
+                .map(|d| Self::card(d, place.icon))
                 .child(
                     div()
                         .flex_1()
@@ -760,7 +1046,8 @@ impl SpacePage {
                                     .text_color(theme::text_muted())
                                     .child(t!("space.intro").into_owned()),
                             )
-                            .children(places),
+                            .children(places)
+                            .child(self.copies_card(cx)),
                     ),
             )
             .into_any_element()
@@ -1213,6 +1500,12 @@ impl SpacePage {
         let (pick, show) = (found.path.clone(), found.path.clone());
         let group: SharedString = format!("space-file-{row}").into();
         let kept = found.kept;
+        let stays = self.stays(row);
+        let copies = self
+            .groups
+            .get(row)
+            .filter(|group| group.start == row)
+            .map(|group| t!("space.copies", count = format_count(group.len())).into_owned());
         Some(
             div()
                 .id(("space-file", row))
@@ -1225,6 +1518,10 @@ impl SpacePage {
                 .items_center()
                 .gap(theme::s_12())
                 .rounded(theme::r_8())
+                // Where the next group of files that are the same begins.
+                .when(self.groups.get(row).is_some_and(|g| g.start == row && row > 0), |d| {
+                    d.border_t_1().border_color(theme::line_strong())
+                })
                 .when(picked, |d| d.bg(theme::signal_wash()))
                 .map(|d| {
                     if kept {
@@ -1272,6 +1569,17 @@ impl SpacePage {
                         )
                         .child(small(parent.display().to_string()).truncate()),
                 )
+                .children(copies.map(small).map(gpui::Styled::flex_none))
+                .children(stays.then(|| {
+                    div()
+                        .flex_none()
+                        .px(theme::s_8())
+                        .py(theme::s_2())
+                        .rounded(theme::R_FULL)
+                        .bg(theme::signal_tint())
+                        .text_size(theme::fs_12())
+                        .child(t!("space.stays").into_owned())
+                }))
                 .child(small(when).flex_none())
                 .child(
                     div()
@@ -1298,7 +1606,12 @@ impl SpacePage {
         )
     }
 
-    fn render_list(&self, scanned: &Scanned, cx: &mut Context<Self>) -> AnyElement {
+    fn render_list(
+        &self,
+        scanned: &Scanned,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let rows = match self.tab {
             Tab::Folders => {
                 let loose = scanned
@@ -1310,17 +1623,46 @@ impl SpacePage {
             _ => self.files.len(),
         };
         if rows == 0 {
-            let looking = self.tab == Tab::Temporary && scanned.temporary.is_none();
-            let text = if looking {
-                t!("space.looking")
-            } else {
-                t!("space.nothing")
+            let text = match &scanned.copies {
+                Copies::Looking(progress) if self.tab == Tab::Duplicates => {
+                    let read = progress.read.load(Ordering::Relaxed);
+                    let total = progress.total.load(Ordering::Relaxed);
+                    if total == 0 {
+                        t!("space.looking")
+                    } else {
+                        t!(
+                            "space.comparing",
+                            share = percent(share(read, total).min(0.99))
+                        )
+                    }
+                }
+                _ if self.tab == Tab::Temporary && scanned.temporary.is_none() => {
+                    t!("space.looking")
+                }
+                _ => t!("space.nothing"),
+            };
+            let far = match &scanned.copies {
+                Copies::Looking(progress) if self.tab == Tab::Duplicates => Some(share(
+                    progress.read.load(Ordering::Relaxed),
+                    progress.total.load(Ordering::Relaxed),
+                )),
+                _ => None,
             };
             return div()
                 .flex_1()
                 .flex()
+                .flex_col()
                 .items_center()
                 .justify_center()
+                .gap(theme::s_12())
+                .when_some(far, |d, far| {
+                    d.child(crate::workspace::companion::busy(56., window, cx))
+                        .child(
+                            div()
+                                .w(theme::width_for_text(320.))
+                                .child(meter(far, theme::signal())),
+                        )
+                })
                 .child(small(text.into_owned()))
                 .into_any_element();
         }
@@ -1513,25 +1855,70 @@ impl SpacePage {
         }
     }
 
+    /// How far what is on its way to the Recycle Bin is.
+    fn render_moving(moving: Moving) -> AnyElement {
+        let text = t!(
+            "space.moving",
+            done = format_count(moving.done),
+            count = format_count(moving.count)
+        )
+        .into_owned();
+        action_bar()
+            .flex_col()
+            .items_start()
+            .child(
+                div()
+                    .id("space-moving")
+                    .debug_selector(|| "space-moving".to_owned())
+                    .a11y_live(gpui::Role::Status, text.clone())
+                    .font_weight(theme::FW_STRONG)
+                    .text_size(theme::fs_13())
+                    .child(text),
+            )
+            .child(meter(
+                share(moving.done as u64, moving.count as u64),
+                theme::signal(),
+            ))
+            .into_any_element()
+    }
+
     /// What can be done with what is picked.
+    #[expect(clippy::too_many_lines, reason = "one element tree, top to bottom")]
     fn render_bar(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         if self.tab == Tab::Folders {
             return None;
         }
-        let row = || {
-            div()
-                .flex()
-                .flex_none()
-                .flex_wrap()
-                .items_center()
-                .gap(theme::s_8())
-                .pt(theme::s_8())
-        };
+        if let Some(moving) = self.moving {
+            return Some(Self::render_moving(moving));
+        }
         if self.picked.is_empty() {
             let any = self.files.iter().any(|f| !f.kept);
             return Some(
-                row()
-                    .when(any, |d| d.child(Self::pick_all_button(cx)))
+                action_bar()
+                    .when(any, |d| d.child(self.pick_all_button(cx)))
+                    .when(self.tab == Tab::Duplicates && any, |d| {
+                        let spare = self.groups.iter().zip(self.files.iter()).enumerate();
+                        let spare = spare
+                            .filter(|(ix, (group, _))| group.start != *ix)
+                            .map(|(_, (_, file))| file.bytes)
+                            .sum();
+                        d.child(small(
+                            t!("space.spare", size = format_size(spare)).into_owned(),
+                        ))
+                    })
+                    .when_some(self.moved, |d, (gone, left)| {
+                        let gone = t!("space.moved", count = format_count(gone)).into_owned();
+                        let left = (left > 0).then(|| {
+                            t!("space.not_moved", count = format_count(left)).into_owned()
+                        });
+                        d.child(
+                            div()
+                                .text_size(theme::fs_13())
+                                .font_weight(theme::FW_STRONG)
+                                .child(gone),
+                        )
+                        .children(left.map(|text| small(text).text_color(theme::danger())))
+                    })
                     .when(self.recycled, |d| {
                         d.child(small(t!("space.freed_note").into_owned())).child(
                             Button::new("space-bin", t!("recycle.title").into_owned())
@@ -1564,7 +1951,7 @@ impl SpacePage {
             .key_stop()
             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.recycle(cx)));
         Some(
-            row()
+            action_bar()
                 .child(
                     div()
                         .id("space-picked")
@@ -1595,7 +1982,7 @@ impl SpacePage {
                                 })),
                         )
                     } else {
-                        d.child(Self::pick_all_button(cx))
+                        d.child(self.pick_all_button(cx))
                     }
                 })
                 .child(go)
@@ -1603,8 +1990,13 @@ impl SpacePage {
         )
     }
 
-    fn pick_all_button(cx: &mut Context<Self>) -> Button {
-        Button::new("space-all", t!("space.all").into_owned())
+    fn pick_all_button(&self, cx: &mut Context<Self>) -> Button {
+        let label = if self.tab == Tab::Duplicates {
+            t!("space.pick_copies")
+        } else {
+            t!("space.all")
+        };
+        Button::new("space-all", label.into_owned())
             .key_stop()
             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.pick_all(cx)))
     }
@@ -1612,7 +2004,7 @@ impl SpacePage {
     fn render_scanned(
         &self,
         scanned: &Scanned,
-        window: &Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         crate::keynav::set_view(None);
@@ -1630,8 +2022,9 @@ impl SpacePage {
                 d.child(Self::render_trail(scanned, cx))
             })
             .children(self.render_map(scanned, high, high * 0.36, cx))
-            .child(self.render_list(scanned, cx))
+            // Over the list: what can be done with it is seen before going through it.
             .children(self.render_bar(cx))
+            .child(self.render_list(scanned, window, cx))
             .into_any_element()
     }
 }

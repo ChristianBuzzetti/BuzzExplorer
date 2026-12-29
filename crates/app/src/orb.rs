@@ -33,6 +33,8 @@ pub(crate) enum Still {
     Design(u8),
     Back(u8),
     Scene,
+    /// Behind it in the voice panel.
+    Voice,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]

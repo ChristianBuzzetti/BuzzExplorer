@@ -2102,9 +2102,32 @@ struct RawCell {
     style: usize,
 }
 
-/// Cells of a sheet part in the first [`SHEET_ROWS`] × [`SHEET_COLS`].
+/// How much of a sheet is read.
+#[derive(Clone, Copy)]
+struct Room {
+    rows: u32,
+    cols: u32,
+    /// Bytes of its part, and of the shared strings.
+    part: u64,
+}
+
+impl Room {
+    const PREVIEW: Self = Self {
+        rows: SHEET_ROWS,
+        cols: SHEET_COLS,
+        part: MAX_PART,
+    };
+    /// All a workbook can have.
+    const WHOLE: Self = Self {
+        rows: 1_048_576,
+        cols: 16_384,
+        part: 256 * 1024 * 1024,
+    };
+}
+
+/// Cells of a sheet part in the first rows and columns `room` has.
 #[expect(clippy::too_many_lines, reason = "one pass over the sheet XML")]
-fn parse_sheet(part: &Part, sheet: &mut Sheet) -> Result<Vec<RawCell>, OfficeError> {
+fn parse_sheet(part: &Part, sheet: &mut Sheet, room: Room) -> Result<Vec<RawCell>, OfficeError> {
     struct Pending {
         row: u32,
         col: u32,
@@ -2196,7 +2219,7 @@ fn parse_sheet(part: &Part, sheet: &mut Sheet) -> Result<Vec<RawCell>, OfficeErr
                             first.filter(|&c| c >= 1),
                             attr(e, "width").and_then(|w| hundredths(&w, MAX_COL_WIDTH)),
                         ) {
-                            let last = last.unwrap_or(first).min(SHEET_COLS);
+                            let last = last.unwrap_or(first).min(room.cols);
                             if sheet.col_widths.len() < last as usize {
                                 sheet.col_widths.resize(last as usize, 0);
                             }
@@ -2208,7 +2231,7 @@ fn parse_sheet(part: &Part, sheet: &mut Sheet) -> Result<Vec<RawCell>, OfficeErr
                     "row" => {
                         row = attr(e, "r").and_then(|r| r.parse().ok()).unwrap_or(row + 1);
                         col = 0;
-                        if row > SHEET_ROWS {
+                        if row > room.rows {
                             sheet.more_rows = true;
                             break;
                         }
@@ -2226,10 +2249,10 @@ fn parse_sheet(part: &Part, sheet: &mut Sheet) -> Result<Vec<RawCell>, OfficeErr
                         let (c, r) = attr(e, "r").map_or((None, None), |r| parse_ref(&r));
                         col = c.unwrap_or(col + 1);
                         let at_row = r.unwrap_or(row);
-                        if col > SHEET_COLS {
+                        if col > room.cols {
                             sheet.more_cols = true;
                             cell = None;
-                        } else if at_row <= SHEET_ROWS && at_row > 0 {
+                        } else if at_row <= room.rows && at_row > 0 {
                             let pending = Pending {
                                 row: at_row,
                                 col,
@@ -2350,11 +2373,108 @@ struct SheetRef {
 
 /// Reads a workbook's sheet names and the cells of visible sheet `index` (the first if out of
 /// range).
+pub fn read_workbook(reader: impl Read + Seek, index: usize) -> Result<Workbook, OfficeError> {
+    let (mut book, mut grid) = read_cells(reader, index, Room::PREVIEW)?;
+    if grid.is_empty() {
+        book.sheet.row_heights.clear();
+        book.sheet.merges.clear();
+        return Ok(book);
+    }
+    let sheet = &mut book.sheet;
+    let last_row = grid.keys().next_back().copied().unwrap_or(0);
+    let last_col = grid
+        .values()
+        .filter_map(|r| r.keys().next_back().copied())
+        .max()
+        .unwrap_or(0);
+    let width = usize::try_from(last_col).unwrap_or(0);
+    sheet.rows = (1..=last_row)
+        .map(|r| {
+            let mut row = vec![Cell::default(); width];
+            if let Some(cells) = grid.remove(&r) {
+                for (c, cell) in cells {
+                    if let Some(slot) = usize::try_from(c - 1).ok().and_then(|c| row.get_mut(c)) {
+                        *slot = cell;
+                    }
+                }
+            }
+            row
+        })
+        .collect();
+    sheet.row_heights.resize(sheet.rows.len(), 0);
+    // A merge reaches no further than the cells there are to draw.
+    let shown = (
+        u32::try_from(sheet.rows.len()).unwrap_or(0),
+        u32::try_from(width).unwrap_or(0),
+    );
+    sheet.merges.retain_mut(|m| {
+        if m.row >= shown.0 || m.col >= shown.1 {
+            return false;
+        }
+        m.rows = m.rows.min(shown.0 - m.row);
+        m.cols = m.cols.min(shown.1 - m.col);
+        m.rows * m.cols > 1
+    });
+    Ok(book)
+}
+
+/// Text of a workbook read at most: a few cells far apart are many tabs and line breaks.
+const MAX_WORKBOOK_TEXT: usize = 64 * 1024 * 1024;
+
+/// All the text of a workbook: each visible sheet's rows as lines, their cells between tabs. The
+/// sheets follow each other, under their names when there are several.
+pub fn workbook_text(bytes: &[u8]) -> Result<String, OfficeError> {
+    let mut text = String::new();
+    let mut index = 0;
+    loop {
+        let (book, grid) = read_cells(io::Cursor::new(bytes), index, Room::WHOLE)?;
+        if book.names.len() > 1 {
+            if index > 0 {
+                text.push_str("\n\n");
+            }
+            text.push_str(&book.names[index]);
+            text.push('\n');
+        }
+        let mut at_row = 1;
+        for (row, cells) in grid {
+            for _ in at_row..row {
+                text.push('\n');
+            }
+            at_row = row;
+            let mut at_col = 1;
+            for (col, cell) in cells {
+                for _ in at_col..col {
+                    text.push('\t');
+                }
+                at_col = col;
+                // One line each, or the rows below would shift.
+                text.push_str(&cell.text.replace('\n', " "));
+            }
+            if text.len() > MAX_WORKBOOK_TEXT {
+                return Err(OfficeError::TooLarge);
+            }
+        }
+        index += 1;
+        if index >= book.names.len() {
+            return Ok(text);
+        }
+    }
+}
+
+/// A sheet's cells that have something, by row and column from 1.
+type Cells = BTreeMap<u32, BTreeMap<u32, Cell>>;
+
+/// The names of a workbook's visible sheets, and sheet `index` as far as `room` goes: its cells,
+/// and all else of it but the rows.
 #[expect(
     clippy::too_many_lines,
     reason = "One pass: sheet list, the sheet's cells, then only the styles and shared strings it uses"
 )]
-pub fn read_workbook(reader: impl Read + Seek, index: usize) -> Result<Workbook, OfficeError> {
+fn read_cells(
+    reader: impl Read + Seek,
+    index: usize,
+    room: Room,
+) -> Result<(Workbook, Cells), OfficeError> {
     let mut pkg = Package::open(reader)?;
     let main = pkg.main_part("xl/workbook.xml")?;
     let part = pkg.read(&main, MAX_META)?.ok_or(OfficeError::Malformed)?;
@@ -2387,21 +2507,21 @@ pub fn read_workbook(reader: impl Read + Seek, index: usize) -> Result<Workbook,
         sheet: Sheet::default(),
     };
     let Some(sheet_ref) = sheet_refs.get(book.index) else {
-        return Ok(book);
+        return Ok((book, Cells::new()));
     };
     let rels = pkg.rels(&main)?;
     let Some(target) = rels.iter().find(|r| r.id == sheet_ref.rel) else {
-        return Ok(book);
+        return Ok((book, Cells::new()));
     };
     let target = target.target.clone();
-    let Some(part) = pkg.read(&target, MAX_PART)? else {
-        return Ok(book);
+    let Some(part) = pkg.read(&target, room.part)? else {
+        return Ok((book, Cells::new()));
     };
     let mut sheet = Sheet {
         truncated: part.truncated,
         ..Sheet::default()
     };
-    let cells = parse_sheet(&part, &mut sheet)?;
+    let cells = parse_sheet(&part, &mut sheet, room)?;
     sheet.merges = parse_merges(&part.bytes);
     drop(part);
     let styles = match rel_of(&rels, "/styles") {
@@ -2432,7 +2552,7 @@ pub fn read_workbook(reader: impl Read + Seek, index: usize) -> Result<Workbook,
     let mut shared = HashMap::new();
     if !wanted.is_empty()
         && let Some(sst) = rel_of(&rels, "/sharedStrings")
-        && let Some(part) = pkg.read(&sst, MAX_PART)?
+        && let Some(part) = pkg.read(&sst, room.part)?
     {
         sheet.truncated |= part.truncated;
         shared = parse_shared_strings(&part, &wanted)?;
@@ -2441,7 +2561,7 @@ pub fn read_workbook(reader: impl Read + Seek, index: usize) -> Result<Workbook,
     let mut looks = vec![CellLook::default()];
     let mut worked_out: HashMap<usize, (Format, u16)> = HashMap::new();
     // Dense grid up to the last used row and column.
-    let mut grid: BTreeMap<u32, BTreeMap<u32, Cell>> = BTreeMap::new();
+    let mut grid = Cells::new();
     for cell in cells {
         let (format, look_ix) = worked_out.entry(cell.style).or_insert_with(|| {
             let (format, look) = styles.style(cell.style, &theme);
@@ -2485,42 +2605,8 @@ pub fn read_workbook(reader: impl Read + Seek, index: usize) -> Result<Workbook,
     if looks.len() > 1 {
         sheet.looks = looks;
     }
-    let last_row = grid.keys().next_back().copied().unwrap_or(0);
-    let last_col = grid
-        .values()
-        .filter_map(|r| r.keys().next_back().copied())
-        .max()
-        .unwrap_or(0);
-    let width = usize::try_from(last_col).unwrap_or(0);
-    sheet.rows = (1..=last_row)
-        .map(|r| {
-            let mut row = vec![Cell::default(); width];
-            if let Some(cells) = grid.remove(&r) {
-                for (c, cell) in cells {
-                    if let Some(slot) = usize::try_from(c - 1).ok().and_then(|c| row.get_mut(c)) {
-                        *slot = cell;
-                    }
-                }
-            }
-            row
-        })
-        .collect();
-    sheet.row_heights.resize(sheet.rows.len(), 0);
-    // A merge reaches no further than the cells there are to draw.
-    let shown = (
-        u32::try_from(sheet.rows.len()).unwrap_or(0),
-        u32::try_from(width).unwrap_or(0),
-    );
-    sheet.merges.retain_mut(|m| {
-        if m.row >= shown.0 || m.col >= shown.1 {
-            return false;
-        }
-        m.rows = m.rows.min(shown.0 - m.row);
-        m.cols = m.cols.min(shown.1 - m.col);
-        m.rows * m.cols > 1
-    });
     book.sheet = sheet;
-    Ok(book)
+    Ok((book, grid))
 }
 
 // ───────────────────────── Presentations ─────────────────────────

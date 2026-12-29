@@ -93,6 +93,11 @@ pub(crate) fn opens_here(shell: &dyn Shell, path: &Path) -> bool {
         || shell.opens_with_arke(path)
 }
 
+/// Whether a file may open as a folder: an archive by its name, or a shortcut.
+pub(super) fn opens_in_tab(path: &Path) -> bool {
+    as_folder(path).is_some() || is_shortcut_file(path)
+}
+
 impl Explorer {
     /// Ctrl+Enter, a middle click, "Open in new tab" and the like on files: the archives among
     /// them that Arke goes into, and the shortcuts to a folder (#875, resolved as opening one
@@ -100,7 +105,7 @@ impl Explorer {
     pub(super) fn open_archives_in(&self, paths: &[PathBuf], how: EnterIn) {
         let candidates: Vec<PathBuf> = paths
             .iter()
-            .filter(|path| as_folder(path).is_some() || is_shortcut_file(path))
+            .filter(|path| opens_in_tab(path))
             .take(MAX_LOCATION_TABS)
             .cloned()
             .collect();

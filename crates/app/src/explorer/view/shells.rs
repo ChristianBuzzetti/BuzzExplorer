@@ -50,6 +50,7 @@ pub(crate) fn scrolled(
         .min_h_0()
         .min_w_0()
         .child(list)
+        .child(crate::pan::area(handle.0.borrow().base_handle.clone()))
         .child(crate::scrollbar::scrollbar(
             handle.0.borrow().base_handle.clone(),
             Rc::clone(drag),

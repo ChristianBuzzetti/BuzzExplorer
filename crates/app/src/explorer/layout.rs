@@ -46,7 +46,7 @@ pub(super) fn preview_min() -> gpui::Pixels {
 }
 /// Widest the preview pane can be dragged (the list keeps its own minimum on top of this).
 pub(super) fn preview_drag_max() -> gpui::Pixels {
-    crate::theme::scaled_px(960.)
+    crate::theme::scaled_px(2400.)
 }
 /// Details row padding: left and right (the last column keeps this much air before its divider).
 pub(super) fn row_pad_l() -> Pixels {

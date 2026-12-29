@@ -15,8 +15,8 @@ Fast, with tabs, and with everything at hand: your disk space, your music, and w
 
 The **Space** button measures a folder or a whole drive and draws it as a map of blocks: the larger the block, the
 more it takes. The map grows while it counts, and a click goes into a folder. Beside it are the largest files, the
-ones untouched for months and the temporary ones, to pick and send to the Recycle Bin. What belongs to Windows or
-to a program is shown but can't be picked.
+ones untouched for months, the duplicates and the temporary ones, to pick and send to the Recycle Bin. One of each
+set of duplicates always stays. What belongs to Windows or to a program is shown but can't be picked.
 
 ![The map of blocks on the Space page](docs/images/espacio.png)
 
@@ -44,6 +44,23 @@ changes them. In a narrow window it keeps what matters most.
 The icon opens a menu of its own: a new window, search across the computer, your folders and favorites, what you
 opened last, the free space on each drive and the app's pages. The arrow keys go through it.
 
+### Tidying up, made easy
+
+- **Downloads, by your rules:** each folder takes the types and extensions you give it (`.json, .xml, .csv`), and what
+  has no rule is listed apart, to give it one with a click. You see what would move first, then move it yourself or let
+  it happen every two minutes. Nothing is deleted or replaced, and every file can be put back.
+- **Extract text:** copies all the text of a file: Word, Excel, PowerPoint, PDF, HTML, code, and also photos,
+  screenshots and scanned PDFs, read by Windows on your PC. It is in the right-click menu and on the wheel.
+- **Rename many:** one name for all, find and replace, numbers, the date or letter case, with the result in view as you
+  type. Ctrl+Z undoes it.
+
+### Tell it what to do
+
+The microphone's panel, with your orb, understands phrases such as *open downloads*, *find photos*, *show preview*,
+*next*, *go back*, or the name of a file in view. For now it only looks: nothing you say changes a file. There is no
+voice model and no internet: Windows recognizes the phrases on your PC, and the microphone opens only when you press
+the button.
+
 ### Yours
 
 The **Studio** has six tabs:
@@ -51,18 +68,20 @@ The **Studio** has six tabs:
 - **Palette:** the theme and the accent, with a color square for any shade.
 - **Logo:** its shape, its eyes and how it moves.
 - **Boberto:** his clothes, his visor and what he does. Fold him away when he is in the way.
-- **Wheel:** the 12 skins of the Shift wheel.
+- **Wheel:** the 18 skins of the Shift wheel.
 - **Orb:** 12 designs, with their colors, backdrop and pace.
 - **Cursor:** the shape, size and color of the pointer inside the app.
 
-![The Studio's Wheel tab, with its 12 skins](docs/images/estudio-rueda.png)
+![The Studio's Wheel tab, with its 18 skins](docs/images/estudio-rueda.png)
 
 ![The Studio's Orb tab](docs/images/estudio-orbe.png)
 
 ### And the everyday things
 
 - Tabs, two panes side by side, and saved groups of tabs.
-- A preview pane, and a quick look with the space bar: pictures, video, PDF, code and Markdown.
+- A preview pane, and a quick look with the space bar: pictures, video, PDF, code, Markdown and
+  HTML (the page or its code, without running scripts or going online), with zoom and up to the whole window.
+- The wheel's button, held down, to go fast through a long folder.
 - Archives that open like folders.
 - Tags, favorites, a shelf to gather files from several places, and search across the computer.
 - Its own context menu, in the order you like, with Windows' commands inside.
@@ -70,9 +89,6 @@ The **Studio** has six tabs:
 - 17 languages, and everything can be done from the keyboard.
 
 The whole list is in [docs/features.md](docs/features.md), the shortcuts in [docs/keyboard.md](docs/keyboard.md).
-
-**On the way:** asking for things by voice, with a model that runs on the PC. For now there is only the panel with
-the orb: it doesn't listen or use the microphone yet.
 
 ## Download
 

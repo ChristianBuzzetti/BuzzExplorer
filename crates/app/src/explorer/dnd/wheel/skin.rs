@@ -61,9 +61,12 @@ impl Look {
     pub(super) fn disc(self) -> Option<Background> {
         let night = fixed(NIGHT);
         Some(match self.skin {
-            WheelSkin::Bubbles | WheelSkin::Petals => return None,
-            WheelSkin::Classic | WheelSkin::Line => theme::frame_solid().into(),
+            WheelSkin::Bubbles | WheelSkin::Petals | WheelSkin::Halo => return None,
+            WheelSkin::Classic | WheelSkin::Line | WheelSkin::Relief => theme::frame_solid().into(),
             WheelSkin::Glass => faded(theme::overlay(), 0.78).into(),
+            WheelSkin::Prism => slope(150., theme::overlay(), theme::frame_solid()),
+            WheelSkin::Orbit => slope(150., blend(night, self.main, 0.16), night),
+            WheelSkin::Hologram | WheelSkin::Silk => blend(night, self.main, 0.06).into(),
             WheelSkin::Neon | WheelSkin::Aurora | WheelSkin::Vinyl => night.into(),
             WheelSkin::Radar => blend(night, self.main, 0.10).into(),
             WheelSkin::Gem => blend(night, self.main, 0.22).into(),
@@ -94,12 +97,24 @@ impl Look {
             dot: self.main,
         };
         match self.skin {
-            WheelSkin::Classic | WheelSkin::Bubbles | WheelSkin::Petals | WheelSkin::Glass => plain,
+            WheelSkin::Classic
+            | WheelSkin::Bubbles
+            | WheelSkin::Petals
+            | WheelSkin::Glass
+            | WheelSkin::Halo
+            | WheelSkin::Prism
+            | WheelSkin::Relief => plain,
             WheelSkin::Line => Inks {
                 over: theme::text(),
                 ..plain
             },
-            WheelSkin::Neon | WheelSkin::Radar => lit(night.into(), pale),
+            WheelSkin::Neon | WheelSkin::Radar | WheelSkin::Orbit | WheelSkin::Hologram => {
+                lit(night.into(), pale)
+            }
+            WheelSkin::Silk => Inks {
+                icon: pale,
+                ..lit(night.into(), fixed(DARK))
+            },
             WheelSkin::Aurora => lit(night.into(), fixed(DARK)),
             WheelSkin::Gem => lit(blend(night, self.main, 0.35).into(), on_main),
             WheelSkin::Vinyl => Inks {
@@ -162,6 +177,12 @@ impl Look {
             WheelSkin::Vinyl => self.vinyl(&pen, over, window),
             WheelSkin::Gem => self.gem(&pen, over, window),
             WheelSkin::Dial => self.dial(&pen, over, window),
+            WheelSkin::Halo => self.halo(&pen, over, window),
+            WheelSkin::Prism => self.prism(&pen, over, window),
+            WheelSkin::Orbit => self.orbit(&pen, over, window),
+            WheelSkin::Hologram => self.hologram(&pen, over, window),
+            WheelSkin::Silk => self.silk(&pen, over, window),
+            WheelSkin::Relief => self.relief(&pen, over, window),
         }
     }
 
@@ -379,6 +400,170 @@ impl Look {
             window,
         );
     }
+
+    /// The color `along` the way from the main one round to another and back, both of a family.
+    fn sheen(self, along: f32, reach: f32) -> Rgba {
+        let own = gpui::Hsla::from(self.main).h;
+        let there = 1. - (2. * along.rem_euclid(1.) - 1.).abs();
+        theme::hue(own + reach * there)
+    }
+
+    /// Light spilling from the edge of `shape`.
+    fn bloom(self, pen: &Pen, shape: &[Point<Pixels>], window: &mut Window) {
+        for (width, part) in [(16., 0.05), (11., 0.08), (7., 0.12), (3.5, 0.18)] {
+            pen.stroke(shape, true, width, faded(self.main, part), window);
+        }
+    }
+
+    /// Tiles that float apart, the one pointed at drawn out and alight.
+    fn halo(self, pen: &Pen, over: Option<usize>, window: &mut Window) {
+        for ix in (0..pen.count).filter(|ix| over != Some(*ix)) {
+            let tile = pen.tile(ix, INNER + 8., OUTER - 9., 3.5, 13.);
+            for (width, part) in [(7., 0.05), (3.5, 0.08)] {
+                pen.stroke(&tile, true, width, faded(fixed(NIGHT), part), window);
+            }
+            let fill = slope(160., theme::overlay(), theme::frame_solid());
+            polygon(&tile, fill, window);
+            pen.stroke(&tile, true, 1., theme::line_strong(), window);
+        }
+        if let Some(ix) = over {
+            let tile = pen.tile(ix, INNER + 8., OUTER - 5., 2.5, 14.);
+            self.bloom(pen, &tile, window);
+            let light = blend(self.main, fixed(PALE), 0.24);
+            polygon(&tile, slope(160., light, self.main), window);
+            pen.stroke(&tile, true, 1., faded(fixed(PALE), 0.45), window);
+        }
+    }
+
+    /// A pane of glass whose rim splits the light into its colors.
+    fn prism(self, pen: &Pen, over: Option<usize>, window: &mut Window) {
+        const PARTS: u8 = 60;
+        let light = theme::text();
+        for part in 0..PARTS {
+            let (from, along) = (f32::from(part), f32::from(part) / f32::from(PARTS));
+            let step = TAU / f32::from(PARTS);
+            // Each goes a little under the next, or the seams would show.
+            let rim = pen.wedge(from * step, (from + 1.3) * step, OUTER - 3.5, OUTER);
+            polygon(&rim, self.sheen(along * 2., 0.5), window);
+        }
+        for ix in 0..pen.count {
+            let tile = pen.tile(ix, INNER + 7., OUTER - 10., 2., 11.);
+            if over == Some(ix) {
+                let far = blend(self.main, self.sheen(0.5, 0.22), 0.8);
+                self.bloom(pen, &tile, window);
+                polygon(&tile, slope(135., self.main, far), window);
+                pen.stroke(&tile, true, 1., faded(fixed(PALE), 0.6), window);
+            } else {
+                let fill = slope(160., faded(light, 0.10), faded(light, 0.02));
+                polygon(&tile, fill, window);
+                pen.stroke(&tile, true, 1., faded(light, 0.10), window);
+            }
+        }
+    }
+
+    /// A light on its way round, with a tail, that stops by the slice pointed at.
+    fn orbit(self, pen: &Pen, over: Option<usize>, window: &mut Window) {
+        const TAIL: u8 = 40;
+        const PATH: f32 = OUTER - 9.;
+        let pale = fixed(PALE);
+        if let Some(ix) = over {
+            let tile = pen.tile(ix, INNER + 8., OUTER - 19., 4., 14.);
+            let fill = slope(160., faded(self.main, 0.50), faded(self.main, 0.20));
+            polygon(&tile, fill, window);
+            pen.stroke(&tile, true, 1., faded(self.main, 0.65), window);
+        }
+        let ring = pen.circle(0., 0., PATH);
+        pen.stroke(&ring, true, 1., faded(self.main, 0.28), window);
+        let head = over.map_or(-0.9, |ix| angle(ix, pen.count));
+        for step in 0..TAIL {
+            let back = f32::from(step) * 0.05;
+            let left = 1. - f32::from(step) / f32::from(TAIL);
+            let wide = 0.4 + 1.6 * left;
+            let bit = pen.wedge(head - back - 0.05, head - back, PATH - wide, PATH + wide);
+            polygon(&bit, faded(self.main, left * left), window);
+        }
+        let (x, y) = (PATH * head.cos(), PATH * head.sin());
+        for (radius, part) in [(9., 0.12), (6.5, 0.24), (4.5, 0.55)] {
+            polygon(&pen.circle(x, y, radius), faded(self.main, part), window);
+        }
+        polygon(&pen.circle(x, y, 2.6), pale, window);
+    }
+
+    /// Lines of light, its two colors a little apart.
+    fn hologram(self, pen: &Pen, over: Option<usize>, window: &mut Window) {
+        let (near, far) = (self.main, self.sheen(0.5, 0.28));
+        let mut y = 6. - OUTER;
+        while y < OUTER - 4. {
+            let half = (OUTER.powi(2) - y.powi(2)).max(0.).sqrt() - 1.;
+            let line = [pen.off(-half, y), pen.off(half, y)];
+            pen.stroke(&line, false, 1., faded(near, 0.10), window);
+            y += 5.;
+        }
+        for ix in 0..pen.count {
+            let on = over == Some(ix);
+            let tile = |pen: &Pen| pen.tile(ix, INNER + 8., OUTER - 6., 3., 8.);
+            if on {
+                let fill = slope(120., faded(near, 0.52), faded(far, 0.40));
+                polygon(&tile(pen), fill, window);
+            }
+            let (apart, part) = if on { (1.8, 0.95) } else { (1.1, 0.50) };
+            for (off, color) in [(-apart, near), (apart, far)] {
+                let edge = tile(&pen.moved(off, 0.));
+                pen.stroke(&edge, true, 1.2, faded(color, part), window);
+            }
+        }
+    }
+
+    /// One color running into another all the way round.
+    fn silk(self, pen: &Pen, over: Option<usize>, window: &mut Window) {
+        const PARTS: u8 = 72;
+        let (night, pale) = (fixed(NIGHT), fixed(PALE));
+        for part in 0..PARTS {
+            let (from, along) = (f32::from(part), f32::from(part) / f32::from(PARTS));
+            let step = TAU / f32::from(PARTS);
+            let color = blend(night, self.sheen(along, 0.30), 0.52);
+            let ray = pen.wedge(from * step, (from + 1.3) * step, INNER, OUTER - 1.);
+            polygon(&ray, color, window);
+        }
+        // Darker towards the middle.
+        for step in 0..36_u8 {
+            let shade = pen.circle(0., 0., INNER + 4. + f32::from(step) * 2.6);
+            polygon(&shade, faded(night, 0.022), window);
+        }
+        for ix in 0..pen.count {
+            pen.border(ix, INNER + 14., OUTER - 12., faded(pale, 0.16), window);
+        }
+        if let Some(ix) = over {
+            let tile = pen.tile(ix, INNER + 8., OUTER - 6., 3., 14.);
+            for (width, part) in [(12., 0.06), (7., 0.10), (3., 0.16)] {
+                pen.stroke(&tile, true, width, faded(pale, part), window);
+            }
+            polygon(&tile, slope(160., pale, faded(pale, 0.84)), window);
+        }
+    }
+
+    /// Raised from the wheel, and pressed into it by the pointer.
+    fn relief(self, pen: &Pen, over: Option<usize>, window: &mut Window) {
+        let (night, pale) = (fixed(NIGHT), fixed(PALE));
+        let ground = theme::frame_solid();
+        for ix in 0..pen.count {
+            let tile = |pen: &Pen| pen.tile(ix, INNER + 9., OUTER - 9., 4., 14.);
+            if over == Some(ix) {
+                let deep = blend(self.main, night, 0.28);
+                polygon(&tile(pen), slope(135., deep, self.main), window);
+                pen.stroke(&tile(pen), true, 1., faded(night, 0.35), window);
+                continue;
+            }
+            for (off, part) in [(4., 0.07), (3., 0.10), (1.8, 0.14)] {
+                polygon(&tile(&pen.moved(off, off)), faded(night, part), window);
+            }
+            for (off, part) in [(2., 0.05), (1., 0.10)] {
+                polygon(&tile(&pen.moved(-off, -off)), faded(pale, part), window);
+            }
+            let (light, dark) = (blend(ground, pale, 0.07), blend(ground, night, 0.10));
+            polygon(&tile(pen), slope(135., light, dark), window);
+        }
+    }
 }
 
 fn slope(turned: f32, from: Rgba, to: Rgba) -> Background {
@@ -446,6 +631,72 @@ impl Pen {
 
     fn slice(&self, ix: usize) -> Points {
         self.sector(ix, INNER + 6., OUTER, 2.)
+    }
+
+    /// The same, its middle elsewhere.
+    fn moved(&self, x: f32, y: f32) -> Self {
+        Self {
+            middle: self.off(x, y),
+            unit: self.unit,
+            count: self.count,
+        }
+    }
+
+    fn off(&self, x: f32, y: f32) -> Point<Pixels> {
+        point(self.middle.x + self.unit * x, self.middle.y + self.unit * y)
+    }
+
+    /// A [`Self::sector`] with round corners.
+    fn tile(&self, ix: usize, inner: f32, outer: f32, apart: f32, round: f32) -> Points {
+        let (from, to) = self.span(ix);
+        let gap = |radius: f32| if self.count > 1 { apart / radius } else { 0. };
+        // On the side it begins (or ends) at, `radius` out and `along` further into it.
+        let begins = |radius: f32, along: f32| (from + gap(radius) + along / radius, radius);
+        let ends = |radius: f32, along: f32| (to - gap(radius) - along / radius, radius);
+        // Narrow at the middle, where a corner takes half of its width at most.
+        let small = round.min((to - from) * inner / 2. - apart).max(0.);
+        let bend = |points: &mut Points, a: (f32, f32), corner: (f32, f32), b: (f32, f32)| {
+            let [a, corner, b] = [a, corner, b].map(|(angle, radius)| self.at(angle, radius));
+            for step in 1..6_u8 {
+                let t = f32::from(step) / 6.;
+                let mix = |a: Pixels, c: Pixels, b: Pixels| {
+                    a * ((1. - t) * (1. - t)) + c * (2. * t * (1. - t)) + b * (t * t)
+                };
+                points.push(point(mix(a.x, corner.x, b.x), mix(a.y, corner.y, b.y)));
+            }
+        };
+        let mut points = self.arc(begins(outer, round).0, ends(outer, round).0, outer);
+        bend(
+            &mut points,
+            ends(outer, round),
+            ends(outer, 0.),
+            ends(outer - round, 0.),
+        );
+        points.push(self.at(ends(outer - round, 0.).0, outer - round));
+        points.push(self.at(ends(inner + small, 0.).0, inner + small));
+        bend(
+            &mut points,
+            ends(inner + small, 0.),
+            ends(inner, 0.),
+            ends(inner, small),
+        );
+        let near = self.arc(begins(inner, small).0, ends(inner, small).0, inner);
+        points.extend(near.into_iter().rev());
+        bend(
+            &mut points,
+            begins(inner, small),
+            begins(inner, 0.),
+            begins(inner + small, 0.),
+        );
+        points.push(self.at(begins(inner + small, 0.).0, inner + small));
+        points.push(self.at(begins(outer - round, 0.).0, outer - round));
+        bend(
+            &mut points,
+            begins(outer - round, 0.),
+            begins(outer, 0.),
+            begins(outer, round),
+        );
+        points
     }
 
     fn wedge(&self, from: f32, to: f32, inner: f32, outer: f32) -> Points {

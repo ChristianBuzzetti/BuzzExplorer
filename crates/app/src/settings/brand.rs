@@ -162,6 +162,12 @@ pub(crate) enum WheelSkin {
     Gem,
     Dial,
     Rainbow,
+    Halo,
+    Prism,
+    Orbit,
+    Hologram,
+    Silk,
+    Relief,
 }
 
 /// The two colors of the orb.

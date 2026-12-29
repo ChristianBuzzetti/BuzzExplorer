@@ -491,6 +491,14 @@ impl TrayMenu {
         }
         all.push(heading("BuzzExplorer"));
         all.push(self.row(Icon::Space, t!("space.title"), None, Ask::Space, cx));
+        all.push(self.row(
+            Icon::Copy,
+            t!("space.find_copies"),
+            None,
+            Ask::Duplicates,
+            cx,
+        ));
+        all.push(self.row(Icon::KfDownload, t!("tidy.title"), None, Ask::Tidy, cx));
         all.push(self.row(Icon::Trash, t!("recycle.title"), None, Ask::RecycleBin, cx));
         all.push(self.row(Icon::Smile, t!("studio.title"), None, Ask::Studio, cx));
         all.push(self.row(

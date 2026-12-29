@@ -1423,6 +1423,8 @@ pub(crate) struct Settings {
     /// The preview pane's details under the preview are folded away, so the preview takes their
     /// room (#180).
     pub(crate) preview_info_hidden: bool,
+    /// HTML files show as their code in the preview, not as the page they are.
+    pub(crate) preview_html_code: bool,
     /// Size Quick Look's card was dragged to, app-wide (`None`: follows the window).
     pub(crate) look_width: Option<u16>,
     pub(crate) look_height: Option<u16>,
@@ -1705,6 +1707,7 @@ impl Default for Settings {
             preview_room: None,
             preview_split: None,
             preview_info_hidden: false,
+            preview_html_code: false,
             look_width: None,
             look_height: None,
             video_volume: 100,

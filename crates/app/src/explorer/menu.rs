@@ -203,6 +203,8 @@ pub(crate) enum MenuCommand {
     CopyPath,
     /// Details tree: the item's path below the folder shown (`src\ui\view.rs`).
     CopyRelativePath,
+    /// The text of the selected files, to the clipboard.
+    ExtractText,
     NewFolder,
     NewTextFile,
     /// A folder's "New" › "Shortcut": an empty shortcut given to Windows' wizard (#735).
@@ -225,6 +227,8 @@ pub(crate) enum MenuCommand {
     Compress,
     /// Move the selection into a new folder.
     MoveToNewFolder,
+    /// The page that renames the selected items by rules.
+    RenameMany,
     /// Split view: copy the selection to the other pane's folder (Alt+C).
     CopyToPeer,
     /// Split view: move the selection to the other pane's folder (Alt+M).

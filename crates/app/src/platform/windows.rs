@@ -62,11 +62,12 @@ pub(crate) fn elevation_declined(err: &arke_platform::windows::ElevateError) -> 
 }
 pub(crate) use arke_platform::windows::{
     app_id, bitlocker, cloud, devnotify, disk_seeks, dragimage, drive_look, e_hook, eject,
-    elevation, external_pipe, fast_copy, fast_recycle, fileops, folder_visit, fonts, hotkey, http,
-    icons, jumplist, long_path, menu, menu_parts, net, open_together, open_with, openinfolder,
-    optical, packaged, pdf, photo_viewer, picker, process, program_drop, quick_access, recycle,
-    redirection_guard, registry, run_command, shell_drop, shell_new, shell_notify, takeover,
-    taskbar_progress, text, to_explorer, tray, viewsite, virtual_desktop, virtual_drop,
+    elevation, external_pipe, fast_copy, fast_recycle, fileops, folder_visit, fonts, hotkey, html,
+    http, icons, jumplist, long_path, menu, menu_parts, net, ocr, open_together, open_with,
+    openinfolder, optical, packaged, pdf, photo_viewer, picker, process, program_drop,
+    quick_access, recycle, redirection_guard, registry, run_command, shell_drop, shell_new,
+    shell_notify, speech, takeover, taskbar_progress, text, to_explorer, tray, viewsite,
+    virtual_desktop, virtual_drop,
 };
 #[cfg(test)]
 pub(crate) use arke_platform::windows::{long_tempdir, set_file_times};
@@ -3096,6 +3097,46 @@ impl Shell for WinShell {
                     crate::thumb_host::note_pdf_missing();
                 }
             })
+    }
+
+    fn read_picture_file(&self, path: &Path) -> Result<String, ShellError> {
+        crate::platform::windows::ocr::read_file(path).map_err(ShellError::from)
+    }
+
+    fn read_picture(&self, picture: &arke_core::thumbs::Thumbnail) -> Result<String, ShellError> {
+        crate::platform::windows::ocr::read_picture(picture).map_err(ShellError::from)
+    }
+
+    fn speech_languages(&self) -> Vec<String> {
+        crate::platform::windows::speech::languages()
+    }
+
+    fn listen(
+        &self,
+        language: String,
+        phrases: Vec<String>,
+        heard: crate::shell::HeardSink,
+    ) -> crate::shell::Listening {
+        crate::platform::windows::speech::listen(language, phrases, heard)
+    }
+
+    fn draws_html(&self) -> bool {
+        true
+    }
+
+    fn render_html(
+        &self,
+        path: &Path,
+        room: (f32, f32),
+        scale: f32,
+        zoom: f32,
+    ) -> Result<arke_platform::types::HtmlRender, ShellError> {
+        crate::platform::windows::html::render_page(path, room, scale, zoom)
+            .map_err(ShellError::from)
+    }
+
+    fn html_text(&self, path: &Path) -> Result<String, ShellError> {
+        crate::platform::windows::html::page_text(path).map_err(ShellError::from)
     }
 
     fn pdf_thumbnail(

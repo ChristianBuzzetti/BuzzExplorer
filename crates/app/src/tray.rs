@@ -129,6 +129,8 @@ enum Ask {
     Search,
     Folder(PathBuf),
     Space,
+    Duplicates,
+    Tidy,
     RecycleBin,
     Studio,
     Settings,
@@ -193,6 +195,8 @@ fn act(ask: Ask, services: &Services, cx: &mut App) {
             }
         }
         Ask::Space => in_window(services, cx, workspace::Workspace::open_space),
+        Ask::Duplicates => in_window(services, cx, workspace::Workspace::find_duplicates),
+        Ask::Tidy => in_window(services, cx, workspace::Workspace::open_tidy),
         Ask::RecycleBin => in_window(services, cx, |ws, window, cx| {
             ws.open_recycle(true, window, cx);
         }),

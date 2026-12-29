@@ -89,6 +89,20 @@ pub enum Ask {
     Brightness(i8),
 }
 
+impl Ask {
+    /// This and `next` as one, when both turn the same thing: a wheel is turned in many steps.
+    #[must_use]
+    pub const fn with(self, next: Self) -> Option<Self> {
+        match (self, next) {
+            (Self::Volume(one), Self::Volume(two)) => Some(Self::Volume(one.saturating_add(two))),
+            (Self::Brightness(one), Self::Brightness(two)) => {
+                Some(Self::Brightness(one.saturating_add(two)))
+            }
+            _ => None,
+        }
+    }
+}
+
 /// `now` changed by `by`, both in percent.
 #[must_use]
 pub fn stepped(now: u8, by: i8) -> u8 {
@@ -102,5 +116,21 @@ mod tests {
         assert_eq!(super::stepped(98, 5), 100);
         assert_eq!(super::stepped(3, -5), 0);
         assert_eq!(super::stepped(50, -5), 45);
+    }
+
+    #[test]
+    fn steps_of_one_thing_are_one() {
+        use super::Ask;
+        assert_eq!(Ask::Volume(4).with(Ask::Volume(4)), Some(Ask::Volume(8)));
+        assert_eq!(
+            Ask::Volume(120).with(Ask::Volume(120)),
+            Some(Ask::Volume(127))
+        );
+        assert_eq!(Ask::Volume(4).with(Ask::Brightness(4)), None);
+        assert_eq!(
+            Ask::Mute.with(Ask::Mute),
+            None,
+            "twice is back where it was"
+        );
     }
 }

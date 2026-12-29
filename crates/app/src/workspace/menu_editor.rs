@@ -3085,7 +3085,7 @@ mod tests {
                 K::File,
                 "open open_as_folder - extract - set_background - import_settings - pin \
                  - archive move_new_folder - panes - target open_with tags shelf cloud \
-                 copy_path relative_path reveal properties - more_options",
+                 copy_path relative_path extract_text reveal properties - more_options",
             ),
             (
                 K::Background,
@@ -3106,7 +3106,7 @@ mod tests {
                 K::Search,
                 "open open_as_folder - extract - set_background - import_settings - pin - panes \
                  - target open_with tags shelf cloud \
-                 copy_path relative_path reveal properties - more_options",
+                 copy_path relative_path extract_text reveal properties - more_options",
             ),
             (
                 K::Side,
@@ -3125,7 +3125,7 @@ mod tests {
                 K::File,
                 "open open_as_folder - extract - set_background - import_settings \
                  - archive move_new_folder - panes - target open_with tags shelf cloud \
-                 copy_path relative_path reveal - pin properties - more_options",
+                 copy_path relative_path extract_text reveal - pin properties - more_options",
             ),
             (
                 K::Folder,
@@ -3135,8 +3135,8 @@ mod tests {
             ),
             (
                 K::Several,
-                "open new_tab - extract - archive move_new_folder - panes \
-                 - new_window tags shelf cloud copy_path relative_path reveal - properties \
+                "open new_tab - extract - archive move_new_folder rename_many - panes \
+                 - new_window tags shelf cloud copy_path relative_path extract_text reveal - properties \
                  - more_options",
             ),
             (
@@ -3152,7 +3152,7 @@ mod tests {
             (
                 K::Search,
                 "open open_as_folder - extract - set_background - import_settings - panes \
-                 - target open_with tags shelf cloud copy_path relative_path reveal \
+                 - target open_with tags shelf cloud copy_path relative_path extract_text reveal \
                  - pin properties - more_options",
             ),
             (
@@ -3173,7 +3173,7 @@ mod tests {
                 K::File,
                 "open open_as_folder - extract - set_background - import_settings \
                  - archive move_new_folder - panes - pin - reveal target open_with tags shelf cloud \
-                 copy_path relative_path properties more_options",
+                 copy_path relative_path extract_text properties more_options",
             ),
             (
                 K::Folder,
@@ -3188,8 +3188,8 @@ mod tests {
             ),
             (
                 K::Several,
-                "open new_tab new_window - extract - archive move_new_folder - panes \
-                 - reveal tags shelf cloud copy_path relative_path properties more_options",
+                "open new_tab new_window - extract - archive move_new_folder rename_many - panes \
+                 - reveal tags shelf cloud copy_path relative_path extract_text properties more_options",
             ),
             (
                 K::Archive,
@@ -3205,7 +3205,7 @@ mod tests {
                 K::Search,
                 "open open_as_folder - extract - set_background - import_settings - panes - pin \
                  - reveal target open_with tags shelf cloud \
-                 copy_path relative_path properties more_options",
+                 copy_path relative_path extract_text properties more_options",
             ),
         ]
     };

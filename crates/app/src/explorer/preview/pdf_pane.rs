@@ -211,6 +211,7 @@ impl PreviewPane {
             .size_full()
             .debug_selector(|| "pane-pdf-pages".into())
             .child(list)
+            .child(crate::pan::area(base.clone()))
             .child(crate::scrollbar::scrollbar(
                 base,
                 std::rc::Rc::clone(&self.previewer.scrollbar),

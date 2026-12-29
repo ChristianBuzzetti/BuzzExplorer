@@ -757,6 +757,7 @@ impl Sidebar {
             || props.whats_new_open
             || props.welcome_open
             || props.space_open
+            || props.tool_open
             || ((props.recycle_open || props.home_open) && !can_back)
         {
             // With Settings open, or a page with nothing before it, back closes

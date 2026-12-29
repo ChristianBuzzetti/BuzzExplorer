@@ -72,6 +72,10 @@ gpui_windows = { package = "gpui-pre-windows", version = "=0.3.14" }
 windows = "0.62"
 # `#[implement]` expands to ::windows_core; keep in step with `windows`
 windows-core = "0.62"
+# The web engine that comes with Windows (WebView2), which draws HTML previews; its bindings are made
+# with an older `windows`, whose types its calls take
+webview2-com = "0.33"
+windows_058 = { package = "windows", version = "0.58" }
 # The lists WinRT calls take (`IIterable`), which `windows` uses but doesn't pass on
 windows-collections = "0.3"
 notify = "8"

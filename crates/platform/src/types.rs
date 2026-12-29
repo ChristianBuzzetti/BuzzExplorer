@@ -1330,6 +1330,64 @@ pub struct PdfRender {
     pub image: arke_core::thumbs::Thumbnail,
 }
 
+/// What the microphone brought ([`Listening`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Heard {
+    /// It listens, for the phrases given last.
+    Ready,
+    /// One of them, or what sounded most like one when it isn't `sure`.
+    Said {
+        /// The phrase.
+        text: String,
+        /// Heard well enough to act on.
+        sure: bool,
+    },
+    /// The microphone was let go.
+    Ended(SpeechEnd),
+}
+
+/// Why nobody listens any more.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum SpeechEnd {
+    /// Nothing was said for a while.
+    Quiet,
+    /// The privacy settings keep the microphone from apps.
+    Denied,
+    /// There is no microphone, or it stopped working.
+    NoMicrophone,
+    /// Anything else, as the system says it.
+    Failed(String),
+}
+
+/// Told what is heard, from a background thread.
+pub type HeardSink = Arc<dyn Fn(Heard) + Send + Sync>;
+
+/// The microphone, open for phrases until this is dropped.
+#[derive(Debug)]
+pub struct Listening(flume::Sender<Vec<String>>);
+
+impl Listening {
+    /// With the end the listener reads the phrases from: closed once this is dropped.
+    pub fn new() -> (Self, flume::Receiver<Vec<String>>) {
+        let (asks, asked) = flume::unbounded();
+        (Self(asks), asked)
+    }
+
+    /// Listens for `phrases` from now on.
+    pub fn change(&self, phrases: Vec<String>) {
+        let _ = self.0.send(phrases);
+    }
+}
+
+/// An HTML file drawn as a page.
+#[derive(Clone, Debug)]
+pub struct HtmlRender {
+    /// The page from top to bottom, in slices as wide as each other.
+    pub slices: Vec<arke_core::thumbs::Thumbnail>,
+    /// It goes on below what was drawn.
+    pub cut: bool,
+}
+
 /// What there is of an online-only cloud file's thumbnail.
 #[derive(Clone, Debug, Default)]
 pub struct CloudThumb {

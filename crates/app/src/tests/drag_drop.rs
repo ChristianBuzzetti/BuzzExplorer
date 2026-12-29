@@ -1806,7 +1806,7 @@ fn shift_opens_the_wheel_during_a_drag(cx: &mut TestAppContext) {
     cx.simulate_modifiers_change(shift);
     cx.run_until_parked();
     go(cx, at, shift);
-    let recycle = cx.debug_bounds("wheel-slice-4").expect("its slices");
+    let recycle = cx.debug_bounds("wheel-slice-5").expect("its slices");
     go(cx, recycle.center(), shift);
     cx.simulate_mouse_up(recycle.center(), MouseButton::Left, shift);
     cx.run_until_parked();

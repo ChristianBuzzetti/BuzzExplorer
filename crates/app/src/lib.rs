@@ -70,7 +70,7 @@ mod plural;
 
 // The design system and widgets live in arke-ui; they keep their paths here (`crate::theme`).
 use arke_ui::{
-    a11y, chrome, components, file_art, keynav, motion, popup, reorder, scrollbar, slider,
+    a11y, chrome, components, file_art, keynav, motion, pan, popup, reorder, scrollbar, slider,
     splitter, text_input, theme,
 };
 
@@ -163,6 +163,7 @@ mod recent_watch;
 mod recycle_bin;
 mod redraw;
 mod remote_shell;
+mod rename_page;
 mod resident;
 mod resident_service;
 mod resource_growth;
@@ -182,6 +183,8 @@ mod system_look;
 mod tags;
 #[cfg(windows)]
 mod thumb_host;
+mod tidy;
+mod tidy_page;
 mod touch_hold;
 mod tray;
 mod type_facts;
@@ -695,9 +698,11 @@ fn app_main(mut args: Args) {
         // What is tagged, next to the settings file; benchmarks keep it in memory only
         if bench.is_some() {
             tags::TagStore::init(None, None, cx);
+            tidy::TidyStore::init(None, None, cx);
         } else {
             let disk = (Arc::clone(&services.fs), Arc::clone(&services.shell));
             tags::TagStore::init(tags::default_path(), Some(disk), cx);
+            tidy::TidyStore::init(tidy::default_path(), Some(services.clone()), cx);
         }
         // The integration API (`api.rs`): `WM_COPYDATA` to any window, and the resident pipe.
         let api_queue = start_api(cx, &services);

@@ -49,8 +49,8 @@ use parking_lot::Mutex;
 use crate::shell::WindowRef;
 use crate::shell::{
     ClipboardFiles, CloudPin, CloudScan, DragImage, DragImageRequest, DragOutEnd, FileOp, Found,
-    ItemFailure, Landing, NetConnect, OpOutcome, OpProgress, PdfRender, PickRequest, Place, Placed,
-    RecycledItem, Seen, SettledOp, Shell, ShellError, ShellMenu, Undo,
+    HtmlRender, ItemFailure, Landing, NetConnect, OpOutcome, OpProgress, PdfRender, PickRequest,
+    Place, Placed, RecycledItem, Seen, SettledOp, Shell, ShellError, ShellMenu, Undo,
 };
 
 /// Largest file opened from a server (it is downloaded first).
@@ -2679,6 +2679,39 @@ impl Shell for RemoteShell {
             Site::Archive(place) => self.inner.drive_key(place.file()),
             Site::Unknown => String::new(),
         }
+    }
+    fn read_picture_file(&self, path: &Path) -> Result<String, ShellError> {
+        self.inner.read_picture_file(&self.local(path, false)?)
+    }
+    fn read_picture(&self, picture: &arke_core::thumbs::Thumbnail) -> Result<String, ShellError> {
+        self.inner.read_picture(picture)
+    }
+    fn speech_languages(&self) -> Vec<String> {
+        self.inner.speech_languages()
+    }
+    fn listen(
+        &self,
+        language: String,
+        phrases: Vec<String>,
+        heard: crate::shell::HeardSink,
+    ) -> crate::shell::Listening {
+        self.inner.listen(language, phrases, heard)
+    }
+    fn draws_html(&self) -> bool {
+        self.inner.draws_html()
+    }
+    fn render_html(
+        &self,
+        path: &Path,
+        room: (f32, f32),
+        scale: f32,
+        zoom: f32,
+    ) -> Result<HtmlRender, ShellError> {
+        self.inner
+            .render_html(&self.local(path, false)?, room, scale, zoom)
+    }
+    fn html_text(&self, path: &Path) -> Result<String, ShellError> {
+        self.inner.html_text(&self.local(path, false)?)
     }
     fn render_pdf(&self, path: &Path, page: u32, max: (u32, u32)) -> Result<PdfRender, ShellError> {
         self.inner.render_pdf(&self.local(path, false)?, page, max)

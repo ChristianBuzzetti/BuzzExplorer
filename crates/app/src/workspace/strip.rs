@@ -11,7 +11,7 @@
 //! between what the row has and the window's buttons, the least needed going first.
 
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use arke_platform::status::{Ask, Network, Playing, Status, Volume};
 use gpui::{
@@ -44,6 +44,20 @@ enum Order {
     Run(bool),
 }
 
+/// `ask` with the steps of the same thing that came after it, and the order after those.
+fn all_at_once(mut ask: Ask, told: &flume::Receiver<Order>) -> (Ask, Option<Order>) {
+    while let Ok(order) = told.try_recv() {
+        match order {
+            Order::Do(next) => match ask.with(next) {
+                Some(both) => ask = both,
+                None => return (ask, Some(Order::Do(next))),
+            },
+            Order::Run(on) => return (ask, Some(Order::Run(on))),
+        }
+    }
+    (ask, None)
+}
+
 /// A song's cover as it came, and as it is drawn (`None` when it can't be read).
 type Cover = (Arc<Vec<u8>>, Option<Arc<RenderImage>>);
 
@@ -56,6 +70,8 @@ pub(crate) struct StatusFeed {
     orders: Option<flume::Sender<Order>>,
     running: bool,
     listens: Option<Task<()>>,
+    /// The volume just changed: its bar shows until this ends.
+    turned: Option<Task<()>>,
 }
 
 struct Feed(Entity<StatusFeed>);
@@ -82,6 +98,7 @@ impl StatusFeed {
             orders: None,
             running: false,
             listens: None,
+            turned: None,
         });
         cx.set_global(Feed(feed.clone()));
         feed
@@ -108,9 +125,11 @@ impl StatusFeed {
         crate::explorer::spawn_thread("status-strip", move || {
             let mut reader = crate::platform::sys::StatusReader::new();
             let mut running = true;
+            let mut status = Status::default();
+            let mut due = Instant::now();
             loop {
                 let order = if running {
-                    match told.recv_timeout(EVERY) {
+                    match told.recv_deadline(due) {
                         Ok(order) => Some(order),
                         Err(flume::RecvTimeoutError::Timeout) => None,
                         Err(flume::RecvTimeoutError::Disconnected) => return,
@@ -122,12 +141,28 @@ impl StatusFeed {
                     }
                 };
                 match order {
-                    Some(Order::Do(ask)) => reader.ask(ask),
-                    Some(Order::Run(on)) => running = on,
-                    None => {}
+                    Some(Order::Do(ask)) => {
+                        let (ask, then) = all_at_once(ask, &told);
+                        reader.ask(ask);
+                        reader.read_after(ask, &mut status);
+                        if let Some(Order::Run(on)) = then {
+                            running = on;
+                        } else if let Some(Order::Do(ask)) = then {
+                            reader.ask(ask);
+                            reader.read_after(ask, &mut status);
+                        }
+                    }
+                    Some(Order::Run(on)) => {
+                        running = on;
+                        due = Instant::now();
+                        continue;
+                    }
+                    None => {
+                        status = reader.read();
+                        due = Instant::now() + EVERY;
+                    }
                 }
-                // What else came meanwhile (the wheel turns in steps) is done before it reads.
-                if running && told.is_empty() && readings.send(reader.read()).is_err() {
+                if readings.send(status.clone()).is_err() {
                     return;
                 }
             }
@@ -161,7 +196,16 @@ impl StatusFeed {
         let (date, time) = crate::platform::sys::status_clock(&rust_i18n::locale());
         if status != self.status || time != self.time || date != self.date {
             (self.date, self.time) = (date, time);
-            self.status = status;
+            let before = std::mem::replace(&mut self.status, status).volume;
+            if before.is_some() && self.status.volume.is_some() && before != self.status.volume {
+                self.turned = Some(cx.spawn(async move |this, cx| {
+                    cx.background_executor().timer(LEVEL_TIME).await;
+                    let _ = this.update(cx, |feed, cx| {
+                        feed.turned = None;
+                        cx.notify();
+                    });
+                }));
+            }
             cx.notify();
         }
         let cover = self.status.playing.as_ref().and_then(|p| p.cover.as_ref());
@@ -198,6 +242,8 @@ enum Part {
 /// The most room a song takes, and what it takes with its title, at 100%.
 const SONG: f32 = 236.;
 const TITLED: f32 = 140.;
+/// How long the volume's bar stays after a change.
+const LEVEL_TIME: Duration = Duration::from_millis(1800);
 /// The room between two groups of the strip.
 const GAP: f32 = 8.;
 
@@ -230,7 +276,9 @@ impl Part {
             // In figures, or as two small bars.
             (Self::Load, true) => 142.,
             (Self::Battery | Self::Load, false) => 34.,
-            (Self::Sound | Self::Network | Self::Bluetooth | Self::Screen, _) => 26.,
+            // With its bar and percent, right after it changed.
+            (Self::Sound, true) => 128.,
+            (Self::Sound, false) | (Self::Network | Self::Bluetooth | Self::Screen, _) => 26.,
         }
     }
 
@@ -283,9 +331,30 @@ impl Fit {
             .find_map(|&(p, whole)| (p == part).then_some(whole))
     }
 
+    /// The volume whole, if there is room once the song and the load are small. Those are to its
+    /// left: what is to its right stays as it is, and so its picture stays under the pointer.
+    fn grow_sound(&mut self, room: f32) {
+        let before = self.parts.clone();
+        for (part, whole) in &mut self.parts {
+            *whole |= *part == Part::Sound;
+        }
+        for small in [Part::Song, Part::Load] {
+            if self.width() <= room {
+                return;
+            }
+            for (part, whole) in &mut self.parts {
+                *whole &= *part != small;
+            }
+        }
+        if self.width() > room {
+            self.parts = before;
+        }
+    }
+
     /// The parts of `status` in `room` (at 100%). All of them small rather than some of them
-    /// whole; the least needed go when even so there is no room.
-    fn new(status: &Status, room: f32) -> Self {
+    /// whole; the least needed go when even so there is no room. The volume `turned` just now is
+    /// whole too where it can be.
+    fn new(status: &Status, room: f32, turned: bool) -> Self {
         let mut fit = Self::default();
         for part in Part::ALL.into_iter().filter(|part| part.there(status)) {
             fit.parts.push((part, false));
@@ -302,6 +371,9 @@ impl Fit {
                 fit.parts[ix].1 = false;
             }
         }
+        if turned {
+            fit.grow_sound(room);
+        }
         fit.song = match fit.whole(Part::Song) {
             Some(true) => (TITLED + room - fit.width()).min(SONG),
             _ => Part::Song.width(false),
@@ -316,7 +388,7 @@ pub(crate) fn wanted(cx: &App) -> Pixels {
     let Some(feed) = cx.try_global::<Feed>().filter(|_| shown) else {
         return px(0.);
     };
-    let all = Fit::new(&feed.0.read(cx).status, f32::MAX);
+    let all = Fit::new(&feed.0.read(cx).status, f32::MAX, false);
     theme::scaled_px(all.width() + SONG - TITLED) + theme::s_16()
 }
 
@@ -327,7 +399,9 @@ pub(crate) struct Strip {
     room: f32,
     /// What fits in it.
     fit: Fit,
-    hovered: bool,
+    /// The pointer is over the song (1), or a button on it (the bits after): each of those takes
+    /// the pointer from the song under it.
+    hovered: u8,
     beat: u32,
     next: Option<Task<()>>,
     _follows: Vec<Subscription>,
@@ -343,7 +417,7 @@ impl Strip {
             feed,
             room: 0.,
             fit: Fit::default(),
-            hovered: false,
+            hovered: 0,
             beat: 0,
             next: None,
             _follows: follows,
@@ -455,7 +529,7 @@ impl Strip {
                     .child(glyph(Icon::Sun, true))
                     .into_any_element()
             }
-            Part::Sound => Self::sound(status.volume?, cx),
+            Part::Sound => Self::sound(status.volume?, whole, cx),
         })
     }
 
@@ -473,7 +547,7 @@ impl Strip {
             .into_any_element()
     }
 
-    fn sound(volume: Volume, cx: &Context<Self>) -> AnyElement {
+    fn sound(volume: Volume, whole: bool, cx: &Context<Self>) -> AnyElement {
         let tip = if volume.muted {
             t!("strip.muted").into_owned()
         } else {
@@ -491,6 +565,12 @@ impl Strip {
             .on_scroll(cx.listener(|this, e: &ScrollEvent, _, cx| {
                 this.turned(e, Ask::Volume, cx);
             }))
+            .w(theme::scaled_px(Part::Sound.width(whole)))
+            // Before the picture, which stays under the pointer that turns it.
+            .when(whole, |d| {
+                let percent = if volume.muted { 0 } else { volume.percent };
+                d.gap(theme::s_6()).child(loudness(percent))
+            })
             .child(glyph(icon, !volume.muted))
             .into_any_element()
     }
@@ -512,6 +592,18 @@ impl Strip {
             let by = if up > px(0.) { STEP } else { -STEP };
             self.feed.read(cx).ask(ask(by));
             cx.stop_propagation();
+        }
+    }
+
+    fn over_song(&mut self, bit: u8, on: bool, cx: &mut Context<Self>) {
+        let was = self.hovered;
+        if on {
+            self.hovered |= 1 << bit;
+        } else {
+            self.hovered &= !(1 << bit);
+        }
+        if self.hovered != was {
+            cx.notify();
         }
     }
 
@@ -537,7 +629,15 @@ impl Strip {
             format!("{} · {}", song.title, song.artist)
         };
         let button = |id: &'static str, icon: Icon, name: String, ask: Ask| {
+            let bit = match ask {
+                Ask::Previous => 1,
+                Ask::PlayPause => 2,
+                _ => 3,
+            };
             pressable(id, name)
+                .on_hover(cx.listener(move |this, on: &bool, _, cx| {
+                    this.over_song(bit, *on, cx);
+                }))
                 .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                     this.feed.read(cx).ask(ask);
                 }))
@@ -558,8 +658,7 @@ impl Strip {
                 d.tooltip_below(SharedString::from(text.clone()))
             })
             .on_hover(cx.listener(|this, on: &bool, _, cx| {
-                this.hovered = *on;
-                cx.notify();
+                this.over_song(0, *on, cx);
             }))
             .w(theme::scaled_px(self.fit.song))
             .pl(theme::scaled_px(3.))
@@ -589,9 +688,9 @@ impl Strip {
                 d.child(div().flex_1().min_w_0().truncate().child(text))
             })
             .map(|d| {
-                if self.hovered && !titled {
+                if self.hovered != 0 && !titled {
                     d.child(play())
-                } else if self.hovered {
+                } else if self.hovered != 0 {
                     d.child(button(
                         "strip-previous",
                         Icon::SkipBack,
@@ -722,6 +821,40 @@ fn level(percent: u8) -> impl IntoElement {
         )
 }
 
+/// The volume as a bar and its percent, as wide for 9 as for 100.
+fn loudness(percent: u8) -> impl IntoElement {
+    div()
+        .id("strip-loudness")
+        .debug_selector(|| "strip-loudness".to_owned())
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap(theme::s_6())
+        .child(
+            div()
+                .w(theme::scaled_px(52.))
+                .h(theme::scaled_px(5.))
+                .rounded(theme::R_FULL)
+                .overflow_hidden()
+                .bg(theme::wash_strong())
+                .child(
+                    div()
+                        .h_full()
+                        .w(relative(f32::from(percent.min(100)) / 100.))
+                        .rounded(theme::R_FULL)
+                        .bg(theme::signal()),
+                ),
+        )
+        .child(
+            div()
+                .w(theme::scaled_px(36.))
+                .flex()
+                .justify_end()
+                .font_weight(theme::FW_STRONG)
+                .child(format!("{percent} %")),
+        )
+}
+
 /// The frame of a group of the strip.
 fn framed(id: &'static str) -> gpui::Stateful<gpui::Div> {
     div()
@@ -765,6 +898,8 @@ fn pressable(id: &'static str, name: String) -> gpui::Stateful<gpui::Div> {
         .rounded(theme::r_4())
         .cursor_pointer()
         .whitespace_nowrap()
+        // The title row under it drags the window: a press here would never be a click.
+        .occlude()
         .hover(|s| s.bg(theme::wash_strong()))
         .tooltip_below(name)
 }
@@ -776,12 +911,16 @@ impl Render for Strip {
         if front || cx.active_window().is_none() {
             self.feed.update(cx, |feed, cx| feed.run(front, cx));
         }
-        let status = self.feed.read(cx).status.clone();
-        self.fit = Fit::new(&status, self.room);
+        let feed = self.feed.read(cx);
+        let (status, turned) = (feed.status.clone(), feed.turned.is_some());
+        self.fit = Fit::new(&status, self.room, turned);
+        if status.playing.is_none() {
+            self.hovered = 0;
+        }
         let plays = status.playing.as_ref().is_some_and(|p| p.on);
         if front
             && plays
-            && !self.hovered
+            && self.hovered == 0
             && self.fit.whole(Part::Song).is_some()
             && crate::motion::enabled()
             && !cfg!(test)
@@ -896,7 +1035,7 @@ mod tests {
             playing: Some(Playing::default()),
             ..Status::default()
         };
-        let small = |room| Fit::new(&status, room);
+        let small = |room| Fit::new(&status, room, false);
         let names = |fit: &Fit| fit.parts.iter().map(|p| p.0).collect::<Vec<_>>();
         let every = [
             Part::Clock,
@@ -926,6 +1065,8 @@ mod tests {
         assert_eq!(all.song.to_bits(), SONG.to_bits());
         for room in 44_u16..700 {
             assert!(small(f32::from(room)).width() <= f32::from(room), "{room}");
+            let turned = Fit::new(&status, f32::from(room), true);
+            assert!(turned.width() <= f32::from(room), "{room}");
         }
     }
 }

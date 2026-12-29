@@ -112,9 +112,25 @@ impl Look {
         }
     }
 
-    /// What its lines are drawn with: what is read over its color.
+    /// What its lines are drawn with: dark, but for a color too dark for that. By the same rule as
+    /// `BuzzAgent`'s (`textoAcento`), which finds more colors light than [`theme::ink_on`] does.
     fn border(self) -> u32 {
-        theme::hex_of(theme::ink_on(theme::fixed(self.color)))
+        let part = |shift: u32| {
+            let part = f64::from((self.color >> shift) & 0xff) / 255.;
+            if part <= 0.040_45 {
+                part / 12.92
+            } else {
+                ((part + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        let light = 0.2126 * part(16) + 0.7152 * part(8) + 0.0722 * part(0);
+        if light <= 0.179 {
+            0xff_ffff
+        } else if light < 0.2 {
+            0
+        } else {
+            0x0b_0f14
+        }
     }
 
     fn solid(self, shape: &str, detail: &str) -> String {
@@ -203,6 +219,28 @@ mod tests {
     use gpui::TestAppContext;
 
     use super::*;
+
+    /// As `BuzzAgent`'s: only a dark pointer has white lines.
+    #[test]
+    fn a_light_enough_pointer_has_dark_lines() {
+        let border = |color| {
+            let look = Look {
+                shape: PointerShape::Arrow,
+                color,
+                edge: false,
+            };
+            look.border()
+        };
+        for color in [
+            0xf4_3f5e, 0x26_84ff, 0x10_b981, 0xf5_9e0b, 0x22_d3ee, 0xf4_f4f5,
+        ] {
+            assert_eq!(border(color), 0x0b_0f14, "{color:06x}");
+        }
+        assert_eq!(border(0x0e_1015), 0xff_ffff);
+        assert_eq!(border(0x75_7575), 0xff_ffff);
+        assert_eq!(border(0x77_7777), 0);
+        assert_eq!(border(0x8b_5cf6), 0);
+    }
 
     /// Each has something to see, and points where something of it is.
     #[gpui::test]

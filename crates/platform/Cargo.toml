@@ -49,11 +49,23 @@ crc32fast.workspace = true
 
 # Each system's layer is its own module (`windows.rs`, `linux.rs`).
 [target.'cfg(windows)'.dependencies]
+# HTML previews (windows/html.rs)
+base64.workspace = true
+webview2-com.workspace = true
 windows-collections.workspace = true
 windows-core.workspace = true
 # Packaged apps' manifests, for which items their context menu commands are for (#278)
 quick-xml.workspace = true
 zip.workspace = true
+
+[target.'cfg(windows)'.dependencies.windows_058]
+workspace = true
+features = [
+    "Win32_System_Com",
+    "Win32_System_WinRT",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+]
 
 [target.'cfg(windows)'.dependencies.windows]
 workspace = true
@@ -62,6 +74,13 @@ features = [
     "ApplicationModel_DataTransfer",
     # PDF previews (Windows.Data.Pdf renders a page into an in-memory stream)
     "Data_Pdf",
+    # The text in pictures (Windows.Media.Ocr)
+    "Foundation_Collections",
+    "Globalization",
+    "Graphics_Imaging",
+    "Media_Ocr",
+    # Phrases said to the window (windows/speech.rs)
+    "Media_SpeechRecognition",
     # Skip background update downloads on a metered connection (ConnectionCost)
     "Networking_Connectivity",
     "Storage",

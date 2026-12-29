@@ -1227,6 +1227,7 @@ fn sheet_grid_at(
                 .child(div().w(total_w).h(row_y(rows)).relative().child(cells)),
         )
         .child(resized)
+        .child(crate::pan::area(scroll.clone()))
         .when_some(bars, |d, (bar, hbar)| {
             d.child(crate::scrollbar::scrollbar(scroll.clone(), bar))
                 .child(crate::scrollbar::hscrollbar(scroll.clone(), hbar))

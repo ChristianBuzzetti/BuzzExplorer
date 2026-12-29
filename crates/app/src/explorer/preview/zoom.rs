@@ -1001,7 +1001,7 @@ mod zoom_tests {
             by(LookEdge::Top, 0., 5000., (None, None)).1,
             Some(smallest.height)
         );
-        let largest = look_card_sized(window, (Some(px(1e6)), Some(px(1e6))));
+        let largest = look_card_sized(window, (Some(px(1e4)), Some(px(1e4))));
         assert_eq!(
             by(LookEdge::Right, 5000., 0., (None, None)).0,
             Some(largest.width)

@@ -163,6 +163,7 @@ mod text_input_menu;
 mod title_bar_tabs;
 mod toast_layout;
 mod too_big_for_bin;
+mod tools;
 mod top_bar;
 mod touch;
 mod version_marks;
@@ -362,6 +363,14 @@ type MarkNotices = (PathBuf, Box<dyn Fn() + Send>);
 
 /// Where the fake mounts shares, and the folder of each mounted `\\server\share` (lower case).
 type SmbMounts = (PathBuf, Vec<(String, PathBuf)>);
+
+/// What a test says to the window goes through this.
+pub(crate) struct FakeListener {
+    pub(crate) language: String,
+    pub(crate) phrases: Vec<String>,
+    pub(crate) later: flume::Receiver<Vec<String>>,
+    pub(crate) heard: crate::shell::HeardSink,
+}
 
 #[derive(Default)]
 struct FakeShell {
@@ -734,6 +743,14 @@ struct FakeShell {
     elevate_gate: Mutex<Option<flume::Receiver<()>>>,
     /// The system's permission prompt is answered no: nothing runs as administrator.
     refuse_elevation: std::sync::atomic::AtomicBool,
+    /// The height of every HTML page drawn (`tests/tools.rs`); `None`: none can be.
+    pub(crate) html_page: Mutex<Option<u32>>,
+    /// The pages asked for, with their width.
+    pub(crate) html_drawn: Mutex<Vec<(PathBuf, f32, f32)>>,
+    /// The languages it hears, and the last that listened: the language, what it was asked to
+    /// hear after the first phrases, and who is told.
+    pub(crate) hears: Mutex<Vec<String>>,
+    pub(crate) listener: Mutex<Option<FakeListener>>,
     /// The disk operations work on, where a test needs it (`tests/taken_name.rs`): a rename onto
     /// a name something else has there is refused, and a settled move and its undo are done.
     disk: Mutex<Option<Arc<FakeFs>>>,
@@ -2504,6 +2521,64 @@ impl Shell for FakeShell {
         Ok(())
     }
 
+    fn read_picture_file(&self, path: &Path) -> Result<String, ShellError> {
+        Ok(format!("seen in {}", arke_core::path::shown_name(path)))
+    }
+
+    fn read_picture(&self, _: &arke_core::thumbs::Thumbnail) -> Result<String, ShellError> {
+        Ok("a page".to_owned())
+    }
+
+    fn speech_languages(&self) -> Vec<String> {
+        self.hears.lock().clone()
+    }
+
+    fn listen(
+        &self,
+        language: String,
+        phrases: Vec<String>,
+        heard: crate::shell::HeardSink,
+    ) -> crate::shell::Listening {
+        let (listening, later) = crate::shell::Listening::new();
+        *self.listener.lock() = Some(FakeListener {
+            language,
+            phrases,
+            later,
+            heard,
+        });
+        listening
+    }
+
+    fn draws_html(&self) -> bool {
+        true
+    }
+
+    fn render_html(
+        &self,
+        path: &Path,
+        room: (f32, f32),
+        _scale: f32,
+        zoom: f32,
+    ) -> Result<arke_platform::types::HtmlRender, ShellError> {
+        assert!(
+            !arke_core::fs::is_ui_thread(),
+            "render_html called on the UI thread"
+        );
+        self.html_drawn
+            .lock()
+            .push((path.to_path_buf(), room.0, zoom));
+        let height = (*self.html_page.lock()).ok_or(ShellError::Unsupported)?;
+        let slice = arke_core::thumbs::Thumbnail {
+            width: 10,
+            height,
+            rgba: vec![128; 40 * height as usize],
+        };
+        Ok(arke_platform::types::HtmlRender {
+            slices: vec![slice],
+            cut: false,
+        })
+    }
+
     /// Every fake PDF has 5 pages; the page is a gray image fitting the box.
     fn render_pdf(
         &self,
@@ -3101,6 +3176,8 @@ fn shown_page(cx: &mut VisualTestContext) -> Option<String> {
         t!("recycle.title"),
         t!("whats_new.title"),
         t!("space.title"),
+        t!("rename_many.title"),
+        t!("tidy.title"),
     ];
     tabs_read(cx)
         .into_iter()

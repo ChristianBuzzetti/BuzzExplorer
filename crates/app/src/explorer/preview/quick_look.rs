@@ -457,6 +457,14 @@ impl PreviewPane {
         let name = SharedString::from(arke_core::tree::leaf(&preview.entry.name).to_owned());
         let is_dir = preview.entry.is_dir_like();
         div()
+            .id("ql-header")
+            // As a window's title bar.
+            .on_click(cx.listener(|_, e: &ClickEvent, _, cx| {
+                if e.click_count() == 2 {
+                    Self::set_look_full(!look_is_full(), cx);
+                    cx.notify();
+                }
+            }))
             .h(theme::h_bar())
             .flex_none()
             .flex()
@@ -493,6 +501,7 @@ impl PreviewPane {
                     .flex_none()
                     .items_center()
                     .gap(theme::s_4())
+                    .children(self.look_zoom_buttons(preview, cx))
                     .child(open_button(
                         "ql-open",
                         false,
@@ -535,6 +544,7 @@ impl PreviewPane {
                             .mx(theme::s_4())
                             .bg(theme::line()),
                     )
+                    .child(Self::look_full_button(cx))
                     .child(super::super::view::buttons::ghost_button_keyed(
                         "quick-look-close",
                         crate::assets::Icon::Close,
@@ -544,6 +554,28 @@ impl PreviewPane {
                         cx.listener(|_, _: &ClickEvent, _, cx| cx.emit(PreviewEvent::CloseLook)),
                     )),
             )
+    }
+
+    /// The card as large as the window, or as it was.
+    fn look_full_button(cx: &Context<Self>) -> AnyElement {
+        let full = look_is_full();
+        let (icon, tip) = if full {
+            (crate::assets::Icon::Shrink, t!("preview.shrink"))
+        } else {
+            (crate::assets::Icon::Expand, t!("preview.expand"))
+        };
+        super::super::ghost_button(
+            "ql-full",
+            icon,
+            true,
+            tip,
+            cx.listener(move |_, _: &ClickEvent, _, cx| {
+                cx.stop_propagation();
+                Self::set_look_full(!full, cx);
+                cx.notify();
+            }),
+        )
+        .into_any_element()
     }
 
     /// The details line under the name: kind, size and what matters for this kind (dimensions,
@@ -817,6 +849,13 @@ impl PreviewPane {
             .render(hit, line)
     }
 
+    /// Gives the card the whole window, or its automatic size again.
+    pub(in crate::explorer) fn set_look_full(full: bool, cx: &mut gpui::App) {
+        let side = full.then_some(LOOK_FULL);
+        crate::prefs::set_look_size((side, side), cx);
+        Self::save_look_size(cx);
+    }
+
     /// After dragging a card edge (or resetting it): the size goes to settings, for all windows.
     fn save_look_size(cx: &mut gpui::App) {
         let (width, height) = crate::prefs::stored_look_size();
@@ -935,6 +974,9 @@ impl PreviewPane {
                 ..
             } => (*width, *height, image),
             PreviewBody::Pdf(view) => return self.pdf_look(view, cx),
+            PreviewBody::Text { .. } if self.shows_html() => {
+                return self.with_html_switch(self.html_body(true, self.html_look_width()), cx);
+            }
             PreviewBody::Text { doc, .. } => {
                 let wrap = !Self::is_table_text(preview);
                 let text = super::text::code_view(
@@ -944,12 +986,13 @@ impl PreviewPane {
                     &self.previewer.look_scroll,
                     select,
                 );
-                return Self::with_preview_scrollbars(
+                let text = Self::with_preview_scrollbars(
                     self.selectable(text, true, cx),
                     &self.previewer.look_scroll,
                     &self.previewer.look_scrollbar,
                     (!wrap).then_some(&self.previewer.look_hscrollbar),
                 );
+                return self.with_html_switch(text, cx);
             }
             PreviewBody::Markdown(view) => {
                 let scroll = &self.previewer.look_scroll;
@@ -1212,6 +1255,16 @@ pub(crate) fn look_card(viewport: gpui::Size<Pixels>) -> gpui::Size<Pixels> {
     look_card_sized(viewport, crate::prefs::look_size())
 }
 
+/// A side of the card that takes all the window has.
+const LOOK_FULL: Pixels = px(65535.);
+
+/// Whether the card takes the whole window.
+pub(super) fn look_is_full() -> bool {
+    let full = |side: Option<Pixels>| side.is_some_and(|side| side >= LOOK_FULL);
+    let (width, height) = crate::prefs::look_size();
+    full(width) && full(height)
+}
+
 /// Smallest card the user can drag Quick Look to.
 fn look_min() -> gpui::Size<Pixels> {
     gpui::size(theme::scaled_px(360.), theme::scaled_px(240.))
@@ -1224,6 +1277,9 @@ pub(crate) fn look_card_sized(
     user: (Option<Pixels>, Option<Pixels>),
 ) -> gpui::Size<Pixels> {
     let side = |total: Pixels, max: Pixels, user: Option<Pixels>, min: Pixels| {
+        if user.is_some_and(|user| user >= LOOK_FULL) {
+            return (total - theme::s_12() * 2.).max(px(1.));
+        }
         let margin = (total * (1. - LOOK_SHARE) / 2.).max(theme::ql_margin());
         let room = (total - margin * 2.).max(px(1.));
         match user {

@@ -14,8 +14,14 @@ use gpui::prelude::*;
 use crate::explorer::wheel::{self, Demo, skin::Look};
 use crate::settings::WheelSkin;
 
-const SKINS: [(WheelSkin, &str, &str); 12] = [
+const SKINS: [(WheelSkin, &str, &str); 18] = [
     (WheelSkin::Classic, "Clásica", "Classic"),
+    (WheelSkin::Halo, "Halo", "Halo"),
+    (WheelSkin::Prism, "Prisma", "Prism"),
+    (WheelSkin::Orbit, "Órbita", "Orbit"),
+    (WheelSkin::Hologram, "Holograma", "Hologram"),
+    (WheelSkin::Silk, "Seda", "Silk"),
+    (WheelSkin::Relief, "Relieve", "Relief"),
     (WheelSkin::Glass, "Cristal", "Glass"),
     (WheelSkin::Neon, "Neón", "Neon"),
     (WheelSkin::Aurora, "Aurora", "Aurora"),

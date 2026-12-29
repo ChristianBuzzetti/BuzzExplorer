@@ -357,6 +357,8 @@ pub(super) struct SidebarProps {
     pub(super) welcome_open: bool,
     /// The Space page is showing in the active tab: its button is marked, and closes it.
     pub(super) space_open: bool,
+    /// A tool's page (`tool_pages.rs`) is showing in the active tab: Back closes it.
+    pub(super) tool_open: bool,
     /// The voice panel is open: its button is marked, and closes it.
     pub(super) voice_open: bool,
     /// The window's active pane, whose places the sidebar lists and whose icons it draws.
@@ -381,6 +383,7 @@ impl SidebarProps {
             || self.whats_new_open
             || self.welcome_open
             || self.space_open
+            || self.tool_open
     }
 }
 
@@ -1372,6 +1375,7 @@ impl Workspace {
             whats_new_open: self.whats_new_open(),
             welcome_open: self.welcome_open(),
             space_open: self.space_open(),
+            tool_open: self.rename_many_open() || self.tidy_open(),
             voice_open: self.voice.is_some(),
             view: Some(self.active_view().clone()),
             nav_tips: (self.nav_tip(true, cx), self.nav_tip(false, cx)),

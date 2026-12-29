@@ -1020,6 +1020,7 @@ impl PreviewPane {
         if details {
             cx.notify();
         }
+        self.sync_html(cx);
         // Same PDF, but Quick Look opened or closed or the window was resized: render the page
         // again for the new space (the current one stays up meanwhile).
         if let Some(PreviewBody::Pdf(view)) = self.preview.as_ref().map(|p| &p.body)
@@ -1230,6 +1231,7 @@ impl PreviewPane {
     /// browsing images.
     pub(super) fn set_preview(&mut self, preview: Option<Preview>, cx: &mut Context<Self>) {
         self.reset_text_selection();
+        self.drop_html(cx);
         // A folder's size being worked out belongs to the item that goes.
         self.previewer.stop_folder_total();
         // And so does what is unpacked for it, when none comes after it.
@@ -1286,6 +1288,7 @@ impl PreviewPane {
         self.preview = preview;
     }
 
+    #[expect(clippy::too_many_lines, reason = "one arm for each kind of preview")]
     pub(in crate::explorer) fn handle_preview(
         &mut self,
         generation: u64,
@@ -1391,6 +1394,7 @@ impl PreviewPane {
             };
             cx.notify();
         }
+        self.sync_html(cx);
         // The folder's contents are in: its total size, which takes longer, is worked out now.
         if folder {
             self.start_folder_total(cx);

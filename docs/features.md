@@ -9,13 +9,45 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
 ## What BuzzExplorer adds
 
 - The drag wheel: Shift while files are dragged opens it around the pointer, and each further press
-  turns its page (actions, copy to, move to, and convert for pictures). Its skin, one of 12, and its
+  turns its page (actions, copy to, move to, and convert for pictures). Its skin, one of 18, and its
   color are in the Studio's Wheel tab, where it can also be turned off.
 - The status strip in the title row: what is playing, processor and memory, network, Bluetooth,
   brightness, volume, battery and the clock, in framed groups. It takes the room the search box and
-  the buttons leave, and drops the least important first in a narrow window.
+  the buttons leave, and drops the least important first in a narrow window. A volume that changes
+  shows as a bar with its percent for a moment.
 - The Space page: a map of blocks of what takes the room in a folder or on a drive, with the largest
-  files, the ones not used for long and the temporary ones beside it.
+  files, the ones not used for long, the duplicates and the temporary ones beside it. Duplicates are
+  files over 100 KB with exactly the same content, whatever they are called; they are only looked for
+  when that tab is opened, one of each group can't be picked, and each is compared again right before
+  it goes to the Recycle Bin, with a bar that says how many have. Folders of programs and projects
+  (with a `package.json`, `go.mod`, `.git`, an uninstaller...) and files that are only in the cloud
+  are left out. Two names of one file on the disk (hard links) count as two. "Find
+  duplicate files" (on the page, in the menu by the clock and in the command palette) goes through the
+  user folder and straight to that tab.
+- Rename with rules (right-click several items, or the command palette): one name for all, find and
+  replace, text before and after, letter case, numbers and the date, with the new name of each item
+  beside the old one as you type. It doesn't rename while a name is taken, repeated or not allowed.
+  Extensions stay, and Ctrl+Z undoes all of it.
+- Tidy up Downloads ("Tidy up" in the Downloads folder's bar, the menu by the clock, or the command
+  palette): each rule sends files to a folder by their types, their extensions (as many as you write)
+  or both, and optionally only those with some words in the name or older than some days. A rule that
+  names an extension wins over one for its type. Each rule names files it moves now, and the extensions
+  no rule is for are listed, to give each a folder with a click. It shows what would move first,
+  moves when you say so, or by itself every two minutes once you turn that on. It never deletes or
+  replaces anything (a name that is taken gets a number), leaves unfinished downloads and the last
+  five minutes alone, and puts back any file it moved.
+- HTML files in the preview pane and Quick Look show as the page, with a switch to the code. The page
+  is drawn by the WebView2 of Windows without the network, so what a page takes from the internet is
+  missing. Its scripts run, except those of a file Windows marked as downloaded. Files on a server or over 8 MB show as code.
+- The preview pane and Quick Look make pages, text and documents larger and smaller (their buttons or
+  Ctrl+mouse wheel); a page is drawn again at the new size. A button gives Quick Look the whole window
+  (or a double click on its header), and the pane can be dragged much wider.
+- Extract text (right-click, the drag wheel, or the command palette) copies all the text of the
+  selected files: Word, Excel, PowerPoint and PDF, HTML as its page shows it, plain text and code, and
+  pictures and scanned PDFs (up to 100 pages), read by the text recognition of Windows on this
+  computer in the languages it has.
+- The mouse wheel's button, held down and moved, scrolls lists, previews and documents faster the
+  farther it goes. A middle click without moving opens a folder in a new tab as before.
 - The Studio (a click on the logo): the palette and accent, the logo, Boberto, the drag wheel, the
   orb (12 designs, ready mixes, and your own to keep) and the pointer (its shape, size, color and
   outline, inside BuzzExplorer's windows only). What is picked is saved as it is picked; "Reset"
@@ -24,7 +56,14 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
   favorites, recent folders, the drives with their free space, the app's pages, restart and quit.
   The arrow keys, Tab, Enter and Esc work in it.
 - The voice panel (the microphone at the sidebar's foot, in a sidebar that is wide enough, or
-  Ctrl+Shift+P) is only its looks for now: no model is included, and it doesn't use the microphone.
+  Ctrl+Shift+P) shows the orb over its background and does what it is told: open a place or a folder in
+  view, go back, forward or up, select or show a file by its name, everything or nothing, the next and
+  the previous, preview, find pictures, documents, video, music or archives in this folder, disk space,
+  duplicates, stop. Nothing said changes a file or opens it with its program. Phrases come from a list
+  (the names of the first files in the folder among them, up to 80), which the speech recognition of Windows hears on this
+  computer, without the network; it needs a language with speech installed, and uses that language's
+  phrases when the interface's isn't. The microphone is open from "Start talking" until "Stop
+  listening", the panel is closed, or two minutes pass without a word.
 
 ## Browse
 

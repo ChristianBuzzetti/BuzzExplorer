@@ -70,6 +70,7 @@ use office::{SlidesView, WorkbookView};
 
 mod folder_total;
 mod heights;
+mod html_page;
 mod load;
 mod markdown;
 mod markdown_view;
@@ -79,11 +80,13 @@ mod pdf_pane;
 mod quick_look;
 mod select;
 mod text;
+mod tools;
 mod video;
 mod zoom;
 use crate::splitter::{DragEnd, Splitter};
 use crate::theme;
 // The Length and Bitrate columns read the way the preview's details do (`explorer/reads.rs`).
+pub(crate) use html_page::HtmlDrawn;
 pub(super) use load::media_details_of;
 pub(crate) use markdown::Page as MarkdownPage;
 use markdown::{MdHead, MdView};
@@ -626,6 +629,12 @@ impl Explorer {
                 );
             }
             PreviewEvent::Step { forward } => self.look_step(*forward, cx),
+            PreviewEvent::Expand => {
+                PreviewPane::set_look_full(true, cx);
+                if !self.quick_look.open {
+                    self.toggle_quick_look(cx);
+                }
+            }
             PreviewEvent::CloseLook => self.close_quick_look(cx),
             PreviewEvent::Pressed => self.pressed_preview(window, cx),
             PreviewEvent::SplitMoved => Self::save_preview_split(cx),
@@ -685,6 +694,7 @@ impl Explorer {
             AppEvent::Preview { generation, data } => p.handle_preview(generation, data, cx),
             AppEvent::PreviewUnpacked { generation, copy } => p.unpacked(generation, copy),
             AppEvent::PanePdfPage(page) => p.handle_pane_pdf_page(page, cx),
+            AppEvent::PreviewHtml(page) => p.handle_html(page, cx),
             AppEvent::PreviewText { generation, update } => {
                 p.handle_preview_text(generation, update, cx);
             }

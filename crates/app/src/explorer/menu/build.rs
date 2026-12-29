@@ -948,6 +948,13 @@ impl Explorer {
                 None,
                 C::MoveToNewFolder,
             ));
+            if !single {
+                entries.push(item(
+                    lab("rename_many", t!("menu.rename_many")),
+                    None,
+                    C::RenameMany,
+                ));
+            }
         }
         // Split view: Alt+C / Alt+M are hard to find from the keyboard alone.
         if self.pane.peer.is_some() {
@@ -1055,6 +1062,13 @@ impl Explorer {
                 lab("copy_rel", t!("menu.copy_relative_path")),
                 None,
                 C::CopyRelativePath,
+            ));
+        }
+        if crate::explorer::extract::has_text(&self.menu_targets()) {
+            entries.push(item(
+                lab("extract_text", t!("menu.extract_text")),
+                KEYED,
+                C::ExtractText,
             ));
         }
         entries.extend([

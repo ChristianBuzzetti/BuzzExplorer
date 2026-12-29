@@ -14,7 +14,7 @@ Drag with Shift and choose. A wheel opens around the pointer to compress, copy o
 
 Everything in sight. A strip at the top shows what is playing, how busy the PC is, the network, volume, battery and time.
 
-Make it yours. Themes, accent colors, 12 skins for the wheel, your own pointer, a logo whose eyes follow you, and Boberto, the mascot in the sidebar.
+Make it yours. Themes, accent colors, 18 skins for the wheel, your own pointer, a logo whose eyes follow you, and Boberto, the mascot in the sidebar.
 
 Also: tabs, dual pane, preview, search and archives.
 
@@ -22,14 +22,16 @@ It is free software (AGPL-3.0), based on Arke. Source: https://github.com/Christ
 
 **Features:**
 
-- Disk map in blocks, large files and unused files
+- Disk map in blocks, large, unused and duplicate files
 - Action wheel when dragging with Shift
 - Status strip with music, PC, network, volume and battery
-- Tabs, dual pane and preview
+- Tabs, dual pane and preview of documents, video, PDF and HTML pages
+- Copies the text of documents, PDFs, pages and photos
+- Rules to keep Downloads tidy
 - Picture conversion to PNG, JPG, WebP and BMP
 - Customizable themes, accents, logo and mascot
 - 17 languages
 
-**Search terms:** file explorer, file manager, disk space, large files, cleanup, tabs, dual pane
+**Search terms:** file explorer, file manager, disk space, duplicate files, cleanup, tabs, dual pane
 
 **Copyright:** © 2026 Christian Buzzetti. Based on Arke, © Koimsurai. AGPL-3.0.

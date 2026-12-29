@@ -1138,9 +1138,36 @@ impl Explorer {
         changed
     }
 
-    /// Middle click on a folder: a new tab in the background, in front with Ctrl (#591).
-    pub(super) fn on_row_middle_down(&mut self, ix: usize, activate: bool, cx: &mut Context<Self>) {
-        self.open_row_in_tab(ix, activate, cx);
+    /// Middle click on a folder: a new tab in the background, in front with Ctrl (#591). In a list
+    /// that scrolls the button held scrolls it, so the tab waits for it to come up.
+    pub(super) fn on_row_middle_down(
+        &mut self,
+        ix: usize,
+        activate: bool,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) {
+        if !crate::pan::pressed(window, cx) {
+            self.open_row_in_tab(ix, activate, cx);
+            return;
+        }
+        let opens = self
+            .path_at(ix)
+            .filter(|(path, folder)| *folder || super::enter::opens_in_tab(path));
+        if let Some((pressed, _)) = opens {
+            let this = cx.weak_entity();
+            crate::pan::on_click(
+                move |_, cx| {
+                    let _ = this.update(cx, |this, cx| {
+                        // The list may have changed under the button.
+                        if this.path_at(ix).is_some_and(|(path, _)| path == pressed) {
+                            this.open_row_in_tab(ix, activate, cx);
+                        }
+                    });
+                },
+                cx,
+            );
+        }
     }
 
     /// Opens item `ix` in a new tab when it is a folder, an archive Arke goes into or a shortcut
